@@ -2,7 +2,7 @@
 """The wire's volume (wirevol.h in the digital voice apps of UV-5R-Mini-Apps): keys 7 and 8 set REG_48 while the app listens, 1 to 9,
 5 as it always was; kept when the app is left; the app and its mode start with it; the radio's own level comes back.
 python tests/wirevol_host.py"""
-import ctypes, os, subprocess, sys
+import ctypes, os, struct, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 APPS = os.environ.get('UV5R_APPS') or os.path.join(os.path.dirname(ROOT), 'UV-5R-Mini-Apps')
@@ -81,6 +81,30 @@ for app, v in VOICE_APPS.items():
     L.sim_run(L.sim_now() + 600)
     check(a == LEVELS[1] and reg() == LEVELS[1], '%s: as a mode: 2 too, and again after the radio wrote its own' % app)
     L.sim_end()
+    # an older system: the mode's own bytes are not open to it (load gives nothing), and it reads them on the shelf
+    F = (ctypes.c_uint8 * 0x100000).in_dll(L, 'flash')
+    NAME = {'p25': 'P25', 'dmr': 'DMR', 'nxdn': 'NXDN', 'ysf': 'YSF', 'dstar': 'D-STAR', 'dpmr': 'DPMR', 'm17': 'M17'}[app]
+    head = lambda name, sectors, magic=b'XAP1': magic + struct.pack('<IIBBBBHHHH', 9000, 0, 30, 0, sectors, 0, 0x108, 3, 3, 209) + name.encode().ljust(16, b'\0') + bytes(4)
+    rec = lambda seq, v, key=0x31565757, n=1: b'ADA1' + struct.pack('<IIIHH', seq, key, 0, n, 0) + bytes([v])
+    def shelf(parts):
+        ctypes.memset(F, 0xFF, len(F))
+        for s, b in parts:
+            ctypes.memmove(ctypes.addressof(F) + s * 4096, b, len(b))
+    app5 = [(1, head('CALC', 5)), (4, rec(9, 9)), (6, head(NAME, 5))]
+    for what, parts, lev in (
+            ('its record', app5 + [(9, rec(1, 7))], 7), ('the newer of two', app5 + [(9, rec(5, 3)), (10, rec(4, 8))], 3),
+            ('the newer in the second', app5 + [(9, rec(5, 3)), (10, rec(6, 8))], 8), ('nothing kept', app5, 5),
+            ('a write cut short', app5 + [(9, rec(5, 3)), (10, rec(6, 255))], 3), ('another key', app5 + [(9, rec(5, 3, 1))], 5),
+            ('a longer name', [(1, head(NAME + 'X', 5)), (4, rec(1, 2))], 5), ('no sectors of its own', [(1, head(NAME, 2)), (2, rec(1, 2))], 5),
+            ('an empty flash', [], 5), ('after a hole', [(250, head(NAME, 6)), (255, rec(1, 1))], 1)):
+        L.sim_forget()
+        L.sim_keep(0, 0)
+        shelf(parts)
+        saves = var('kept_saves').value
+        L.sim_mode(45000000)
+        check(reg() == LEVELS[lev - 1] and var('kept_saves').value == saves, '%s: a mode on an older system, %s: %d' % (app, what, lev))
+        L.sim_end()
+    shelf([])
     for what, n, val in (('0 kept', 1, 0), ('200 kept', 1, 200), ('nothing kept', 0, 0)):
         L.sim_forget()
         L.sim_keep(n, val)

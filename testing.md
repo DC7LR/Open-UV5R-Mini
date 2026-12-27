@@ -1132,4 +1132,4 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] MODULATION lists YSF, D-STAR, DPMR and M17; each plays on the main screen and says who talks once a call.
 - [ ] 1 scans the memory channels, stays on a call and goes on 4 s after it.
 - [ ] Wire volume (all seven voice apps, `wirevol.h`): while a call plays, 7 and 8 change the noise under the voice; note the lowest level that still reads the call and the best sounding one.
-- [ ] Wire volume: it is still there after EXIT and a restart, and MODULATION with that app plays at the same level (new system needed).
+- [ ] Wire volume: it is still there after EXIT and a restart, and MODULATION with that app plays at the same level, also on system 1.0.27.

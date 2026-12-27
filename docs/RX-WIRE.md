@@ -50,7 +50,7 @@ processor: the P25 LIVE test app (`tests/p25live_app.c`, `c 24000`) shows readin
 The wire and the speaker hear the same output of the radio chip. In the digital voice apps (P25, DMR, NXDN, YSF, D-STAR, DPMR, M17) key
 **7** turns it down and **8** up, from 1 to 9 (`WIRE` on the screen). 5 is the usual level. Lower leaves less of the signal's own noise
 under the voice; too low, and the calls are not read any more. Each app keeps its own level when you leave it. The app's mode on the main
-screen uses it too, on a system from 2026-12-27 on; an older one uses 5 there.
+screen uses it too.
 
 ## What changes
 

@@ -1,6 +1,6 @@
 // The digital voice apps (P25, DMR, NXDN, YSF, D-STAR, DPMR, M17) as modes of the main screen, in the built image in the
 // emulator: each says in its header what it is (APP_MODE or APP_MODES), MODULATION offers it, it runs when chosen and stops
-// for FM, with the wire volume kept by its app (wirevol.h).   node tests/dvmode_emu.mjs   (needs build/site and UV-5R-Mini-Apps)
+// for FM, with the wire volume kept by its app (wirevol.h).   node tests/dvmode_emu.mjs [--dir build/fw]   (needs build/site and UV-5R-Mini-Apps)
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdirSync } from 'node:fs';
@@ -10,12 +10,13 @@ import { modeOf, modesOf } from '../web/lib/userapp.js';
 import { appCode, appNames, buildExtra, extImage } from './userbuild.mjs';
 import { PYTHON, ISA } from './python.mjs';
 
+const di = process.argv.indexOf('--dir'), DIR = di > 0 ? process.argv[di + 1] : 'build/fw';   // another system: an older one, say
 let bad = 0;
 const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 class Emu extends LineLink {
   constructor(ext) {
     super();
-    this.p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--serve', '--bt', '--calib', '--ext', ext], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--dir', DIR, '--serve', '--bt', '--calib', '--ext', ext], { stdio: ['pipe', 'pipe', 'inherit'] });
     createInterface({ input: this.p.stdout }).on('line', l => {
       if (/OUTSIDE/.test(l)) check(false, l);
       else if (l !== '.' && l[0] !== '#') this.gotText(l + '\n');
@@ -42,7 +43,7 @@ for (const n of names) {
   mods.push(b);
 }
 mkdirSync('build/tmp', { recursive: true });
-const r = new Emu(extImage(mods, 'build/tmp/dvmode_ext.bin', null, true));
+const r = new Emu(extImage(mods, `build/tmp/dvmode_ext_${process.pid}.bin`, null, true));
 for (const k of '446006') await r.key(k);             // 446.00625 MHz, receive only here
 await r.wait(1700);
 // the wire's volume (wirevol.h): set in the P25 app with key 8, kept when it is left, and P25 as a mode starts with it

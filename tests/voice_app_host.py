@@ -105,6 +105,8 @@ const void *SYS_Feature(uint16_t id, uint16_t rev)
 	(void)rev;
 	return id == SYS_FEATURE_STORE && !kept_none ? &st : 0;
 }
+EXPORT uint8_t flash[0x100000];                                      /* the apps' area of the external flash, 0x100000 on */
+void EXTFLASH_Read(uint32_t a, uint8_t *b, uint32_t n) { for (; n--; a++) *b++ = a >= 0x100000u && a < 0x200000u ? flash[a - 0x100000u] : 0xFF; }
 EXPORT int sim_press(int k) { return key((KEY_Code_t)k); }
 EXPORT int sim_key7(void) { return KEY_7; }
 EXPORT int sim_key8(void) { return KEY_8; }
