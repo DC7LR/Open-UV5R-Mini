@@ -31,6 +31,7 @@ STUB = r'''
 #include "driver/system.h"
 #include "platform/jl_sdk/fmrx.h"
 #include "store/channels.h"
+#include "app/appdata.h"
 extern bool (*gMonApp)(const char *s);
 void MON_Line(const char *s);
 #include "%(app)s"
@@ -93,6 +94,22 @@ void ST7735S_FillRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint16_t c) { 
 void UI_TitleBar(const char *a, const char *b) { (void)a; (void)b; }
 uint8_t UI_PrintPadded(const char *t, uint8_t x, uint8_t y, uint16_t c, uint16_t bg, uint8_t n) { (void)t; (void)y; (void)x; (void)c; (void)bg; (void)n; return 0; }
 char *APPS_PutInt(char *o, int v) { return o + sprintf(o, "%%d", v); }
+/* the app's own bytes, as app/appdata.c keeps them */
+EXPORT uint32_t kept_key, kept_n, kept_saves, kept_none;
+EXPORT uint8_t kept[256];
+static uint32_t st_load(uint32_t key, void *b, uint32_t n) { if (!kept_n || key != kept_key) return 0; if (n > kept_n) n = kept_n; memcpy(b, kept, n); return n; }
+static uint32_t st_save(uint32_t key, const void *b, uint32_t n) { kept_key = key; kept_n = n; memcpy(kept, b, n); kept_saves++; return n; }
+const void *SYS_Feature(uint16_t id, uint16_t rev)
+{
+	static const StorageFeature_t st = { sizeof st, 1, st_load, st_save, 0 };
+	(void)rev;
+	return id == SYS_FEATURE_STORE && !kept_none ? &st : 0;
+}
+EXPORT int sim_press(int k) { return key((KEY_Code_t)k); }
+EXPORT int sim_key7(void) { return KEY_7; }
+EXPORT int sim_key8(void) { return KEY_8; }
+EXPORT uint32_t sim_reg(uint32_t r) { return regs[r & 127]; }
+EXPORT void sim_setreg(uint32_t r, uint32_t v) { regs[r & 127] = (uint16_t)v; }
 void %(v)s_Reset(void *room) { (void)room; }
 int %(v)s_Frame(const uint8_t *bits, int16_t *out) { (void)out; if (frames < 8192u) memcpy(heard[frames], bits, %(n)d); frames++; pass(voice_ms); return 0; }
 EXPORT void sim_new(uint32_t turn_ms, uint32_t vms, uint32_t mute) { nsig = 0; T = 0; turn = turn_ms; voice_ms = vms; mute_every = mute; dry = run = frames = dac_on = dq = played = stops = amp = hiss = 0; srand(1); }

@@ -1118,3 +1118,18 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 
 - [x] NRFB V0.05 HW1.7: SEEK stops on stations (the pull request's author, an earlier build of the same fix, 2026-12-25).
 - [ ] NRF: SEEK stops on stations; = stops it, EXIT leaves, it wraps from 108 to 64 MHz, tuning by hand is as before.
+
+## YSF, D-STAR, DPMR and M17 1.0 (UV-5R-Mini-Apps; the receive-audio wire)
+
+Tested on the PC with real recordings (not M17: only made-up signals), many made-up calls and in the emulator; not on a radio.
+
+- [ ] Each opens, MENU listens, the frequency and DBM change; EXIT leaves with the radio as before.
+- [ ] A call of each mode is understood on the speaker, without gaps; `!app s` after it: `us` under 20000, `vlost` 0.
+- [ ] YSF: a DN call and a VW call; FROM, TO and the repeater's links are right.
+- [ ] D-STAR: FROM, TO, VIA and the message; the name also comes when tuned in in the middle of a call.
+- [ ] DPMR: FROM, TO and CODE.
+- [ ] M17: FROM and TO; both ways up of the levels (* flips, a call heard from its start does it alone).
+- [ ] MODULATION lists YSF, D-STAR, DPMR and M17; each plays on the main screen and says who talks once a call.
+- [ ] 1 scans the memory channels, stays on a call and goes on 4 s after it.
+- [ ] Wire volume (all seven voice apps, `wirevol.h`): while a call plays, 7 and 8 change the noise under the voice; note the lowest level that still reads the call and the best sounding one.
+- [ ] Wire volume: it is still there after EXIT and a restart, and MODULATION with that app plays at the same level (new system needed).
