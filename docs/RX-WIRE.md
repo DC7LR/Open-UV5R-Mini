@@ -49,6 +49,8 @@ processor: the P25 LIVE test app (`tests/p25live_app.c`, `c 24000`) shows readin
 
 - The system keeps PC6 an input without pulls from the start, so the wire's audio is never driven.
 - The speaker and the earphone jack are as before.
+- The wire is before the speaker's amplifier, so it hears the receiver with the speaker off. The DMR, NXDN and P25 apps turn the
+  speaker on only for a decoded voice.
 - A radio without the wire behaves as before; the apps that need it find nothing.
 
 The facts behind this, with the measurements, are in [RE-NOTES](RE-NOTES.md) (the row "A receive-audio wire to PC6").

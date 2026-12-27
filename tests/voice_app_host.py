@@ -38,7 +38,7 @@ bool (*gMonApp)(const char *s);
 uint32_t gAppMode, gAppsUptimeMs;
 EXPORT uint32_t gAppModeIdx;
 __typeof__(gVfo) gVfo;
-static uint32_t sq_from = ~0u - 999u, sq_to = ~0u - 999u, T, tuned, mute_every, turn, voice_ms, nsig, stops;     /* T: ms */
+static uint32_t sq_from = ~0u - 999u, sq_to = ~0u - 999u, T, tuned, mute_every, turn, voice_ms, nsig, stops, amp, hiss;     /* T: ms */
 static uint16_t regs[128];
 static struct { uint32_t f; const int16_t *x; uint32_t n; } sig[4];
 static WireTap_t wtap;
@@ -61,6 +61,7 @@ static void ms1(void)
 		b[k] = (regs[0x47] & 0x0F00) != 0x0100 ? -600 : i >= 0 && at < sig[i].n ? sig[i].x[at] : (int16_t)(rand() %% 4000 - 2000);
 	}
 	if (wtap) wtap(b, 24);
+	hiss += amp && !dac_on;                                             /* the speaker on and no voice for it */
 	if (dac_on) {
 		if (dq >= 8u) { dq -= 8u; played += 8u; if (run && run < 1000u) dry += run; run = 0; }
 		else if (played) run++;
@@ -69,7 +70,7 @@ static void ms1(void)
 static void pass(uint32_t ms) { while (ms--) ms1(); }
 void MON_Line(const char *s) { (void)s; }
 void RADIO_ProbeBegin(void) {} void RADIO_ProbeEnd(void) {} void RADIO_Apply(void) { regs[0x47] = 0x6040; }
-void RADIO_ProbeListen(uint32_t f) { tuned = f; regs[0x47] = 0x6140; }
+void RADIO_ProbeListen(uint32_t f) { if (f) tuned = f; regs[0x47] = f ? 0x6140 : 0x6040; amp = f != 0; }
 uint16_t BK4819_ReadRegister(uint8_t r) { return r == 0x67 ? 160 : regs[r & 127]; }
 void BK4819_WriteRegister(uint8_t r, uint16_t v) { regs[r & 127] = v; }
 bool WIRE_Start(WireTap_t t) { if (wtap) return false; wtap = t; return true; }
@@ -94,7 +95,7 @@ uint8_t UI_PrintPadded(const char *t, uint8_t x, uint8_t y, uint16_t c, uint16_t
 char *APPS_PutInt(char *o, int v) { return o + sprintf(o, "%%d", v); }
 void %(v)s_Reset(void *room) { (void)room; }
 int %(v)s_Frame(const uint8_t *bits, int16_t *out) { (void)out; if (frames < 8192u) memcpy(heard[frames], bits, %(n)d); frames++; pass(voice_ms); return 0; }
-EXPORT void sim_new(uint32_t turn_ms, uint32_t vms, uint32_t mute) { nsig = 0; T = 0; turn = turn_ms; voice_ms = vms; mute_every = mute; dry = run = frames = dac_on = dq = played = stops = 0; srand(1); }
+EXPORT void sim_new(uint32_t turn_ms, uint32_t vms, uint32_t mute) { nsig = 0; T = 0; turn = turn_ms; voice_ms = vms; mute_every = mute; dry = run = frames = dac_on = dq = played = stops = amp = hiss = 0; srand(1); }
 EXPORT void sim_signal(uint32_t f, const int16_t *x, uint32_t n) { sig[nsig].f = f; sig[nsig].x = x; sig[nsig].n = n; nsig++; }
 EXPORT void sim_squelch(uint32_t from, uint32_t to) { sq_from = from; sq_to = to; }
 EXPORT void sim_mode(uint32_t f) { gVfo.freq = tuned = f; gAppMode = f; regs[0x47] = 0x6040; enter(); leave(); gAppMode = 0; }
@@ -103,7 +104,7 @@ EXPORT void sim_run(uint32_t until) { while (T < until) { if (bg) bg(true); else
 EXPORT void sim_end(void) { if (bg) { bg(false); bg = 0; } else leave(); }
 EXPORT int sim_key3(void) { return KEY_3; }
 EXPORT int sim_menu(void) { return KEY_ACT_MENU; }
-EXPORT void sim_state(uint32_t *o) { o[0] = frames; o[1] = s_vlost; o[2] = dry; o[3] = tuned; o[4] = dac_on; o[5] = T; o[6] = stops; }
+EXPORT void sim_state(uint32_t *o) { o[0] = frames; o[1] = s_vlost; o[2] = dry; o[3] = tuned; o[4] = dac_on; o[5] = T; o[6] = stops; o[7] = hiss; }
 '''
 
 
@@ -135,7 +136,7 @@ def check(ok, what):
 def state(L):
     o = (ctypes.c_uint32 * 8)()
     L.sim_state(o)
-    return dict(zip(('frames', 'lost', 'dry', 'tuned', 'dac', 'ms', 'stops'), o))
+    return dict(zip(('frames', 'lost', 'dry', 'tuned', 'dac', 'ms', 'stops', 'hiss'), o))
 
 
 def played(L, sent, size):
@@ -242,7 +243,7 @@ for turn in (4, 25):
     L.sim_run(15800)
     s, n1, n2 = state(L), played(L, sent1, 18), played(L, sent2, 18)
     L.sim_end()
-    check(on and n1 >= 0.96 * len(sent1) and n2 >= 0.7 * len(sent2) and s['tuned'] == CC and s['dry'] <= 20 and not s['lost'],
+    check(on and n1 >= 0.96 * len(sent1) and n2 >= 0.7 * len(sent2) and s['tuned'] == CC and s['dry'] <= 20 and not s['lost'] and not s['hiss'],
           'P25 follows two calls, a turn %d ms: %d of %d and %d of %d voice frames, the speaker dry %d ms, back on the control channel: %s' %
           (turn, n1, len(sent1), n2, len(sent2), s['dry'], s['tuned'] == CC))
 
@@ -350,7 +351,7 @@ for turn in (4, 25):
     L.sim_run(10500)
     s, n = dict(state(L), dry=dry), played(L, sent, 7)
     L.sim_end()
-    check(on and n >= 0.93 * len(sent) and s['tuned'] == 45000000 and s['dry'] <= 20 and not s['lost'],
+    check(on and n >= 0.93 * len(sent) and s['tuned'] == 45000000 and s['dry'] <= 20 and not s['lost'] and not s['hiss'],
           'NXDN follows a call, a turn %d ms: %d of %d voice frames, the speaker dry %d ms, back on the control channel: %s' %
           (turn, n, len(sent), s['dry'], s['tuned'] == 45000000))
 

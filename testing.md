@@ -412,6 +412,11 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] DMR 1.6: a weak call plays without cutting out, and goes quiet within a second of its end (muted by the voice's own errors now, not only the EMB)
 - [ ] DMR, P25 and NXDN 1.6 on the speaker: the voice is about as loud at the start of a call as later, and a loud word does not turn down the ones after it
 - [ ] DMR 1.6 on a channel that is on the air without anyone talking (a weak one too): silence, no jumble
+- [x] DMR 1.6, MENU, the cable out: no hiss between calls (one NRF radio, 2026-12-27)
+- [ ] The same in NXDN and P25
+- [ ] DMR, NXDN and P25, the cable out: a call turns the speaker on, the voice is heard from its start, the speaker goes off after it
+- [ ] DMR 1.6: after a call its slot shows `TG ... FROM ...` and `... SEC AGO`; it counts on in minutes; UP / DOWN clears it
+- [ ] DMR 1.6: the voice after the clean-up (consonants lifted, stray high tones and sudden loud sounds held down) on the speaker
 - [ ] MODULATION DMR or P25 with BLUETOOTH OFF: the radio does not restart (issue 186); an hour asleep, then a call still plays
 - [ ] BLUETOOTH switched off and on while MODULATION P25 runs: the voice goes on, the phone connects again
 - [ ] The battery with MODULATION P25 or DMR on for an hour, BLUETOOTH OFF: the clock is the fast one meanwhile
