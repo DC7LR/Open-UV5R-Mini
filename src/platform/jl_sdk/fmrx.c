@@ -8,6 +8,7 @@
 #include "driver/system.h"
 #include "driver/uart.h"
 #include "driver/wire.h"
+#include "radio/fmweak.h"
 #include "radio/radio.h"
 #include "radio/rds.h"
 
@@ -737,7 +738,9 @@ __attribute__((section(".ramfunc.fm"))) static IRQ_HANDLER void fm_isr_rds(void)
 		}
 		if (!s_mirror)                       /* an app that streams the sound needs the time more than the station's name */
 			RDS_FeBlock((const volatile int32_t *)(uintptr_t)in, 512u);
+		FMWEAK_In((int32_t *)(uintptr_t)in);
 		fm_dem((void *)(uintptr_t)in, (void *)(uintptr_t)st, (void *)(uintptr_t)s_fi_out);
+		FMWEAK_Out((int16_t *)(uintptr_t)s_fi_out);
 	}
 	if (*(volatile uint8_t *)(uintptr_t)(s_fi_base + 28u) == 0) {
 		for (uint32_t i = 0; i < 128u; i++)
@@ -1504,6 +1507,7 @@ bool FMRX_Tune(uint32_t khz)
 		return false;
 	bool found = fm_inside_freq_set(khz) != 0;
 
+	FMWEAK_Reset();
 	RDS_Reset(0);                        /* a new station: decode from scratch */
 	return found;
 }
@@ -1519,6 +1523,7 @@ bool FMRX_Seek(uint32_t khz, uint32_t origin)
 	FMGLUE_ScanStatus(true);
 	bool found = fm_inside_freq_set(khz) != 0;
 	FMGLUE_ScanStatus(false);
+	FMWEAK_Reset();
 	RDS_Reset(0);
 	return found;
 }

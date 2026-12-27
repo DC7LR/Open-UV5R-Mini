@@ -584,6 +584,17 @@ Ours: `FLASH_DropCache` in `src/driver/flash.c`. Not tried on a radio yet.
 | RF supply (VDC13) | stock's clock start-up (`sub_01E699A6`) sets P33 `P3_ANA_CON6` bits 0-2 (VDC13_VOL_SEL) to 7 = 1.40 V and `P3_ANA_CON9` bits 0-3 (SYSVDD) to 7, later raised with the CPU clock (table at `0x01E69D5E`: 7, 8, 10, 14). The bootloader leaves VDC13 at 3 = 1.20 V (our radio read `P3_ANA_CON6` = 0x0B, `CON9` = 0x19). Setting 1.40 V live: a local station's RSSI -40 → -32, pilot 19 → 24 dB over the floor, clicks halved. `WLDO06_EN` (`P3_ANA_CON1` bit 3, off) made no clear difference |
 | RDS | present on a local station (RSSI -37): a pilot-locked BPSK carrier at 57 kHz with the carrier suppressed (squared-signal lock 0.14-0.23 against 0.02 noise, no tone). Too weak to decode bits in 2.2 s captures (about -5 dB in its band); needs a stronger signal or better antenna. Capture: the 57 kHz band mixed down on the radio (oscillator, CIC2 / 128 to 4.7 kHz complex), decoded on the PC with `tools/rds_decode.py` |
 
+#### FM receiver: weak stations (2026-12-27)
+
+From the raw captures of 2026-11-26 (one NRF radio, 9,216 samples each) and JieLi's `fm_dem` run in the emulator on made-up stations.
+
+| What | Found |
+| --- | --- |
+| Scale | the samples stop at ±51,472 = 16,384 × π: the turn between two samples, 300 kHz at 600,000 a second. A station's 75 kHz is ±12,868 |
+| How weak | the mean size of the 4th difference of the samples (what is above the station's own signals): 8,700 on a good local station (98.9), 22,000 on a weak one (99.9), 58,000 where there is none (87.5) |
+| Squeal | `fm_dem` adds no tone of its own at any strength, mono or stereo: only noise and clicks come out, more in L−R than in L+R. No tone stands out in the weak capture either. What squeals on a radio was not reproduced |
+| What we do | `src/radio/fmweak.c`: samples limited to ±16,000 before `fm_dem` (clicks go to ±51,472), then by the noise mono, less treble, lower level. On a made-up station as weak as 99.9 the hiss is 5 dB lower (8 dB above 6 kHz) and the program 3 dB lower. A station as good as 98.9 only has its clicks limited, which leaves 2 to 3 dB less noise |
+
 #### NRFB V0.05 HW1.7: FM SEEK (2026-12-25)
 
 Compared the supplied V0.05 app (SHA-256 9fe111ce6b28aec6bad86f8e73b07c261254c0c4a0d92dad82c1ffd64181f4df)
