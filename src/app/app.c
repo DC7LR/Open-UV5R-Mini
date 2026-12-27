@@ -3464,6 +3464,7 @@ static void mode_tick(void)
 	gAppModeIdx = want >> 8;
 	s_bg_mode = true;
 	MODULES_Open(a);
+	APPDATA_Open(a);                     /* its settings (app/appdata.h) */
 	a->enter();
 	app_leave(a);
 	gAppMode = 0;

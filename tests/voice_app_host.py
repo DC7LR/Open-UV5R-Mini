@@ -31,6 +31,7 @@ STUB = r'''
 #include "driver/system.h"
 #include "platform/jl_sdk/fmrx.h"
 #include "store/channels.h"
+#include "app/appdata.h"
 extern bool (*gMonApp)(const char *s);
 void MON_Line(const char *s);
 #include "%(app)s"
@@ -93,6 +94,24 @@ void ST7735S_FillRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint16_t c) { 
 void UI_TitleBar(const char *a, const char *b) { (void)a; (void)b; }
 uint8_t UI_PrintPadded(const char *t, uint8_t x, uint8_t y, uint16_t c, uint16_t bg, uint8_t n) { (void)t; (void)y; (void)x; (void)c; (void)bg; (void)n; return 0; }
 char *APPS_PutInt(char *o, int v) { return o + sprintf(o, "%%d", v); }
+/* the app's own bytes, as app/appdata.c keeps them */
+EXPORT uint32_t kept_key, kept_n, kept_saves, kept_none;
+EXPORT uint8_t kept[256];
+static uint32_t st_load(uint32_t key, void *b, uint32_t n) { if (!kept_n || key != kept_key) return 0; if (n > kept_n) n = kept_n; memcpy(b, kept, n); return n; }
+static uint32_t st_save(uint32_t key, const void *b, uint32_t n) { kept_key = key; kept_n = n; memcpy(kept, b, n); kept_saves++; return n; }
+const void *SYS_Feature(uint16_t id, uint16_t rev)
+{
+	static const StorageFeature_t st = { sizeof st, 1, st_load, st_save, 0 };
+	(void)rev;
+	return id == SYS_FEATURE_STORE && !kept_none ? &st : 0;
+}
+EXPORT uint8_t flash[0x100000];                                      /* the apps' area of the external flash, 0x100000 on */
+void EXTFLASH_Read(uint32_t a, uint8_t *b, uint32_t n) { for (; n--; a++) *b++ = a >= 0x100000u && a < 0x200000u ? flash[a - 0x100000u] : 0xFF; }
+EXPORT int sim_press(int k) { return key((KEY_Code_t)k); }
+EXPORT int sim_key7(void) { return KEY_7; }
+EXPORT int sim_key8(void) { return KEY_8; }
+EXPORT uint32_t sim_reg(uint32_t r) { return regs[r & 127]; }
+EXPORT void sim_setreg(uint32_t r, uint32_t v) { regs[r & 127] = (uint16_t)v; }
 void %(v)s_Reset(void *room) { (void)room; }
 int %(v)s_Frame(const uint8_t *bits, int16_t *out) { (void)out; if (frames < 8192u) memcpy(heard[frames], bits, %(n)d); frames++; pass(voice_ms); return 0; }
 EXPORT void sim_new(uint32_t turn_ms, uint32_t vms, uint32_t mute) { nsig = 0; T = 0; turn = turn_ms; voice_ms = vms; mute_every = mute; dry = run = frames = dac_on = dq = played = stops = amp = hiss = 0; srand(1); }
@@ -102,6 +121,7 @@ EXPORT void sim_mode(uint32_t f) { gVfo.freq = tuned = f; gAppMode = f; regs[0x4
 EXPORT void sim_open(uint32_t f, int k) { gVfo.freq = f; enter(); tick(true); if (k >= 0) key((KEY_Code_t)k); }
 EXPORT void sim_run(uint32_t until) { while (T < until) { if (bg) bg(true); else tick(false); pass(turn); } }
 EXPORT void sim_end(void) { if (bg) { bg(false); bg = 0; } else leave(); }
+EXPORT void sim_hold(uint32_t m) { pass(m); }                         /* the main loop held up for once */
 EXPORT int sim_key3(void) { return KEY_3; }
 EXPORT int sim_menu(void) { return KEY_ACT_MENU; }
 EXPORT void sim_state(uint32_t *o) { o[0] = frames; o[1] = s_vlost; o[2] = dry; o[3] = tuned; o[4] = dac_on; o[5] = T; o[6] = stops; o[7] = hiss; }
@@ -270,6 +290,16 @@ for turn, mute in TURNS:
     check(n >= need * len(packs) and not s['lost'] and s['dry'] <= (60 if turn > 60 else 20 if not mute else 400) and not s['dac'],
           'DMR mode, a turn %d ms%s: %d of %d voice frames made into sound, %d dropped, the speaker dry %d ms, off after the call: %s' %
           (turn, ', the squelch mutes every %d ms' % mute if mute else '', n, len(packs), s['lost'], s['dry'], not s['dac']))
+L.sim_new(25, 9, 0)
+signal(L, 45000000, x)
+L.sim_squelch(500, len(x) // 24)
+L.sim_mode(45000000)
+L.sim_run(3000)
+L.sim_hold(150)                                              # longer than the decoder's ring (85 ms): the place in the call is kept
+L.sim_run(len(x) // 24 + 1500)
+n = played(L, packs, 7)
+L.sim_end()
+check(n >= len(packs) - 8, 'DMR mode, the main loop held up for 150 ms in a call: %d of %d voice frames' % (n, len(packs)))
 # ---- NXDN: 48 and 96 as modes, an encrypted call, following a grant
 src = open(os.path.join(HERE, 'nxdn_host.py')).read()
 N = {}
