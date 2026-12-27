@@ -406,6 +406,9 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] NXDN 1.6: 3 follows a call at once and without a gap each second; an encrypted call is silent after its first third of a second
 - [ ] NXDN 1.6: MODULATION NXDN96 on a real 12.5 kHz NXDN signal (tested only with frames made on a PC)
 - [ ] DMR 1.6 on a weak signal: a conversation can be followed; the voice is not muffled and does not gargle (new error correction and voice synthesis); quiet and loud callers are about as loud. The same for NXDN and P25 (they share the synthesis)
+- [ ] DMR 1.6: after a call the screen says VOICE GOOD, FAIR or WEAK; the number goes down where the signal is stronger, and GOOD is easy to understand
+- [ ] P25 1.6 on a weak call: the voice goes on through fades and can be understood (its words are now read by how sure each symbol is)
+- [ ] NXDN 1.6 on a weak call, NXDN48 and NXDN96: the voice goes on without cutting out (the receive filter, the call's header and its signalling are now read by how sure each symbol is)
 - [ ] DMR 1.6: a weak call plays without cutting out, and goes quiet within a second of its end (muted by the voice's own errors now, not only the EMB)
 - [ ] DMR, P25 and NXDN 1.6 on the speaker: the voice is about as loud at the start of a call as later, and a loud word does not turn down the ones after it
 - [ ] DMR 1.6 on a channel that is on the air without anyone talking (a weak one too): silence, no jumble

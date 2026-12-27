@@ -160,7 +160,7 @@ TURNS = ((4, 0), (25, 0), (75, 0), (4, 700), (25, 700))
 src = open(os.path.join(HERE, 'p25_host.py')).read()
 G = {}
 exec('import numpy as np, random\nfrom scipy import signal\n' + src[src.index('def crc(d)'):src.index('def run(x)')], G)
-frame, wire, coded = G['frame'], G['wire'], G['coded']
+frame, wire, coded, voice_frame = G['frame'], G['wire'], G['coded'], G['voice_frame']
 VOICE = (112, 256, 440, 624, 808, 992, 1176, 1360, 1536)
 WORDS = (400, 584, 768, 952, 1136, 1320)
 HAM = (14, 13, 11, 7, 3, 12)
@@ -170,7 +170,7 @@ def ldu(k, rng, tg=1001, src_id=1234567):
     bits = [0] * 1680
     sent = []
     for v in VOICE:
-        b = [int(x) for x in rng.integers(0, 2, 144)]
+        b = voice_frame(rng)
         bits[v:v + 144] = b
         sent.append(bytes(int(''.join(map(str, b[i:i + 8])), 2) for i in range(0, 144, 8)))
     lc = bytes([0, 0, 0, 0]) + tg.to_bytes(2, 'big') + src_id.to_bytes(3, 'big') if k % 2 == 0 else bytes(9) + bytes([0x80, 0, 0])

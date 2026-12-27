@@ -47,7 +47,7 @@ class St(ctypes.Structure):
                                                'csbk_ok', 'csbk_bad', 'voice', 'lost')] + \
                [('cc', ctypes.c_uint8), ('inv', ctypes.c_bool), ('sure', ctypes.c_bool), ('csbko', ctypes.c_uint8),
                 ('csbk_src', ctypes.c_uint32), ('csbk_dst', ctypes.c_uint32), ('dev', ctypes.c_float), ('mid', ctypes.c_float), ('sys', ctypes.c_uint8), ('syscode', ctypes.c_uint16), ('grant', Grant), ('cap', Cap),
-                ('msgs', ctypes.c_uint32), ('msg_bad', ctypes.c_uint32), ('blocks', ctypes.c_uint32), ('t', Slot * 2)]
+                ('msgs', ctypes.c_uint32), ('msg_bad', ctypes.c_uint32), ('blocks', ctypes.c_uint32), ('t', Slot * 2), ('errs', ctypes.c_uint8)]
 
 
 S = St.in_dll(L, 'gDmr')
@@ -394,12 +394,14 @@ for sd, need in ((0.7, 0.99), (0.9, 0.9), (1.0, 0.8)):
     check(soft >= need * 400 and soft > hard, 'voice frames in noise of %.1f of a level: %d of 400 read, %d by counting errors' % (sd, soft, hard))
 
 # a base station: a call in each slot at once
+ERRS = {}
 for snr, inv, ppm, need in ((40, False, 0, 0.99), (40, True, 0, 0.99), (20, False, 60, 0.98), (20, True, -60, 0.98), (14, False, 30, 0.9), (11, False, 0, 0.6)):
     rng = np.random.default_rng(3)
     a, va = call(3141592, 91, 7, 6, rng)
     b, vb = call(2620001, 262, 7, 6, rng)
     syms = [int(x) for x in rng.choice([-3, -1, 1, 3], 300)] + base_station([None] * 4 + a + [None] * 4, [None] * 7 + b + [None] * 4, rng, 7)
     seen, got = run(air(syms, snr, rng, inv=inv, ppm=ppm))
+    ERRS[snr] = S.errs - 1
     n = right(got, va + vb)
     slots_right = all((tuple(g) in {READ[tuple(v)] for v in (va if s == 1 else vb)}) for g, s in got if tuple(g) in {READ[tuple(v)] for v in va + vb})
     ok = n >= need * (len(va) + len(vb)) and (1, 3141592, 91, True, False, False) in seen and (2, 2620001, 262, True, False, False) in seen \
@@ -410,6 +412,12 @@ for snr, inv, ppm, need in ((40, False, 0, 0.99), (40, True, 0, 0.99), (20, Fals
         snr, ' upside down' if inv else '', ppm, n, len(va) + len(vb), len(got), info()))
     if not ok:
         print(seen)
+for snr in (5, 4, 3):
+    rng = np.random.default_rng(3)
+    a, va = call(3141592, 91, 7, 6, rng)
+    run(air(base_station([None] * 4 + a, [None] * 4 + a, rng, 7), snr, rng))
+    ERRS[snr] = S.errs - 1
+check(ERRS[40] == ERRS[20] == 0 and 0 < ERRS[5] < ERRS[4] < ERRS[3] < 15, 'how noisy the voice was, for the screen: ' + ', '.join('SNR %d dB %d %%' % x for x in ERRS.items()))
 
 # Bluetooth holds the sampler off, about 13 samples every 100 ms (one NRF radio, 2026-12-26): lost, or the last value in their
 # place, as driver/wire.c does since then

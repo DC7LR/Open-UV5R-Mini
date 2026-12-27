@@ -110,7 +110,7 @@ def air(sym, snr, rng, dc=470 * 16, scale=150 * 16, sps=10):
 
 
 bad = 0
-room = (ctypes.c_uint64 * 1000)()                # NXDN_ROOM, 6400 bytes
+room = (ctypes.c_uint64 * 1000)()                # NXDN_ROOM, 7560 bytes
 for snr, need in ((40, 1.0), (20, 1.0), (12, 0.9), (8, 0.5)):
     rng = np.random.default_rng(1)
     syms, voices = [], []
@@ -183,6 +183,33 @@ for sps, snr, need in ((10, 40, 1.0), (10, 12, 0.9), (10, 8, 0.6), (5, 40, 1.0),
     bad += not ok
     print('%s CAC %s SNR %2d dB: syncs %d, RCCH %d, CAC %d (bad %d), grants %d, last %d -> %d on channel %d' % (
         'ok  ' if ok else 'FAIL', 'NXDN96' if sps == 5 else 'NXDN48', snr, S.syncs, S.rcch, S.cac_ok, S.cac_bad, S.grants, S.g_src, S.g_dst, S.g_ch))
+# In noise a call goes on through headers (LICH) and SACCHs that cannot be read: frames of voice that come out, of those sent. NXDN96
+# has the voice in every other frame, and the header says which.
+HALF = open(os.path.abspath(__file__), encoding='utf8').read()
+HALF = HALF[HALF.index('def superframe'):HALF.index('def air')].replace('def superframe', 'def half').replace('lich_bits(rfct, 2, 3, 1)', 'lich_bits(rfct, 2, 0 if k % 2 else 3, 1)')
+exec(HALF.replace('        voices += [', '        voices += [] if k % 2 else ['))
+for sps, snr, need in ((10, 6, 0.95), (10, 3, 0.8), (5, 6, 0.9), (5, 3, 0.8)):
+    ctypes.c_bool.in_dll(L, 'gNxdn96').value = sps == 5
+    got = sent = extra = 0
+    for seed in range(4):
+        rng = np.random.default_rng(40 + seed)
+        syms, n = [], 0
+        for c in range(12):
+            a, v = superframe(5, 1, 2, rng) if sps == 10 else half(5, 1, 2, rng, 2)
+            syms += a
+            n += len(v)
+        x = air(syms, snr, rng, sps=sps)
+        L.NXDN_Reset(room)
+        for i in range(0, len(x), 256):
+            b = x[i:i + 256].copy()
+            L.NXDN_Push(b.ctypes.data_as(ctypes.c_void_p), len(b))
+            L.NXDN_Poll()
+        got += min(S.voice, n)
+        extra += max(0, S.voice - n)
+        sent += n
+    ok = got >= need * sent and extra <= 0.03 * sent
+    bad += not ok
+    print('%s NXDN%d SNR %d dB: %d of %d voice frames, %d too many' % ('ok  ' if ok else 'FAIL', 48 if sps == 10 else 96, snr, got, sent, extra))
 for sps in (10, 5):
     ctypes.c_bool.in_dll(L, 'gNxdn96').value = sps == 5
     after = 0
