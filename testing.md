@@ -1119,6 +1119,16 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [x] NRFB V0.05 HW1.7: SEEK stops on stations (the pull request's author, an earlier build of the same fix, 2026-12-25).
 - [ ] NRF: SEEK stops on stations; = stops it, EXIT leaves, it wraps from 108 to 64 MHz, tuning by hand is as before.
 
+## FM RADIO 2.4: presets, new screen, weak stations
+
+Tested on the PC (`tests/fmradio_host.py`, `tests/fmweak_host.py`) with made-up stations and in the emulator (`tests/fmradio_emu.mjs`); not on a radio.
+
+- [ ] The new screen: the frequency, the dial's needle, STEREO, the signal bars, the station name and the text change as they should, with no flicker while tuning and seeking.
+- [ ] MENU, `=` on a row saves the station; its name comes by itself some seconds later if it was not known yet. After switching off and on the presets are there, and the radio's name, the button map and the home app are as before.
+- [ ] MENU or 1-9 in the list plays a preset, V/M on the main FM screen the next one; 0 twice deletes one.
+- [ ] A weak station that squealed: less than before (it needs the system update, not only the app). A strong station sounds as before, in the FM app and as WFM on the main screen.
+- [ ] Keys, RDS and the clock are as quick as before on a weak station (the FM interrupt does a little more there).
+
 ## YSF, D-STAR, DPMR and M17 1.0 (UV-5R-Mini-Apps; the receive-audio wire)
 
 Tested on the PC with real recordings (not M17: only made-up signals), many made-up calls and in the emulator; not on a radio.

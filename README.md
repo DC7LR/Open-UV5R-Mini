@@ -141,7 +141,7 @@ Drawn on a PC by the firmware's own screen code (`python tests/ui_preview.py --s
 
 | FM radio | Spectrum | Signal meter | Channel book | System info | Snake |
 | --- | --- | --- | --- | --- | --- |
-| ![FM radio](docs/screenshots/app_fm.png) | ![Spectrum](docs/screenshots/app_spectrum.png) | ![Signal meter](docs/screenshots/app_meter.png) | ![Channel book](docs/screenshots/app_channels.png) | ![System info](docs/screenshots/app_sysinfo.png) | ![Snake](docs/screenshots/app_snake.png) |
+| ![FM radio](docs/screenshots/app_fm_rds.png) | ![Spectrum](docs/screenshots/app_spectrum.png) | ![Signal meter](docs/screenshots/app_meter.png) | ![Channel book](docs/screenshots/app_channels.png) | ![System info](docs/screenshots/app_sysinfo.png) | ![Snake](docs/screenshots/app_snake.png) |
 
 ## Getting it on a radio
 
