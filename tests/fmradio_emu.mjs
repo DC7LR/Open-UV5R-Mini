@@ -1,0 +1,83 @@
+// FM RADIO's presets in the built image in the emulator: saved, played, deleted, kept over leaving the app, and drawn. The
+// emulator has no FM receiver, so there is no sound, level or RDS here (tests/fmradio_host.py has them made up).
+//   node tests/fmradio_emu.mjs
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { LineLink } from '../web/lib/remote.js';
+import { readConf, readSection, readOptions, putSetting } from '../web/lib/settings.js';
+import { PYTHON, ISA } from './python.mjs';
+
+const p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--serve', '--lcd'], { stdio: ['pipe', 'pipe', 'inherit'] });
+let bad = 0;
+const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
+class Emu extends LineLink {
+  constructor() {
+    super();
+    createInterface({ input: p.stdout }).on('line', l => {
+      if (l !== '.' && !l.startsWith('#bar ')) this.gotText(l + '\n');
+    });
+  }
+  async write(b) { p.stdin.write(new TextDecoder().decode(b).replace(/\r\n/, '\n') + '\n\n'); }
+}
+const link = new Emu();
+const cmd0 = link.cmd.bind(link);
+link.cmd = c => cmd0(c, 300000);
+const state = async () => (await link.cmd('state'))[0];
+const up = async () => Number(/up_ms (\d+)/.exec(await state())[1]);
+const idle = async n => { for (let i = 0; i < n; i++) await link.cmd('ping'); };
+const wait = async ms => { const t = await up(); while (await up() - t < ms) await idle(40); };
+const key = async (k, ms = 70) => { await link.cmd(`key ${k} ${ms}`); await idle(50); };
+const home = async () => { for (let i = 0; i < 4 && !(await state()).includes('screen MAIN'); i++) await key('EXIT'); };
+const open = async name => {                 // by the flashlight key (BUTTON MAP), as the apps' places in the menu vary
+  const conf = await readConf(link);
+  for (const sec of conf.sections) {
+    const r = (await readSection(link, sec.id)).find(x => x.name === 'LAMP PRESS');
+    if (r) { await putSetting(link, r.id, (await readOptions(link, r)).indexOf(name)); break; }
+  }
+  await home();
+  await key('LAMP');
+  const s = await state();
+  check(s.includes('app ' + name.replace(/ /g, '_')), 'open ' + name + ': ' + s);
+};
+
+const shown = async () => (await link.cmd('screen')).join('\n');
+const type = async t => { for (const c of t) await key(c); };
+
+await link.cmd('ping');
+await open('FM RADIO');
+await wait(1500);
+await type('1011');
+let s = await shown();
+check(/MENU PRESETS/.test(s) && /MHZ/.test(s), 'the main FM screen');
+await key('MENU');
+s = await shown();
+check(/PRESETS/.test(s) && /SAVES HERE/.test(s), 'MENU: the presets, an empty one');
+await key('EQ');
+check(/SAVED AS 1/.test(await shown()), '= saves it');
+check(/101\.1/.test(await shown()), 'and shows it');
+await key('EXIT');
+await type('885');
+await key('MENU');
+await key('MENU');
+await key('EXIT');
+await home();
+check(!(await state()).includes('app '), 'left');
+await open('FM RADIO');
+await wait(1500);
+await key('MENU');
+s = await shown();
+check(/101\.1/.test(s) && /88\.5/.test(s), 'both kept');
+await key('1');
+check(/MENU PRESETS/.test(await shown()), '1 plays the first');
+await key('MENU');
+await key('0');
+check(/0 AGAIN/.test(await shown()), '0 asks');
+await key('0');
+s = await shown();
+check(!/101\.1 /.test(s.replace(/PRESETS.*/, '')) && /88\.5/.test(s), '0 again deletes only that one');
+await key('EXIT');
+await home();
+check((await state()).includes('screen MAIN'), 'main screen');
+p.kill();
+console.log('fmradio_emu: ' + (bad ? bad + ' FAILED' : 'all passed'));
+process.exit(bad ? 1 : 0);
