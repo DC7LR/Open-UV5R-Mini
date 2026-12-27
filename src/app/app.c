@@ -1934,8 +1934,7 @@ static void menu_change(int i, int dir)
 		s_name_cur = (int8_t)(s_name_te.len < s_name_te.max ? s_name_te.len : s_name_te.max - 1);
 		return;
 	case M_FREQ: {                       /* one step, on the step grid */
-		uint32_t st = RADIO_Step(), f = gVfo.freq - gVfo.freq % st;
-		f = dir > 0 ? f + st : f - st;
+		uint32_t f = RADIO_StepTo(gVfo.freq, dir);
 		s_freq_n = 0;
 		if (f >= FREQ_MIN && f <= FREQ_MAX)
 			vfo_retune(f);
@@ -2221,13 +2220,8 @@ static void go(Screen_t s)
 
 static void freq_step(int dir)
 {
-	uint32_t st = RADIO_Step();
-	uint32_t f = gVfo.freq - gVfo.freq % st;
+	uint32_t f = RADIO_StepTo(gVfo.freq, dir);
 
-	if (dir > 0)
-		f += st;
-	else if (f == gVfo.freq)
-		f -= st;
 	if (f > FREQ_GAP_LO && f < FREQ_GAP_HI)
 		f = dir > 0 ? FREQ_GAP_HI : FREQ_GAP_LO;
 	if (f < FREQ_MIN || f > FREQ_MAX) {
@@ -2600,16 +2594,16 @@ static bool scan_next(void)
 	}
 	/* The whole receive range, one end to the other and round again, stepping over the gap (Sean, 2026-12-16: a VFO
 	 * scan is not held in a part of it), or between SCAN FROM and SCAN TO when they are set (issue 137). */
-	uint32_t slo = 0, shi = 0, st = RADIO_Step(), f = gVfo.freq - gVfo.freq % st;
+	uint32_t slo = 0, shi = 0, f = gVfo.freq;
 	bool ranged = scan_range(&slo, &shi);
+	bool outside = ranged && (f < slo || f > shi);
 
-	if (ranged && (gVfo.freq < slo || gVfo.freq > shi))
-		f = SCAN_Dir() > 0 ? slo - st : shi + st;      /* from outside: in at the near end */
 	for (unsigned i = 0; i <= SKIP_F; i++) {
-		if (SCAN_Dir() > 0)
-			f += st;
+		if (outside)                     /* in at the near end */
+			f = SCAN_Dir() > 0 ? slo : shi;
 		else
-			f = f > FREQ_MIN ? f - st : 0u;
+			f = RADIO_StepTo(f, SCAN_Dir());
+		outside = false;
 		if (ranged) {
 			if (f < slo || f > shi)
 				f = SCAN_Dir() > 0 ? slo : shi;
@@ -3096,7 +3090,7 @@ bool APP_CopySave(uint32_t f, uint16_t tone, int ch)
 	gVfo.rx_tone = gVfo.tx_tone = tone;
 	if (ch < 0) {
 		s_ch = -1;
-		if (f % RADIO_Steps[gVfo.step])
+		if (RADIO_StepTo(RADIO_StepTo(f, +1), -1) != f)
 			gVfo.step = f % 250u ? 2 : 0;    /* 6.25 or 2.5 kHz */
 		return true;
 	}
