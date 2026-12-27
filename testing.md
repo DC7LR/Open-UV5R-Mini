@@ -1133,3 +1133,14 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] 1 scans the memory channels, stays on a call and goes on 4 s after it.
 - [ ] Wire volume (all seven voice apps, `wirevol.h`): while a call plays, 7 and 8 change the noise under the voice; note the lowest level that still reads the call and the best sounding one.
 - [ ] Wire volume: it is still there after EXIT and a restart, and MODULATION with that app plays at the same level, also on system 1.0.27.
+
+## PAGER 0.6 (UV-5R-Mini-Apps): POCSAG through the chip's modem, no wire
+
+0.5 was tried on a radio and never read a page. 0.6 is tested with made-up pages on the PC and in the emulator; not on a radio.
+
+- [ ] On a frequency with POCSAG pages: PRE and SYN in the app's bottom row count up, and pages with readable text come (key 7: the bit rate, or ALL).
+- [ ] If PRE counts and SYN does not, or most letters are ?: `!app s`, then `!app v 0` to `!app v 7`, `!app k 0` and `!app o` with -100, 100 (1 kHz lower, higher), each for some pages; note `good` and `bad`.
+- [ ] Ten minutes on an empty frequency: no page, and no restart of the radio. The speaker stays silent.
+- [ ] MODULATION at POCSAG: the main screen says a page; FM again: voice is heard as before.
+- [ ] The bit rate set in the app is still there after a restart, in the app and as the mode.
+- [ ] FLEX with the receive-audio wire: SYNC counts up on a FLEX frequency, and pages come.

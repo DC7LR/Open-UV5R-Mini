@@ -68,6 +68,26 @@ chip. Used by APRS mode M1 (`src/driver/bk4819.c`); **not tried on this radio**.
 The "packet done" interrupt often never comes when the carrier ends early, so the FIFO is drained after 400 ms without
 bytes.
 
+### FSK modem values for receiving POCSAG
+
+From SP9TKN's UV-K5 firmware (Apache-2.0; facts only, no code), whose author reports pages received with the same chip. Used by PAGER 0.6
+(UV-5R-Mini-Apps); **not tried on this radio**.
+
+| Register | Value | What |
+| --- | --- | --- |
+| `REG_59`, `REG_58` | 0 first | the modem reads its clock only when it is turned on |
+| `REG_70` | `0x00E0` | tone 2 on, gain 96: the FSK clock |
+| `REG_72` | bits/s x 10.32444 | 5286, 12389, 24779 for 512, 1200, 2400 |
+| `REG_58` | `0x03F1`; `0x03F3` at 2400 | plain FSK, RX gain 3, bits 7-6 = 3, preamble 0xAA, bandwidth |
+| `REG_5A`, `REG_5B` | `0xAAAA` | 32 bits of the preamble as the sync word; POCSAG's own is then found in software, in either polarity and bit order |
+| `REG_5D` | `0xFFE0` | the longest packet; written after `REG_58`, which clears it |
+| `REG_59` | `0x4008`, then `0x1008` | clear the receive FIFO, then start |
+| `REG_43` | narrow | on the wide filter about half of the words were bad there |
+
+PAGER up to 0.5 had POCSAG's sync word in `REG_5A`/`REG_5B`, RX gain 0, no preamble type and a 64-byte packet, and changed the clock with
+the modem on when the rate was changed. It never read a
+page on a radio.
+
 ### BK4819 pins (JieLi GPIO numbers, via `sub_01E0019C(pin)` → port registers)
 
 | Signal | GPIO number | Port pin (if JieLi numbering PA=0, PB=16, PC=32) |
