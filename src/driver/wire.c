@@ -4,6 +4,9 @@
 #include "driver/gpio.h"
 #include "driver/irq.h"
 #include "driver/system.h"
+#if APP_FM_ENABLE
+#include "platform/jl_sdk/fmrx.h"
+#endif
 
 #ifdef WIRE_HOST_TEST
 /* tests/analog_host.c: the timer and ADC registers are words in the test, not the chip's. Nothing else changes. */
@@ -25,11 +28,14 @@ static volatile uint32_t s_t1_con, s_t1_cnt, s_t1_prd, s_adc_con, s_adc_res;
 #define IRQ_TIMER1 5
 #define PC6     IO_PORTC(6)
 #define CH      11u                      /* PC6's SAR channel (JieLi's adc_api.h) */
-#define WORD    (0x004Au | CH << 8)      /* no start delay, divider 2: 4 us a conversion (tests/p25live_app.c) */
+#define CH_AUDIO 15u                     /* internal source selected by FMGLUE_RxMux */
+#define WORD    (0x004Au | (s_internal ? CH_AUDIO : CH) << 8)   /* divider 2, no start delay */
 #define PRD     (24000000u / 4u / WIRE_RATE - 1u)   /* the timer counts PRD + 1 ticks a period: without the -1 the wire ran
                                                        0.4 % slow, and P25 over it lost a third of its voice (2026-12-11) */
 
 static volatile WireTap_t s_tap;
+uint8_t gRxAudio;
+static bool s_internal;
 void (*volatile gWireAfter)(void);
 static volatile bool      s_paused;
 static volatile uint32_t  s_count, s_filled;
@@ -85,28 +91,34 @@ static IRQ_HANDLER void t1_irq(void)
 
 static void adc_on(void)
 {
-#ifdef WIRE_HOST_TEST
-	ADC_CON = WORD;
-	ADC_CON |= 0x10u;
-	ADC_CON |= 0x40u;
-#else
-	GPIO_Port_t *q = GPIO_PIN_TO_PORT(PC6);
-	uint32_t m = GPIO_PIN_TO_BIT(PC6);
-
-	q->DIR |= m;                         /* an input, no pulls, not digital: the wire is never driven */
-	q->PU &= ~m;
-	q->PD &= ~m;
-	q->DIE &= ~m;
-	ADC_CON = WORD;
-	ADC_CON |= 0x10u;
-	ADC_CON |= 0x40u;
+#ifndef WIRE_HOST_TEST
+	if (!s_internal) {
+		GPIO_Port_t *q = GPIO_PIN_TO_PORT(PC6);
+		uint32_t m = GPIO_PIN_TO_BIT(PC6);
+		q->DIR |= m;                    /* input, no pulls, never drive the wire */
+		q->PU &= ~m;
+		q->PD &= ~m;
+		q->DIE &= ~m;
+	}
 #endif
+	ADC_CON = WORD;
+	ADC_CON |= 0x10u;
+	ADC_CON |= 0x40u;
 }
 
-bool WIRE_Start(WireTap_t tap)
+static bool start(WireTap_t tap, bool selectable)
 {
 	if (s_tap || !tap)
 		return false;
+#if APP_FM_ENABLE
+	if (selectable && gRxAudio == RX_AUDIO_INTERNAL) {
+		if (!FMRX_RxTap(true))
+			return false;
+		s_internal = true;
+	}
+#else
+	(void)selectable;
+#endif
 	s_n = 0;
 	s_count = s_filled = 0;
 	s_last = 0;
@@ -133,12 +145,37 @@ void WIRE_Irq(void)
 	IRQ_GlobalOn();
 }
 
+bool WIRE_Start(WireTap_t tap) { return start(tap, false); }
+bool WIRE_StartRx(WireTap_t tap) { return start(tap, true); }
+
+static bool internal(void)
+{
+#if APP_FM_ENABLE
+	return s_tap ? s_internal : gRxAudio == RX_AUDIO_INTERNAL;
+#else
+	return false;
+#endif
+}
+
+const RxAudioFeature_t RX_AUDIO_FEATURE = {
+	.size = sizeof(RxAudioFeature_t),
+	.rev = RX_AUDIO_FEATURE_REV,
+	.start = WIRE_StartRx,
+	.internal = internal,
+};
+
 void WIRE_Stop(void)
 {
 	if (!s_tap)
 		return;
 	IRQ_Free(IRQ_TIMER1);
 	T1_CON = 1u << 14;
+#if APP_FM_ENABLE
+	if (s_internal) {
+		FMRX_RxTap(false);
+		s_internal = false;
+	}
+#endif
 	s_tap = 0;                           /* the global enable stays on: every other source is off, or someone else's */
 }
 

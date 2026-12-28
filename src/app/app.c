@@ -307,9 +307,12 @@ static bool display_load(void)
 	if (gAppsFlashOk)
 		EXTFLASH_Read(MODE_REC + 29u, r, sizeof r);
 	chosen = r[2] == 'D';
-	if (chosen && r[0] <= 3u && (unsigned)(r[0] ^ r[1]) == 255u)
-		flags = r[0];
-	else if (!chosen)
+	gRxAudio = RX_AUDIO_WIRE;             /* an upgrade keeps PC6 and voice playback */
+	if (chosen && (unsigned)(r[0] ^ r[1]) == 255u) {
+		flags = r[0] & 3u;
+		if ((r[0] & 0xE0u) == (1u << 5))
+			gRxAudio = RX_AUDIO_INTERNAL;
+	} else if (!chosen)
 		flags = 3;                           /* never chosen: NAME + FREQ on both sides */
 	for (unsigned side = 0; side < 2; side++) {
 		uint8_t raw = gStock.raw[side ? SET_DISP_B : SET_DISP_A];
@@ -1095,6 +1098,9 @@ static const char *const L_SKIP_TIME[] = { TR_SESSION, TR_5_MIN, TR_10_MIN, TR_1
 static const char *const L_BACKLIGHT[] = { TR_ALWAYS, "5S", "10S", "15S", "20S", "30S", "1M", "2M", "5M" };
 static const uint16_t BACKLIGHT_S[] = { 0, 5, 10, 15, 20, 30, 60, 120, 300 };   /* seconds, as L_BACKLIGHT */
 static const char *const L_BRIGHT[] = { "100%", "50%", "25%", "10%" };
+#if APP_FM_ENABLE
+static const char *const L_RX_AUDIO[] = { "WIRE", "INTERNAL" };
+#endif
 static const char *const L_PTTID[] = { TR_OFF, "BOT", "EOT", TR_BOTH };
 static const char *const L_DISP[] = { TR_NAME, TR_CH_NUM, TR_FREQ, TR_NAME_PLUS_FREQ };
 static const char *const L_SIDETONE[] = { TR_OFF, TR_KEYS, "ID", TR_BOTH };
@@ -1178,6 +1184,9 @@ static const SetItem_t SET_ITEMS[] = {
 	CHOICES(TR_AWAKE_LED,  &s_awake_led,       2, L_ONOFF),           /* row 33: the green LED blinks every 5 s while the radio is awake */
 	CHOICES(TR_SKIP_TIME,  &s_skip_time,       4, L_SKIP_TIME),       /* row 34: applies to newly skipped entries */
 	CHOICES(TR_BRIGHTNESS, &gBacklightLevel,   BACKLIGHT_LEVELS, L_BRIGHT),  /* row 35 */
+#if APP_FM_ENABLE
+	CHOICES("RX AUDIO", &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),
+#endif
 };
 #undef NUMBER
 #undef BUTTON
@@ -1224,6 +1233,9 @@ static const uint8_t SEC_SCAN[] = { M_AB, M_MEM, M_DW, M_SCAN, M_SCANMODE, M_SCA
 static const uint8_t SEC_TX[] = { SI(2), SI(3), SI(4), SI(5), SI(6), SI(7), SI(8), SI(9), SI(10), SI(11), SI(12), SI(32) };
 static const uint8_t SEC_SYS[] = { M_VOL, SI(31), SI(1), SI(0), SI(35), SI(15), SI(16), M_BATT, M_BSAVE, M_SLEEP, SI(30), SI(33), M_SLEEPNOW, SI(13), M_LOCKPTT, SI(28),
                                    SI(14), M_NAME, M_BTNMAP, M_TASKS, M_HOME,
+#if APP_FM_ENABLE
+                                   SI(36),
+#endif
 #if KEYTEST_ENABLE
                                    M_KEYTEST,
 #endif
@@ -1361,6 +1373,8 @@ static bool mode_save(void)
 	r[27] = s_skip_time;
 	r[28] = 'T';
 	r[29] = (uint8_t)((s_display[0] == 3u ? 1u : 0u) | (s_display[1] == 3u ? 2u : 0u));
+	if (gRxAudio == RX_AUDIO_INTERNAL)
+		r[29] |= 1u << 5;                /* bits 0..1 hold NAME + FREQ */
 	r[30] = (uint8_t)~r[29];
 	r[31] = 'D';
 	EXTFLASH_Read(MODE_REC, was, sizeof was);
@@ -1533,6 +1547,8 @@ static void bt_switch(void);
 
 static void set_changed(const SetItem_t *it)
 {
+	if (it->var == &gRxAudio)
+		AUDIO_Release();                 /* Listen restarts. An app keeps its stream until EXIT. */
 	if (it->var == &gStock.raw[0x3A])
 		VOX_Reset();
 	if (it->var == &s_bt_on)
@@ -5349,6 +5365,7 @@ static void sleep_enter(void)
 	BACKLIGHT_Set(false);
 	s_light_on = false;
 	ST7735S_Sleep(true);
+	AUDIO_Release();
 #if APP_FM_ENABLE
 	FMRX_BeepOff();                      /* no DAC current while asleep (an open FM radio keeps it) */
 #endif
@@ -6265,7 +6282,7 @@ void APP_Tick(void)
 			RADIO_Tick();
 		}
 	}
-	AUDIO_Tick(!s_app && !gAppMode);     /* the wire's sound to the phone on the main screen (app/audiolink.h) */
+	AUDIO_Tick(!s_asleep && !s_app && !gAppMode);
 	gAppsUptimeMs += APP_TICK_MS;
 	CRASH_Tick(gAppsUptimeMs);
 #if APP_FM_ENABLE

@@ -19,6 +19,22 @@
 
 typedef void (*WireTap_t)(const int16_t *x, uint32_t n);
 
+/* SSTV, Listen and the optional decoder interface share the selected input.
+ * Legacy WIRE_Start users expect PC6 and simultaneous PCM playback. */
+enum { RX_AUDIO_WIRE, RX_AUDIO_INTERNAL, RX_AUDIO_COUNT };
+extern uint8_t gRxAudio;
+bool     WIRE_StartRx(WireTap_t tap);
+#define RX_AUDIO_FEATURE_REV 1u
+/* Start once, then use WIRE_Count, WIRE_Filled and WIRE_Stop as usual.
+ * internal() reports the current capture or, when idle, the next input.
+ * The right DAC is unavailable for speech during internal capture. */
+typedef struct {
+	uint16_t size, rev;
+	bool (*start)(WireTap_t tap);
+	bool (*internal)(void);
+} RxAudioFeature_t;
+extern const RxAudioFeature_t RX_AUDIO_FEATURE;
+
 bool     WIRE_Start(WireTap_t tap);      /* false: it already runs for another */
 void     WIRE_Stop(void);
 void     WIRE_Irq(void);                 /* its interrupt on again, if it runs: the DAC opening or closing puts every interrupt off (fmrx.c) */

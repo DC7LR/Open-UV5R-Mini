@@ -98,7 +98,7 @@ static void wire(bool on)
 	if (on) {
 		s_sum = s_dc = 0;
 		s_n4 = 0;
-		s_wire = WIRE_Start(tap);
+		s_wire = WIRE_StartRx(tap);
 	} else {
 		WIRE_Stop();
 		s_wire = false;

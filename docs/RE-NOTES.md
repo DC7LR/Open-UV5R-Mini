@@ -1,5 +1,35 @@
 # Reverse-engineering notes (stock v0.27, `app.bin` at 0x01E00100)
 
+## Internal receive audio (2026-12-28)
+
+[cvhviz's Bandit measurements](https://github.com/cvhviz/Open-UV5R-Mini/blob/bandit-firmware/docs/RE-NOTES.md#L412)
+showed receiver noise on VOUTR on an NRF with the right DAC driver released. [RX AUDIO](RX-WIRE.md)
+lets the user select that point explicitly. A DC reading alone cannot identify a floating PC6 reliably.
+
+`WIRE_StartRx` shares the 24 kHz timer and sample format with PC6 (ADC 11). For INTERNAL,
+`FMRX_RxTap` borrows the DAC opened for key beeps, cancels the beep, saves and clears DAA_CON1 bits
+21 and 25 and selects VOUTR via ADC 15. The emulator shows ADA_CON3[30:24] = 0x71 and 0x73 after
+release. Stop restores the saved driver bits. An occupied DAC refuses the request. PCM and FM must
+wait until release. RX AUDIO uses bit 5 of MODE_REC byte 29, covered by the complement in byte 30
+and the D tag. Legacy records select WIRE. Bits 0 and 1 still store NAME + FREQ.
+
+`SYS_FEATURE_RX_AUDIO` keeps the prototype ID 0xD519 and revision 1. `APP_RxStart` uses PC6 on
+systems without the feature. During a capture, `APP_RxInternal` reports the active input.
+The old `WIRE_Start` entry point stays on PC6 for decoders that use the DAC for speech.
+
+Earlier prototypes on unmodified NRFB HW V1.7 radios gave these results.
+
+- On a UV-5R Mini, SSTV 1.2 with INTERNAL selected delivered all 99 scaled PD120 rows over Bluetooth
+  and an end frame without a loss flag.
+- A UV-5R Mini and a GT-5R Mini running DMR 1.10 displayed the expected source, TG9, CC1 and slot 1
+  for one 900 ms direct-mode test with a silent payload. Both counted five syncs and lost samples.
+  Shorter tests were inconsistent. One earlier GT test ended with an unexplained restart.
+
+The current branches still need the [radio checks](../testing.md#rx-audio). For the PC, point
+`UV5R_APPS` at the companion apps and run `python tests/analog_host.py --sstv <path-to-sstv>`,
+`python tests/voice_app_host.py --rx-audio` and `node tests/sstv_rx_emu.mjs --decoders --lcd`.
+The last test needs a debug build and the web toolchain. Generated samples bypass the analog circuit.
+
 ## Display-mode presentation (2026-12-21)
 
 SHOW A/B AS reorder the menu indices only: NAME, CH #, FREQ, NAME + FREQ.

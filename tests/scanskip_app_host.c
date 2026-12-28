@@ -1,6 +1,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "driver/wire.h"
+uint8_t gRxAudio;
 #include "radio/scanskip.h"
 #include "radio/scan.h"
 #include "lang/lang.h"
@@ -95,6 +97,14 @@ int main(void) {
     assert(gStock.raw[SET_DISP_A] == 0 && gStock.raw[SET_DISP_B] == 0);
     store_fail = true; assert(!mode_save()); store_fail = false;
     assert(mode_save() && record[29] == 3 && record[30] == 252 && record[31] == 'D');
+    assert(gRxAudio == RX_AUDIO_WIRE);
+    gRxAudio = RX_AUDIO_INTERNAL;
+    assert(mode_save() && record[29] == 35 && record[30] == 220);
+    gRxAudio = RX_AUDIO_WIRE;
+    assert(!display_load() && gRxAudio == RX_AUDIO_INTERNAL);
+    record[30] ^= 1;
+    assert(!display_load() && gRxAudio == RX_AUDIO_WIRE);
+    record[29] = 3; record[30] = 252;
     s_display[0] = s_display[1] = 0;
     assert(!display_load() && s_display[0] == 3 && s_display[1] == 3);
     gStock.raw[SET_DISP_A] = 1;

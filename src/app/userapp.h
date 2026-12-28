@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #ifdef __cplusplus
+#define _Static_assert static_assert
 extern "C" {
 #endif
 #include "app/app.h"
@@ -41,7 +42,6 @@ void *memset(void *to, int v, size_t n);
 #ifdef __cplusplus
 extern const AppDef_t APP_USER;
 }
-#define _Static_assert static_assert
 #endif
 
 /* The app itself, once, at the end of the file: its name in the menu (capitals, 12 characters at most), its four
@@ -57,6 +57,26 @@ static inline int APP_Shortcut(void)
 	uint8_t n = 0;
 
 	return l && l->read(&n, 1, from) == 1 && !from[0] ? n : 0;
+}
+
+/* Digital receivers use the same source as IO_AnalogStream. Old systems only
+ * have PC6. A busy internal input must not silently switch to that pin. */
+static inline const RxAudioFeature_t *APP_RxAudio(void)
+{
+	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 1);
+	return rx && rx->size >= sizeof(RxAudioFeature_t) ? rx : 0;
+}
+
+static inline bool APP_RxStart(WireTap_t tap)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	return rx ? rx->start(tap) : WIRE_Start(tap);
+}
+
+static inline bool APP_RxInternal(void)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	return rx && rx->internal();
 }
 
 #define USER_APP(name, enter, key, tick, leave, help) \

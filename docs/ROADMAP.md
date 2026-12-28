@@ -13,6 +13,7 @@ person tried it on one; everything else is tested on the PC or in the emulator o
 
 | Area | On a radio | PC / emulator only |
 | --- | --- | --- |
+| [RX AUDIO](RX-WIRE.md) | Earlier NRFB prototypes received a PD120 picture and DMR call details without the wire | Current selector, capture and release. INTERNAL uses the right DAC. Digital speech still needs PC6. |
 | Optional 16-character names | Underlying UI+ implementation: NRF HW V1.7, names retained after restart and single-line scroll confirmed | Focused extraction: storage, protocol, CPS, fonts and default-off previews; NRF/NRFB builds. [Details](CHANNEL-NAMES.md). |
 | FM scan candidate timing | | Silent FM candidates can leave after 120 ms; observed carriers retain the full check. See [scan-candidate rationale](SCAN-CANDIDATES.md). |
 | Install and recovery | cable update mode at 9600, both ways (1.4, 1.6); the web flasher, stock to ours (6.8); ROM rescue through the `G M P` pads (1.8) | rescue from MENU → ABOUT `*` (1.7); flashing stock or your own file from the page (6.8) |
