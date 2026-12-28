@@ -91,6 +91,14 @@ r.end();
 r = new Emu(FILE);
 await r.cmd('ping');
 await r.off();
+// 8.33 kHz channels typed by their names (issue 253); a frequency that is one stays as typed
+await want('118005', '118.000', 'channel 118.005');
+await want('118010', '118.008', 'channel 118.010');
+await want('118015', '118.017', 'channel 118.015');
+await want('118090', '118.092', 'channel 118.090');
+await want('118050', '118.050', 'a 25 kHz frequency');
+await want('145510', '145.510', 'not outside the airband');
+await want('118042', '118.042', 'a frequency typed as it is');
 check((await row('STEP')).value === '8.33K', 'after a restart: ' + (await row('STEP')).value);
 await r.key('DOWN');
 check(await r.freq() === '118.033', 'and it steps on: ' + await r.freq());

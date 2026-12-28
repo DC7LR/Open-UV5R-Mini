@@ -2354,6 +2354,15 @@ static void entry_finish(void)
 	for (int i = 0; i < (s_entry_dot ? s_entry_dot : 3) + 5; i++)
 		f = f * 10 + (uint32_t)(i < s_entry_len ? s_entry[i] - '0' : 0);
 	s_entry_len = 0;
+	/* An 8.33 kHz channel of the airband is called by a name that is not its frequency: 127.105 is 127.100, 127.110 is
+	 * 127.10833, 127.115 is 127.11667 (issue 253). No carrier is on the names, so a typed one is always the channel. */
+	if (f >= 11800000u && f < 13700000u && f % 2500u % 500u == 0 && f % 2500u && f % 2500u <= 1500u) {
+		static char t[sizeof TR_AIR_CH + 8u] = TR_AIR_CH;
+		char b[12];
+		copy_text(t + sizeof TR_AIR_CH - 1u, UI_FormatFreq(b, f), 8);
+		note(t, COLOR_INFO);
+		f = f / 2500u * 2500u + (f % 2500u == 500u ? 0u : f % 2500u == 1000u ? 833u : 1667u);
+	}
 	if (!FREQ_OK(f)) {
 		RADIO_Beep(400, 120);
 		changed();
