@@ -293,6 +293,9 @@
 #ifndef TR_SKIP_TIME
 #define TR_SKIP_TIME "SKIP TIME" /* max 17 */
 #endif
+#ifndef TR_KEY_LIGHTS
+#define TR_KEY_LIGHTS "1ST KEY LIGHTS" /* max 17 */
+#endif
 #ifndef TR_BRIGHTNESS
 #define TR_BRIGHTNESS "BRIGHTNESS" /* max 17 */
 #endif

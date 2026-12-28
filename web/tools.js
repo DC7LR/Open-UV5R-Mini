@@ -30,6 +30,7 @@ const HELP = {
   'VOX': 'Talking keys the radio.', 'DTMF HOLD': 'How long a received code stays on the screen.',
   'SHOW A AS': 'How side A shows a channel.', 'SHOW B AS': 'How side B shows a channel.',
   'BAT SAVE': 'The receiver sleeps part of the time when nothing happens.', 'SLEEP': 'Screen off after this long.', 'CHG SLEEP': 'Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.',
+  '1ST KEY LIGHTS': 'With the screen dark, the first key press only lights it. PTT still transmits.',
   'LOCK PTT': 'The key lock also locks PTT.', 'MENU EXIT': 'The menu closes by itself after this long.',
   '= PRESS': 'What the = key does on the main screen.', '= DOUBLE': 'Two quick presses of =.', '= HOLD': 'Holding =.',
   'LAMP PRESS': 'The flashlight key on the main screen. Everywhere else it is still the flashlight.',
@@ -83,7 +84,7 @@ function rowEl(sec, r) {
 // The groups the page shows: the radio's own menus, with its long SYSTEM one split by what a setting is for. A row not
 // named here (a new one, or a build in another language) stays in the radio's own menu.
 const MOVE = {
-  'SCREEN AND SOUND': ['VOLUME', 'BEEP', 'BACKLIGHT', 'BRIGHTNESS', 'SHOW A AS', 'SHOW B AS', 'BATTERY', 'AM FIX', 'RADIO NAME'],
+  'SCREEN AND SOUND': ['VOLUME', 'BEEP', 'BACKLIGHT', 'BRIGHTNESS', '1ST KEY LIGHTS', 'SHOW A AS', 'SHOW B AS', 'BATTERY', 'AM FIX', 'RADIO NAME'],
   'KEYS AND LOCK': ['AUTO LOCK', 'LOCK PTT', 'MENU EXIT', '= PRESS', '= DOUBLE', '= HOLD', 'LAMP PRESS', 'A/B HOLD', 'V/M HOLD', 'MENU HOLD', 'BUTTON MAP', 'HOME APP'],
   'BATTERY AND SLEEP': ['BAT SAVE', 'SLEEP', 'CHG SLEEP', 'AWAKE LED', 'SLEEP NOW', 'TASK MANAGER'],
   'TRANSMIT': ['MIC GAIN', 'MIC METER', 'SIDETONE'],
