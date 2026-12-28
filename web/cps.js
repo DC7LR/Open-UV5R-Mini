@@ -894,6 +894,7 @@ function renderEditor() {
     Cps.MODULATION.forEach((m, i) => $('ce-mod').append(new Option(m, i)));
     Cps.STEPS.forEach((s, i) => $('ce-step').append(new Option((s / 100).toFixed(2) + ' kHz', i)));
     for (let i = 0; i <= 9; i++) $('ce-sql').append(new Option(String(i), i));
+    $('ce-sql').append(new Option('Not set', Cps.NO_SQUELCH));
     Cps.PTT_ID.forEach((t, i) => $('ce-ptt').append(new Option(t, i)));
 
     $('ce-close').addEventListener('click', closeEditor);
@@ -1311,6 +1312,8 @@ function renderBulk() {
         <label class="cps-field"><span>Scan</span><select id="cb-scan">
           <option value="">Keep</option><option value="1">In the scan</option><option value="0">Not in the scan</option></select></label>
         <label class="cps-field"><span>Step</span><select id="cb-step"></select></label>
+        <label class="cps-field"><span>Modulation</span><select id="cb-mod"></select></label>
+        <label class="cps-field"><span>Squelch</span><select id="cb-sql"></select></label>
         <label class="cps-field"><span>Zone</span><select id="cb-zone"></select></label>
       </div>
       <div class="actions">
@@ -1323,12 +1326,15 @@ function renderBulk() {
         <button id="cb-clear" type="button">Clear</button>
       </div>
       <p id="cb-msg" class="msg" aria-live="polite"></p>`;
-    for (const sel of ['cb-rt', 'cb-tt', 'cb-step']) $(sel).append(new Option('Keep', ''));
+    for (const sel of ['cb-rt', 'cb-tt', 'cb-step', 'cb-mod', 'cb-sql']) $(sel).append(new Option('Keep', ''));
     for (const o of Cps.toneOptions()) { $('cb-rt').append(new Option(o.label, o.value)); $('cb-tt').append(new Option(o.label, o.value)); }
     Cps.STEPS.forEach((s, i) => $('cb-step').append(new Option((s / 100).toFixed(2) + ' kHz', i)));
+    Cps.MODULATION.forEach((m, i) => $('cb-mod').append(new Option(m, i)));
+    for (let i = 0; i <= 9; i++) $('cb-sql').append(new Option(String(i), i));
+    $('cb-sql').append(new Option('Not set', Cps.NO_SQUELCH));
     $('cb-apply').addEventListener('click', () => {
       const power = $('cb-power').value, bw = $('cb-bw').value, rt = $('cb-rt').value, tt = $('cb-tt').value;
-      const scan = $('cb-scan').value, step = $('cb-step').value;
+      const scan = $('cb-scan').value, step = $('cb-step').value, mod = $('cb-mod').value, sql = $('cb-sql').value;
       const list = selectedSlots();
       edit(() => {
         for (const slot of list) {
@@ -1340,6 +1346,8 @@ function renderBulk() {
           if (tt !== '') ch.txTone = +tt;
           if (scan !== '') ch.scan = scan === '1';
           if (step !== '') { ch.step = +step; ch.hasExt = true; }
+          if (mod !== '') { ch.mod = +mod; ch.hasExt = true; }
+          if (sql !== '') { ch.squelch = +sql; ch.hasExt = true; }
           Cps.setChannel(state.cp, slot, ch);
         }
       });

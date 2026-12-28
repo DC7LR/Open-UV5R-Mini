@@ -367,6 +367,23 @@ test('CSV tones: Tone is TX only, TSQL both, TSQL-R send, DTCS a code', () => {
   assert.equal(rows[3].ch.rxTone, 1 + Cps.DCS.length, 'then receive');
   assert.equal(rows[3].ch.scan, false, 'S in Skip');
 });
+test('CSV: the mode is kept, and no channel gets a squelch the file does not have (issue 253)', () => {
+  const head = 'Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip\r\n';
+  const rows = Cps.channelsFromCsv(head + '1,TOWER,127.100000,,,,,,,,AM,8.33,\r\n2,MIL,243.000000,,,,,,,,NAM,25.00,\r\n'
+    + '3,HAM,145.500000,,,,,,,,FM,5.00,\r\n4,SSB,144.300000,,,,,,,,USB,5.00,\r\n5,PMR,446.006250,,,,,,,,NFM,,\r\n');
+  assert.deepEqual(rows.map(r => r.ch.mod), [2, 2, 0, 3, 0]);
+  assert.deepEqual(rows.map(r => r.ch.narrow), [false, true, false, false, true]);
+  const cp = Cps.blankCodeplug();
+  Cps.applyCsv(cp, rows);
+  for (let i = 0; i < 5; i++) {
+    const ch = Cps.getChannel(cp, i), rec = Cps.channelAt(cp, i);
+    assert.equal(ch.squelch, Cps.NO_SQUELCH, 'squelch of ' + i);
+    assert.ok(!ch.hasExt || (rec[18] & 15) > 9, 'the radio keeps the squelch of the side');
+    assert.deepEqual(Cps.validateChannel(ch).errors, []);
+  }
+  const again = Cps.channelsFromCsv(Cps.csvFromCodeplug(cp));
+  assert.deepEqual(again.map(r => r.ch.mod), [2, 2, 0, 3, 0], 'and out again');
+});
 test('a row without a Location goes in the first free slot', () => {
   const cp = Cps.blankCodeplug();
   Cps.setChannel(cp, 0, Cps.newChannel({ rx: 14550000, name: 'A' }));

@@ -658,8 +658,8 @@ static void side_view(UiSide_t *u, uint8_t n, const Vfo_t *vf, bool mr, int ch, 
 	ToneKind_t rk = TONE_Kind(vf->rx_tone), tk = TONE_Kind(vf->tx_tone);
 	uint8_t dm = s_display[n];   /* saved: 0 name, 1 frequency, 2 number, 3 name + freq */
 
-	/* a memory channel that sends somewhere else: while it sends, the screen shows where (green) */
-	u->tx_shown = sending && mr && vf->tx_freq && vf->tx_freq != vf->freq;
+	/* a channel or a VFO that sends somewhere else: while it sends, the screen shows where (green; issues 237, 246) */
+	u->tx_shown = sending && vf->tx_freq && vf->tx_freq != vf->freq;
 	u->freq = u->tx_shown ? vf->tx_freq : vf->freq;
 	u->label[0] = u->big[0] = 0;
 	u->channel_name = mr && ch >= 0 && (dm == 0 || dm == 3) && name[0];
@@ -1105,12 +1105,12 @@ static const char *const L_MENU_EXIT[] = { "5S", "10S", "15S", "20S", "25S", "30
  * are SPECTRUM, SIG METER, FREQ COPY and WEATHER from before any app could be picked (start_from_stock). MONITOR on a key
  * that is held: open while it is; else on until pressed again. While transmitting, = held always sends 1750 Hz. */
 enum { KA_NONE, KA_MONITOR, KA_SCAN, KA_AB, KA_VM, KA_BW, KA_POWER, KA_LAMP, KA_DW, KA_LOCK, KA_SQL_UP = 12, KA_SQL_DOWN,
-       KA_REVERSE = 15, KA_TOVFO, KA_TEMP_SKIP = 18, KA_APP0 = 23, KA_MAX = 63 };
+       KA_REVERSE = 15, KA_TOVFO, KA_TEMP_SKIP = 18, KA_TSCAN, KA_APP0 = 23, KA_MAX = 63 };
 static const char *const L_KEYACT[] = { TR_NONE, TR_MONITOR, TR_SCAN, "A/B", TR_VFO_MR, "W/N", TR_POWER,
                                         TR_LAMP, TR_WATCH_MODE, TR_KEY_LOCK,
-                                        TR_SQUELCH_PLUS, TR_SQUELCH_MINUS, TR_REVERSE, TR_CH_TO_VFO, TR_TEMP_SKIP };
+                                        TR_SQUELCH_PLUS, TR_SQUELCH_MINUS, TR_REVERSE, TR_CH_TO_VFO, TR_TEMP_SKIP, TR_TONE_SCAN };
 static const uint8_t KA_IDS[] = { KA_NONE, KA_MONITOR, KA_SCAN, KA_AB, KA_VM, KA_BW, KA_POWER, KA_LAMP, KA_DW, KA_LOCK,
-                                  KA_SQL_UP, KA_SQL_DOWN, KA_REVERSE, KA_TOVFO, KA_TEMP_SKIP };   /* as L_KEYACT */
+                                  KA_SQL_UP, KA_SQL_DOWN, KA_REVERSE, KA_TOVFO, KA_TEMP_SKIP, KA_TSCAN };   /* as L_KEYACT */
 #define KA_N ((int)sizeof KA_IDS)
 enum { K_EQ, K_EQ2, K_EQHOLD, K_LAMP, K_AB, K_VM, K_MENU, K_COUNT };
 static uint8_t s_key_act[K_COUNT] = { [K_EQHOLD] = KA_MONITOR, [K_LAMP] = KA_LAMP };
@@ -2351,6 +2351,15 @@ static void entry_finish(void)
 	for (int i = 0; i < (s_entry_dot ? s_entry_dot : 3) + 5; i++)
 		f = f * 10 + (uint32_t)(i < s_entry_len ? s_entry[i] - '0' : 0);
 	s_entry_len = 0;
+	/* An 8.33 kHz channel of the airband is called by a name that is not its frequency: 127.105 is 127.100, 127.110 is
+	 * 127.10833, 127.115 is 127.11667 (issue 253). No carrier is on the names, so a typed one is always the channel. */
+	if (f >= 11800000u && f < 13700000u && f % 2500u % 500u == 0 && f % 2500u && f % 2500u <= 1500u) {
+		static char t[sizeof TR_AIR_CH + 8u] = TR_AIR_CH;
+		char b[12];
+		copy_text(t + sizeof TR_AIR_CH - 1u, UI_FormatFreq(b, f), 8);
+		note(t, COLOR_INFO);
+		f = f / 2500u * 2500u + (f % 2500u == 500u ? 0u : f % 2500u == 1000u ? 833u : 1667u);
+	}
 	if (!FREQ_OK(f)) {
 		RADIO_Beep(400, 120);
 		changed();
@@ -2532,6 +2541,8 @@ static void scan_map(void)
 {
 	unsigned z = zone_of(s_active);
 	s_scan_fallback = false;
+	/* 999 channels in 1000 bits: the last bit is no channel, and .ram2 is not cleared at power-on (issue 264: one too many) */
+	s_scan_map[sizeof s_scan_map - 1u] = s_scan_zone[sizeof s_scan_zone - 1u] = 0;
 	for (unsigned n = 0; n < CHANNEL_COUNT; n++) {
 		Channel_t ch;
 		uint8_t bit = (uint8_t)(1u << (n & 7u));
@@ -4129,6 +4140,8 @@ static KEY_Code_t s_key_held = KEY_INVALID;
 static struct { KEY_Code_t k; uint16_t ms; } s_mon_keys[MON_KEYS];
 static uint8_t s_mon_w, s_mon_r;         /* counts of keys put in and done with */
 static uint16_t s_mon_gap;
+static bool     s_mon_last;              /* the last key was one from the PC or the remote: it acts also with the light off */
+#define KEY_FAR s_mon_last
 
 void APP_MonKey(KEY_Code_t k, uint16_t ms)
 {
@@ -4148,8 +4161,12 @@ static KEY_Code_t mon_key(KEY_Code_t raw)
 		s_mon_gap = s_mon_gap > APP_TICK_MS ? (uint16_t)(s_mon_gap - APP_TICK_MS) : 0;
 		return raw;
 	}
-	if (s_mon_r == s_mon_w)
+	if (s_mon_r == s_mon_w) {
+		if (raw != KEY_INVALID)
+			s_mon_last = false;
 		return raw;
+	}
+	s_mon_last = true;
 	raw = s_mon_keys[s_mon_r % MON_KEYS].k;
 	if (*ms > APP_TICK_MS)
 		*ms = (uint16_t)(*ms - APP_TICK_MS);
@@ -4159,6 +4176,8 @@ static KEY_Code_t mon_key(KEY_Code_t raw)
 	}
 	return raw;
 }
+#else
+#define KEY_FAR false
 #endif
 static bool       s_wait_release;
 
@@ -5010,6 +5029,12 @@ static void key_action(uint8_t a)
 	switch (a) {
 	case KA_MONITOR: RADIO_Monitor(!RADIO_MonitorOn()); break;
 	case KA_TEMP_SKIP: temp_skip(); break;
+	case KA_TSCAN:                       /* CTCSS and DCS, as the menu's; again: stop */
+		if (s_tscan)
+			tscan_stop();
+		else
+			tscan_start();
+		break;
 	case KA_SCAN:
 		if (SCAN_Active())
 			SCAN_Stop();
@@ -6161,7 +6186,7 @@ void APP_Tick(void)
 		/* each PTT transmits on its own side (A wins if both), without changing the selection: the other side is
 		 * swapped in for the transmission and swapped back when it ends (s_tx_swapped). Only A/B changes the
 		 * selected side (Sean, 2026-11-24: PTT-B used to make B the selected side, and PTT-A sent on B then). */
-		uint8_t want = s_ptt_here ? s_active : ptt_a ? 0u : 1u;
+		uint8_t want = s_ptt_here || watch_mode() == 0u ? s_active : ptt_a ? 0u : 1u;   /* SINGLE VFO: never on the side not shown (issues 57, 244) */
 		if (s_active != want) {
 			side_switch();
 			s_tx_swapped = !s_tx_swapped;
@@ -6355,6 +6380,11 @@ void APP_Tick(void)
 #endif
 	if (s_asleep && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
 		sleep_wake();                      /* the key that wakes the radio does nothing else */
+		k = KEY_INVALID;
+		s_wait_release = true;
+	}
+	if (!s_light_on && !KEY_FAR && RADIO_State() != RADIO_TX && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
+		light_wake();                      /* the first key in the dark only lights the screen (issue 162); PTT still transmits */
 		k = KEY_INVALID;
 		s_wait_release = true;
 	}

@@ -458,6 +458,9 @@
 #ifndef TR_SKIPPED_1_UNDOES
 #define TR_SKIPPED_1_UNDOES "SKIPPED (1 UNDOES)" /* max 21 */
 #endif
+#ifndef TR_AIR_CH
+#define TR_AIR_CH "CHANNEL " /* max 14 */
+#endif
 #ifndef TR_KEYS_LOCKED
 #define TR_KEYS_LOCKED "KEYS LOCKED" /* max 21 */
 #endif
