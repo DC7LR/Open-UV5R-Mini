@@ -658,8 +658,8 @@ static void side_view(UiSide_t *u, uint8_t n, const Vfo_t *vf, bool mr, int ch, 
 	ToneKind_t rk = TONE_Kind(vf->rx_tone), tk = TONE_Kind(vf->tx_tone);
 	uint8_t dm = s_display[n];   /* saved: 0 name, 1 frequency, 2 number, 3 name + freq */
 
-	/* a memory channel that sends somewhere else: while it sends, the screen shows where (green) */
-	u->tx_shown = sending && mr && vf->tx_freq && vf->tx_freq != vf->freq;
+	/* a channel or a VFO that sends somewhere else: while it sends, the screen shows where (green; issues 237, 246) */
+	u->tx_shown = sending && vf->tx_freq && vf->tx_freq != vf->freq;
 	u->freq = u->tx_shown ? vf->tx_freq : vf->freq;
 	u->label[0] = u->big[0] = 0;
 	u->channel_name = mr && ch >= 0 && (dm == 0 || dm == 3) && name[0];
