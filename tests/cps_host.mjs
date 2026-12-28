@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict';
 import * as Cps from '../web/lib/cps.js';
+import { shelfId } from '../web/lib/userapp.js';
 import { LineLink } from '../web/lib/remote.js';
 
 let passed = 0, failed = 0;
@@ -973,6 +974,112 @@ await atest('Enabled firmware reads, writes and verifies the name extension', as
   await Cps.end(radio);let progress=0;const back=await Cps.readCodeplug(radio,{progress:value=>{progress=value;}});
   assert.equal(progress,1);
   assert.equal(Cps.getChannel(back,998).name,'ABCDEFGHIJKLMNOP');assert.equal(radio.mem[0xF000],UNCAL);
+});
+
+/* modes of apps: by name in the page and in files, by the radio's own number on the radio */
+const KNOWN = [{ app: 'NXDN', modes: ['NXDN48', 'NXDN96'] }, { app: 'DMR', modes: ['DMR'] }, { app: 'D-STAR', modes: ['D-STAR'] }, { app: 'APRS', modes: ['APRS'], own: 7 }];
+const modeCp = (apps, name) => {
+  const cp = Cps.blankCodeplug();
+  Cps.fitModes(cp, apps, KNOWN);
+  const ch = Cps.newChannel({ rx: 14550000, tx: 14550000, name: 'ONE' });
+  Cps.putMode(ch, cp.modes.find(m => m.name === name));
+  Cps.setChannel(cp, 0, ch);
+  return cp;
+};
+const modeAt = cp => Cps.modeOfChannel(cp, Cps.getChannel(cp, 0));
+const A = [{ id: 33, name: 'NXDN' }, { id: 34, name: 'CALC' }], B = [{ id: 33, name: 'DMR' }, { id: 30, name: 'NXDN' }];
+
+test('only the modes of installed apps are marked as there', () => {
+  assert.deepEqual(modeCp(A, 'NXDN96').modes.filter(m => m.have).map(m => m.name), ['NXDN48', 'NXDN96']);
+  const cp = Cps.blankCodeplug();
+  Cps.fitModes(cp, null, KNOWN);
+  assert.equal(cp.modes.some(m => m.have), false);
+});
+test('a mode is the record the radio reads: the number, which one, FM, the check byte', () => {
+  const r = Cps.channelAt(modeCp(A, 'NXDN96'), 0);
+  assert.deepEqual([...r.slice(16, 20)], [33, 1 | 1 << 2 | 4 << 4, 15, (0x5A ^ (33 + 0x45 + 15)) & 0xFF]);
+});
+test('a backup on another radio: the same mode under that radio\'s number, not the app that has the old one', () => {
+  const file = JSON.parse(JSON.stringify(Cps.toBackup(modeCp(A, 'NXDN96')))), cp = Cps.fromBackup(file);
+  assert.deepEqual(file.modes, [{ id: 33, idx: 1, app: 'NXDN', name: 'NXDN96' }]);
+  Cps.fitModes(cp, B, KNOWN);
+  assert.equal(modeAt(cp).name, 'NXDN96');
+  assert.equal(Cps.channelAt(cp, 0)[16], 30);
+  assert.equal(modeAt(Cps.fromBackup(file)).name, 'NXDN96', 'named before a radio is there');
+});
+test('a mode without its app: kept, FM meanwhile, and there once the app is installed', () => {
+  const cp = Cps.fromBackup(Cps.toBackup(modeCp(A, 'NXDN96')));
+  Cps.channelAt(cp, 0)[17] &= ~3; Cps.channelAt(cp, 0)[19] = (0x5A ^ (Cps.channelAt(cp, 0)[16] + Cps.channelAt(cp, 0)[17] + Cps.channelAt(cp, 0)[18])) & 0xFF;   // AUTO
+  Cps.fitModes(cp, [{ id: 33, name: 'CALC' }], KNOWN);
+  const ch = Cps.getChannel(cp, 0);
+  assert.equal(ch.mod, 1);
+  assert.equal(modeAt(cp).name, 'NXDN96');
+  assert.equal(modeAt(cp).have, false);
+  assert.match(Cps.missingModes(cp), /NXDN96 \(1\)/);
+  assert.equal(shelfId([{ id: 33, name: 'CALC', ext: true }], 'NXDN', '#define APP_MODES "NXDN48,NXDN96"').id, ch.mode, 'the installer gives it that number');
+  // read back after the install, and after an install that gave it another number
+  for (const id of [ch.mode, 40]) {
+    const apps = [{ id: 33, name: 'CALC' }, { id, name: 'NXDN' }], back = Cps.cloneCodeplug(cp);
+    back.modes = Cps.radioModes(apps, KNOWN);
+    Cps.fitModes(back, apps, KNOWN);
+    assert.equal(modeAt(back).have, true);
+    assert.equal(Cps.getChannel(back, 0).mode, id);
+  }
+  assert.equal(Cps.fitModes(cp, [{ id: 33, name: 'CALC' }], KNOWN), 0, 'nothing more to change the second time');
+});
+test('the installer: an app with modes gets its last number back, others the first free one', () => {
+  const code = '#define APP_MODE 1';
+  assert.equal(shelfId([], 'DMR', code, 31).id, 31);
+  assert.equal(shelfId([{ id: 31, name: 'X', ext: true }], 'DMR', code, 31).id, 126);
+  assert.equal(shelfId([], 'CALC', '').id, 30);
+});
+test('an app deleted before a backup is opened: the backup and the installer agree on its number', () => {
+  const code = '#define APP_MODE 1', known = KNOWN.map(k => k.app === 'DMR' ? { ...k, last: 35 } : k);
+  for (const apps of [[], [{ id: 35, name: 'CALC', ext: true }]]) {
+    const cp = Cps.fromBackup(Cps.toBackup(modeCp(B, 'DMR')));
+    Cps.fitModes(cp, apps, known);
+    assert.equal(Cps.getChannel(cp, 0).mode, shelfId(apps, 'DMR', code, 35).id);
+  }
+  // written by another browser, which did not know the number it had
+  const cp = modeCp([], 'DMR');
+  cp.modes = Cps.radioModes([], known);
+  assert.equal(modeAt(cp).name, 'DMR');
+});
+test('a mode of an app this page does not know, from a file, keeps its name', () => {
+  const cp = modeCp(A, 'NXDN48');
+  const file = Cps.toBackup(cp);
+  file.modes[0].app = 'MINE'; file.modes[0].name = 'MINE2';
+  const on = Cps.fromBackup(file);
+  Cps.fitModes(on, B, KNOWN);
+  assert.equal(modeAt(on).name, 'MINE2');
+  assert.notEqual(Cps.channelAt(on, 0)[16], 33, 'not DMR\'s number');
+});
+test('a backup from before modes had names: the numbers stay, as this radio names them', () => {
+  const file = Cps.toBackup(modeCp(A, 'NXDN96'));
+  delete file.modes;
+  const cp = Cps.fromBackup(file);
+  Cps.fitModes(cp, null, KNOWN);
+  assert.equal(modeAt(cp).unknown, true);
+  Cps.fitModes(cp, A, KNOWN);
+  assert.equal(modeAt(cp).name, 'NXDN96');
+  assert.equal(Cps.channelAt(cp, 0)[16], 33);
+});
+test('AM after a mode takes the mode off, and a CSV carries DMR and D-STAR', () => {
+  const cp = modeCp(B, 'DMR'), ch = Cps.getChannel(cp, 0);
+  const csv = Cps.csvFromCodeplug(cp);
+  assert.match(csv.split('\r\n')[1], /,DMR,/);
+  Cps.putMode(ch, null); ch.mod = 2; Cps.setChannel(cp, 0, ch);
+  assert.equal(modeAt(cp), null);
+  const to = Cps.blankCodeplug();
+  Cps.fitModes(to, A, KNOWN);
+  Cps.applyCsv(to, Cps.channelsFromCsv(csv.replace(',DMR,', ',DV,')));
+  assert.equal(modeAt(to).name, 'D-STAR');
+  assert.equal(modeAt(to).have, false);
+});
+test('a damaged list of modes in a file is left out', () => {
+  const file = Cps.toBackup(modeCp(A, 'NXDN48'));
+  file.modes = [{ id: 'x', idx: 0, app: 'A', name: 'B' }, null, { id: 33, idx: 9, app: 'A', name: 'B' }, { id: 33, idx: 0, app: '<b>\n', name: 'B' }];
+  assert.deepEqual(Cps.fromBackup(file).modes, []);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

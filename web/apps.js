@@ -15,6 +15,7 @@ import { systemNews, appNews } from './lib/news.js';
 import { APP_ROOM, RUN_KB, appPicture, appText, appAuthor } from './lib/appinfo.js';
 import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
+import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
 import { GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
 
@@ -49,6 +50,19 @@ export const updating = () => busy;
 document.addEventListener('repos-changed', () => render());
 export const radioApps = () => have?.all || null;
 export const radioHave = () => have;
+// every app the page knows that offers modes for MODULATION (the CPS, lib/modes.js): ours, then the added repositories'
+let modeList = null, modeFrom = '';
+export const modeApps = () => { const last = kept('uv5r-mode-ids'); return appModes().map(k => ({ ...k, last: last[k.app] || 0 })); };
+function appModes() {
+  const all = [...ours, ...added().map(a => (a.all.find(o => o.key === chosenSource(a.name)) || a.all[0]).app)];
+  const from = all.map(a => a.name + (a.sum || a.code.length)).join();
+  if (modeList && from === modeFrom) return modeList;
+  modeFrom = from; modeList = [];
+  for (const a of all) try {
+    if (modeOf(a.code) && !modeList.some(m => m.app === a.name)) modeList.push({ app: a.name, modes: modesOf(a.code) || [a.name.slice(0, 12)], own: idOf(a.code) });
+  } catch { /* its APP_MODES is wrong: it would not build either */ }
+  return modeList;
+}
 export const ourNames = () => ours.map(a => a.name);
 export const marketVersion = () => {       // the newest of the site's that the connected radio can run apps of
   const fits = v => !have || (v.api >>> 16 === have.api >>> 16 && (v.api & 0xFFFF) <= (have.api & 0xFFFF));
@@ -777,6 +791,9 @@ export async function connected(l, restarted) {
   }
   if (link !== l) return;
   have.sha = here()?.sha;                 // for a version the market has no built apps of
+  // the numbers apps with modes have here: one deleted and installed again gets its own back, and channels keep their mode
+  have.last = kept('uv5r-mode-ids');
+  for (const m of have.ext) if (have.last[m.name] !== m.id && appModes().some(k => k.app === m.name)) keep('uv5r-mode-ids', m.name, have.last[m.name] = m.id);
   if (have.layout < GOOD_LAYOUT) {
     have = null;
     msg('This build writes apps to the wrong place. Flash the newest build by cable once.', 'bad');

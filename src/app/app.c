@@ -3483,7 +3483,7 @@ static void mode_tick(void)
 	if (!ok || s_mode_run || (s_mode_try && gAppsUptimeMs - s_mode_try < 3000u))
 		return;
 	s_mode_try = gAppsUptimeMs ? gAppsUptimeMs : 1u;
-	if (!(a = MODULES_Find((uint8_t)want))) {
+	if (mode_index(want) < 0 || !(a = MODULES_Find((uint8_t)want))) {   /* not there, or its number is another app's */
 		mode_why(TR_MODE_APP_NOT_THERE);
 		return;
 	}
