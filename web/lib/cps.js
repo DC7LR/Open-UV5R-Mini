@@ -43,6 +43,7 @@ export const HAM_BANDS = [[14400000, 14800000], [42000000, 45000000]];
 
 export const STEPS = [250, 500, 625, 1000, 1250, 2000, 2500, 5000, 10000, 833];   // src/radio/radio.c RADIO_Steps
 export const MODULATION = ['Auto', 'FM', 'AM', 'USB'];
+export const NO_SQUELCH = 15;       // a channel without its own: the radio uses the side's (app.c, over 9)
 export const PTT_ID = ['Off', 'At start', 'At end', 'Both'];
 
 /* ---------------------------------------------------------------------------------------------- bytes */
@@ -188,7 +189,7 @@ export function decodeChannel(rec) {
     mod: hasExt ? rec[17] & 3 : 0,
     modeIdx: hasExt ? (rec[17] >> 2) & 3 : 0,
     step: hasExt ? rec[17] >> 4 : 0,
-    squelch: hasExt ? rec[18] & 15 : 0,
+    squelch: hasExt && (rec[18] & 15) <= 9 ? rec[18] & 15 : NO_SQUELCH,
     name,
   };
 }
@@ -226,7 +227,7 @@ export function encodeChannel(ch, old) {
 export function newChannel(over = {}) {
   return {
     rx: 0, tx: 0, rxTone: 0, txTone: 0, lowPower: false, pttId: 0, narrow: false, scan: true,
-    signal: 0, hasExt: false, mode: 0, mod: 0, modeIdx: 0, step: 4, squelch: 0, name: '', ...over,
+    signal: 0, hasExt: false, mode: 0, mod: 0, modeIdx: 0, step: 4, squelch: NO_SQUELCH, name: '', ...over,
   };
 }
 
@@ -564,7 +565,7 @@ export function validateChannel(ch, lock) {
   if (toneKind(ch.rxTone) === TONE_NONE && ch.rxTone) errors.push('The receive tone is not one the radio has.');
   if (toneKind(ch.txTone) === TONE_NONE && ch.txTone) errors.push('The transmit tone is not one the radio has.');
   if (ch.step >= STEPS.length) errors.push('The step is not one the radio has.');
-  if (ch.squelch > 9) errors.push('The squelch is 0 to 9.');
+  if (ch.squelch > 9 && ch.squelch !== NO_SQUELCH) errors.push('The squelch is 0 to 9.');
   return { errors, warnings };
 }
 
@@ -1071,7 +1072,7 @@ export function csvFromCodeplug(cp) {
       slot + 1, ch.name, (ch.rx / 1e5).toFixed(5),
       ch.tx === 0 ? 'off' : ch.tx === ch.rx ? '' : ch.tx > ch.rx ? '+' : '-',
       (offset / 1e5).toFixed(6), t.tone, t.r, t.c, t.code, t.pol, t.rxCode, t.cross,
-      ch.narrow ? 'NFM' : 'FM', ((ch.hasExt && STEPS[ch.step]) || 500) / 100 + '',
+      ch.mod === 2 ? (ch.narrow ? 'NAM' : 'AM') : ch.mod === 3 ? 'USB' : ch.narrow ? 'NFM' : 'FM', ((ch.hasExt && STEPS[ch.step]) || 500) / 100 + '',
       ch.scan ? '' : 'S', ch.lowPower ? '1.0W' : '5.0W', '', '', '', '', '',
     ].map(csvCell).join(','));
     if (loc > CHANNEL_COUNT) break;
@@ -1119,7 +1120,7 @@ export function channelsFromCsv(text) {
     const ch = newChannel({
       rx: f, tx,
       name: get(row, 'name'),
-      narrow: mode === 'NFM',
+      narrow: mode === 'NFM' || mode === 'NAM',
       scan: get(row, 'skip').toUpperCase() !== 'S',
       lowPower: false,
       pttId: 0,
@@ -1144,8 +1145,11 @@ export function channelsFromCsv(text) {
     const step = parseFloat(get(row, 'tstep'));
     if (Number.isFinite(step)) {
       const i = STEPS.findIndex(s => Math.abs(s / 100 - step) < 0.01);
-      if (i >= 0) { ch.hasExt = true; ch.step = i; ch.mod = 0; ch.squelch = 0; }
+      if (i >= 0) { ch.hasExt = true; ch.step = i; }
     }
+    // FM stays Auto, which is AM on the airband. The chip's USB hears both sidebands.
+    const mod = /^N?AM$/.test(mode) ? 2 : /^(USB|LSB|SSB|DSB)$/.test(mode) ? 3 : 0;
+    if (mod) { ch.hasExt = true; ch.mod = mod; }
     const loc = parseInt(get(row, 'location'), 10);
     out.push({ slot: Number.isFinite(loc) && loc >= 1 && loc <= CHANNEL_COUNT ? loc - 1 : -1, ch });
   }
