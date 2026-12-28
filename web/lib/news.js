@@ -3,6 +3,7 @@
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
   { at: '2026-12-28T18:00:00Z', text: 'Channels page: set DMR, P25 and other app modes' },
+  { at: '2026-12-28T09:30:00Z', text: 'Turkish screens: Screen language in Radio options' },
   { at: '2026-12-28T06:53:00Z', text: 'SINGLE VFO: both PTTs transmit on the side you see' },
   { at: '2026-12-28T06:53:00Z', text: 'The first key press with a dark screen only lights it' },
   { at: '2026-12-28T06:53:00Z', text: 'TONE SCAN can be put on a button (BUTTON MAP)' },
