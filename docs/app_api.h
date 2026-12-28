@@ -196,7 +196,7 @@ typedef struct {
 } ZoneFeature_t;
 
 /* driver/wire.h */
-#define RX_AUDIO_FEATURE_REV 1u
+#define RX_AUDIO_FEATURE_REV 2u
 /* Start once, then use WIRE_Count, WIRE_Filled and WIRE_Stop as usual.
  * internal() reports the current capture or, when idle, the next input.
  * The right DAC is unavailable for speech during internal capture. */
@@ -204,6 +204,7 @@ typedef struct {
 	uint16_t size, rev;
 	bool (*start)(WireTap_t tap);
 	bool (*internal)(void);
+	bool (*open)(const char *name, bool voice);   /* RXIN_Open (app/rxinput.h): looks for the wire and says what it found */
 } RxAudioFeature_t;
 
 /* ui/theme.h */
@@ -541,8 +542,6 @@ const char  *RADIO_TxRefusal(void);        /* why transmit is refused here (for 
 bool         RADIO_StartTx(void);          /* false if refused */
 void         RADIO_EndTx(void);
 void         RADIO_Beep(uint16_t hz, uint16_t ms);
-/* Spectrum: audio off, the squelch idle; RADIO_ProbeRssi(f) tunes to f, waits settle_us and reads the raw RSSI;
- * RADIO_ProbeEnd tunes back to gVfo (RADIO_Apply). */
 void         RADIO_ProbeBegin(void);
 uint16_t     RADIO_ProbeRssi(uint32_t freq, uint16_t settle_us);
 void         RADIO_ProbeEnd(void);
@@ -679,7 +678,7 @@ static inline int APP_Shortcut(void)
  * have PC6. A busy internal input must not silently switch to that pin. */
 static inline const RxAudioFeature_t *APP_RxAudio(void)
 {
-	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 1);
+	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 2);
 	return rx && rx->size >= sizeof(RxAudioFeature_t) ? rx : 0;
 }
 
@@ -693,6 +692,16 @@ static inline bool APP_RxInternal(void)
 {
 	const RxAudioFeature_t *rx = APP_RxAudio();
 	return rx && rx->internal();
+}
+
+/* First thing in enter(), about 2 s: "STARTING NAME", is the wire there, and which input the app listens on (app/rxinput.h).
+ * voice: the app plays decoded voice when it has the wire. False: an older system, nothing was shown. */
+static inline bool APP_RxOpen(const char *name, bool voice)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	if (rx)
+		(void)rx->open(name, voice);
+	return rx != 0;
 }
 
 #define USER_APP(name, enter, key, tick, leave, help) \

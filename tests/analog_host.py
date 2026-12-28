@@ -30,7 +30,7 @@ def main():
     env = dict(os.environ, TMPDIR=out, TEMP=out, TMP=out)
     r = subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-DWIRE_HOST_TEST',
                         '-DAPP_FM_ENABLE=1', '-I', os.path.join(ROOT, 'src'),
-                        os.path.join(ROOT, 'tests', 'analog_host.c'), *extra, '-o', exe],
+                        os.path.join(ROOT, 'tests', 'analog_host.c'), *extra, '-o', exe, '-lm'],
                        env=env, capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout + r.stderr)

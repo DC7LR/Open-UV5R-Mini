@@ -4,6 +4,7 @@
 #include "driver/gpio.h"
 #include "driver/irq.h"
 #include "driver/system.h"
+#include "app/rxinput.h"
 #if APP_FM_ENABLE
 #include "platform/jl_sdk/fmrx.h"
 #endif
@@ -34,8 +35,9 @@ static volatile uint32_t s_t1_con, s_t1_cnt, s_t1_prd, s_adc_con, s_adc_res;
                                                        0.4 % slow, and P25 over it lost a third of its voice (2026-12-11) */
 
 static volatile WireTap_t s_tap;
-uint8_t gRxAudio;
+uint8_t gRxAudio, gWireFound;
 static bool s_internal;
+static int32_t s_rest, s_x1, s_y;        /* bass() */
 void (*volatile gWireAfter)(void);
 static volatile bool      s_paused;
 static volatile uint32_t  s_count, s_filled;
@@ -45,12 +47,32 @@ static uint32_t           s_paused_at;
 static uint16_t           s_at;          /* NOW() at the last interrupt */
 static int32_t            s_late;        /* how far the samples are behind the clock: a whole one is SYSTEM_TicksPerSec() */
 
+/* The internal input hears the receiver through a capacitor: a first-order high-pass at 117 Hz (tones of 20 to 5000 Hz on one NRF
+ * radio, 2026-12-28; the fit is within 1 %). 4-level FSK needs what lies below: P25 found every frame and read 12 % of them,
+ * with this 82 %. It undoes the high-pass down to about 8 Hz, after the rest level is taken off:
+ * y[n] = (1 - 1/512) y[n-1] + x[n] - a x[n-1], a = exp(-2 pi 117 / 24000) = 1 - 1977/65536. In 16ths of the samples' units. */
+static int16_t bass(int16_t in)
+{
+	int32_t x, y;
+
+	if (!s_count) {
+		s_rest = (int32_t)in * 4096;
+		s_x1 = s_y = 0;
+	}
+	x = (int32_t)in * 16 - (s_rest >> 8);
+	s_rest += ((int32_t)in * 4096 - s_rest) >> (s_count < 4096u ? 9 : 13);   /* quickly at first, then a third of a second */
+	s_y += x - s_x1 + (int32_t)((int64_t)s_x1 * 1977 >> 16) - (s_y >> 9);
+	s_x1 = x;
+	y = s_y >> 4;
+	return (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : y);
+}
+
 static void put(int16_t v)
 {
 	WireTap_t t = s_tap;
 
-	s_blk[s_n++] = v;
 	s_last = v;
+	s_blk[s_n++] = s_internal ? bass(v) : v;
 	s_count++;
 	if (s_n == WIRE_BLOCK) {
 		s_n = 0;
@@ -106,12 +128,19 @@ static void adc_on(void)
 	ADC_CON |= 0x40u;
 }
 
+#if APP_FM_ENABLE
+static bool chosen_internal(void)
+{
+	return gRxAudio == RX_AUDIO_INTERNAL || (gRxAudio == RX_AUDIO_AUTO && gWireFound == WIRE_NONE);
+}
+#endif
+
 static bool start(WireTap_t tap, bool selectable)
 {
 	if (s_tap || !tap)
 		return false;
 #if APP_FM_ENABLE
-	if (selectable && gRxAudio == RX_AUDIO_INTERNAL) {
+	if (selectable && chosen_internal()) {
 		if (!FMRX_RxTap(true))
 			return false;
 		s_internal = true;
@@ -151,7 +180,7 @@ bool WIRE_StartRx(WireTap_t tap) { return start(tap, true); }
 static bool internal(void)
 {
 #if APP_FM_ENABLE
-	return s_tap ? s_internal : gRxAudio == RX_AUDIO_INTERNAL;
+	return s_tap ? s_internal : chosen_internal();
 #else
 	return false;
 #endif
@@ -166,6 +195,7 @@ const RxAudioFeature_t RX_AUDIO_FEATURE = {
 	.start = WIRE_StartRx,
 #endif
 	.internal = internal,
+	.open = RXIN_Open,
 };
 
 void WIRE_Stop(void)
@@ -184,6 +214,7 @@ void WIRE_Stop(void)
 }
 
 bool WIRE_On(void) { return s_tap != 0; }
+bool WIRE_OnInternal(void) { return s_tap && s_internal; }
 uint32_t WIRE_Count(void) { return s_count; }
 uint32_t WIRE_Filled(void) { return s_filled; }
 

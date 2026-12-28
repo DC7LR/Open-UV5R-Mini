@@ -287,6 +287,36 @@
 #ifndef TR_RX_INTERNAL
 #define TR_RX_INTERNAL "INTERNAL" /* max 9 */
 #endif
+#ifndef TR_STARTING
+#define TR_STARTING "STARTING" /* max 8 */
+#endif
+#ifndef TR_WIRE_CHECKING
+#define TR_WIRE_CHECKING "CHECKING WIRE MOD" /* max 21 */
+#endif
+#ifndef TR_WIRE_DETECTED
+#define TR_WIRE_DETECTED "WIRE MOD DETECTED" /* max 21 */
+#endif
+#ifndef TR_WIRE_NOT_DETECTED
+#define TR_WIRE_NOT_DETECTED "NO WIRE MOD DETECTED" /* max 21 */
+#endif
+#ifndef TR_WIRE_NOT_CHECKED
+#define TR_WIRE_NOT_CHECKED "WIRE MOD NOT CHECKED" /* max 21 */
+#endif
+#ifndef TR_RX_USING_INTERNAL
+#define TR_RX_USING_INTERNAL "USING INTERNAL INPUT" /* max 21 */
+#endif
+#ifndef TR_RX_USING_WIRE
+#define TR_RX_USING_WIRE "USING THE WIRE" /* max 21 */
+#endif
+#ifndef TR_RX_INFO_ONLY
+#define TR_RX_INFO_ONLY "CALL INFO ONLY:" /* max 21 */
+#endif
+#ifndef TR_RX_NO_VOICE
+#define TR_RX_NO_VOICE "NO VOICE ON SPEAKER" /* max 21 */
+#endif
+#ifndef TR_RX_WIRE_FORCED
+#define TR_RX_WIRE_FORCED "RX AUDIO SET TO WIRE" /* max 21 */
+#endif
 #ifndef TR_AM_FIX
 #define TR_AM_FIX "AM FIX" /* max 17 */
 #endif

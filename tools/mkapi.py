@@ -83,7 +83,7 @@ ABI = [
     ('MenuFeature_t', 'app/menu.h', 52,
      [('size', 0), ('rev', 2), ('sections', 4), ('row', 8), ('get', 12), ('option', 16), ('put', 20), ('scan', 24),
       ('scanning', 28), ('is_home', 32), ('keylock', 36), ('monitor', 40), ('open', 44), ('dtmf', 48)]),
-    ('RxAudioFeature_t', 'driver/wire.h', 12, [('size', 0), ('rev', 2), ('start', 4), ('internal', 8)]),
+    ('RxAudioFeature_t', 'driver/wire.h', 16, [('size', 0), ('rev', 2), ('start', 4), ('internal', 8), ('open', 12)]),
     ('ThemeFeature_t', 'ui/theme.h', 36,
      [('size', 0), ('rev', 2), ('get', 4), ('set', 8), ('reset', 12), ('font_get', 16), ('font_set', 20),
       ('font_info', 24), ('sysfont_get', 28), ('sysfont_set', 32)]),

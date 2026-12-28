@@ -9,6 +9,10 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <assert.h>
+#include <math.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979
+#endif
 #include "driver/wire.h"
 
 static uint32_t raw_now;
@@ -40,6 +44,10 @@ void IRQ_Free(uint8_t n) { (void)n; }
 bool APP_WireStartRx(WireTap_t t) { return WIRE_StartRx(t); }
 
 static bool busy, leased;
+bool RXIN_Open(const char *n, bool v) { (void)n; return v; }
+static double heard[24000];
+static unsigned nheard;
+static void tap_keep(const int16_t *x, uint32_t n) { for (; n && nheard < 24000u; n--) heard[nheard++] = *x++; }
 
 bool FMRX_RxTap(bool enable)
 {
@@ -171,7 +179,46 @@ int main(void)
 	WIRE_Stop();
 	ok(!WIRE_On(), "and stops again");
 
-	ok(gRxAudio == RX_AUDIO_WIRE, "PC6 is the default without saved settings");
+	ok(gRxAudio == RX_AUDIO_AUTO && !RX_AUDIO_FEATURE.internal(), "AUTO by default, PC6 as long as nobody has looked for the wire");
+	gWireFound = WIRE_THERE;
+	ok(!RX_AUDIO_FEATURE.internal(), "AUTO with the wire: PC6");
+	gWireFound = WIRE_NONE;
+	ok(RX_AUDIO_FEATURE.internal(), "AUTO without it: the internal input");
+	gRxAudio = RX_AUDIO_WIRE;
+	ok(!RX_AUDIO_FEATURE.internal(), "WIRE by hand stays PC6");
+	/* a tone behind the capacitor's high-pass comes out as loud as a 1 kHz one */
+	gRxAudio = RX_AUDIO_INTERNAL;
+	double at1k = 0;
+	const double HZ[] = { 1000, 20, 50, 90, 300, 2400 };
+	for (unsigned k = 0; k < 6; k++) {
+		double a = exp(-2 * M_PI * 117 / 24000), px = 0, y = 0, c = 0, s = 0;
+		nheard = 0;
+		WIRE_StartRx(tap_keep);
+		for (unsigned i = 0; i < 24000u; i++) {
+			double x = 80 * sin(2 * M_PI * HZ[k] * i / 24000);
+			y = a * y + (x - px) * (1 + a) / 2;
+			px = x;
+			raw_now += SYSTEM_TicksPerSec() / 24000u;
+			sample((uint16_t)lrint(410 + y));
+		}
+		WIRE_Stop();
+		for (unsigned i = 12000; i < 24000u; i++) {
+			c += heard[i] * cos(2 * M_PI * HZ[k] * i / 24000);
+			s += heard[i] * sin(2 * M_PI * HZ[k] * i / 24000);
+		}
+		double amp = sqrt(c * c + s * s) / 6000 / 16;
+		if (!k)
+			at1k = amp;
+		printf("     internal, %4.0f Hz: %.1f steps of 80\n", HZ[k], amp);
+		ok(amp > 0.9 * at1k && amp < 1.1 * at1k && at1k > 72 && at1k < 88, "the high-pass is undone");
+	}
+	gRxAudio = RX_AUDIO_WIRE;
+	WIRE_Start(tap_keep);
+	nheard = 0;
+	for (unsigned i = 0; i < 64; i++)
+		sample((uint16_t)(400 + i));
+	WIRE_Stop();
+	ok(nheard >= 60 && heard[nheard - 1] - heard[nheard - 2] == 16, "PC6 is passed on as it is");
 	gRxAudio = RX_AUDIO_INTERNAL;
 	busy = true;
 	ok(!WIRE_StartRx(tap) && !WIRE_On() && !leased, "no takeover of a busy DAC");

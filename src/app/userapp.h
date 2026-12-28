@@ -63,7 +63,7 @@ static inline int APP_Shortcut(void)
  * have PC6. A busy internal input must not silently switch to that pin. */
 static inline const RxAudioFeature_t *APP_RxAudio(void)
 {
-	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 1);
+	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 2);
 	return rx && rx->size >= sizeof(RxAudioFeature_t) ? rx : 0;
 }
 
@@ -77,6 +77,16 @@ static inline bool APP_RxInternal(void)
 {
 	const RxAudioFeature_t *rx = APP_RxAudio();
 	return rx && rx->internal();
+}
+
+/* First thing in enter(), about 2 s: "STARTING NAME", is the wire there, and which input the app listens on (app/rxinput.h).
+ * voice: the app plays decoded voice when it has the wire. False: an older system, nothing was shown. */
+static inline bool APP_RxOpen(const char *name, bool voice)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	if (rx)
+		(void)rx->open(name, voice);
+	return rx != 0;
 }
 
 #define USER_APP(name, enter, key, tick, leave, help) \

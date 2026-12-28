@@ -1,18 +1,21 @@
 # Receive audio
 
-Choose **MENU > SYSTEM > RX AUDIO** once. The setting is shared by the updated receiver apps and the
-Remote page's **Listen** button. Stop an active decoder before changing it.
+**Digital voice on the speaker needs the wire mod.** Without it the digital apps show the call details (who, which group) and stay
+silent: the radio's sound output is busy listening.
 
 | Input | Hardware | What to expect |
 | --- | --- | --- |
-| **WIRE** (default) | Wire to PC6, as described below | Receiver samples and simultaneous decoded speech in the digital voice apps. |
-| **INTERNAL** (experimental) | Unmodified radio | SSTV pictures, digital call details and analog audio for Listen. The right DAC is busy during capture, so digital speech is unavailable. |
+| **WIRE** | The wire mod: a wire to PC6, as described below | Call details, and the decoded voice on the speaker. |
+| **INTERNAL** (experimental) | Any radio, nothing to solder | SSTV pictures, POCSAG and FLEX pages, call details, and for Listen on the Remote page both analog sound and the decoded voice of a digital app. **No digital voice on the speaker.** |
 
-<img src="screenshots/rx_audio.png" width="180" alt="SYSTEM menu with RX AUDIO set to INTERNAL"> <img src="screenshots/rx_sstv.png" width="180" alt="SSTV waiting on the internal input"> <img src="screenshots/rx_dmr.png" width="180" alt="DMR in INT DATA mode">
+Each receiver app looks for the wire when it opens and says what it found: `WIRE MOD DETECTED`, or `NO WIRE MOD DETECTED` and
+`USING INTERNAL INPUT`. The check is a tone of the radio chip, with the speaker off and nothing transmitted. If the wire is there, it is used, also a weak one.
+
+**MENU > SYSTEM > RX AUDIO** is **AUTO**, which does the above. INTERNAL or WIRE there sets the input by hand. The setting is shared
+by the receiver apps and the Remote page's **Listen** button. Stop an active decoder before changing it.
 
 - **SSTV** starts listening when opened. Use **V/M** to cycle through the ISS presets and your VFO.
-- **DMR** listens on the selected frequency when you press **MENU**. `INT DATA` means call details only.
-  On WIRE, `NO WIRE?` means the app could not detect the PC6 connection.
+- **DMR** listens on the selected frequency when you press **MENU**. `NO VOICE` in the title means call details only.
 - **Listen** sends analog receiver audio from the main screen when the squelch is open.
   A radio without the FM audio driver offers only the wired path.
 
@@ -61,7 +64,7 @@ Pin numbers on the processor follow the AC6951C LQFP48 pinout.
 
 ## Checking it
 
-Select **WIRE**. Open **P25** and press **MENU**. It listens on the side's frequency. With the cable plugged in, `!app s` from
+Open **P25**: it says `WIRE MOD DETECTED`. Press **MENU**. It listens on the side's frequency. With the cable plugged in, `!app s` from
 `tools/radiomon.py` shows the counters. Without the wire, nothing is ever found. With it, the receiver's noise reaches the
 processor: the P25 LIVE test app (`tests/p25live_app.c`, `c 24000`) shows readings that swing around 470 of 1023.
 
@@ -70,7 +73,7 @@ processor: the P25 LIVE test app (`tests/p25live_app.c`, `c 24000`) shows readin
 The wire and the speaker hear the same output of the radio chip. In the digital voice apps (P25, DMR, NXDN, YSF, D-STAR, DPMR, M17) key
 **7** turns it down and **8** up, from 1 to 9 (`IN` in the updated apps). 5 is the usual level. Lower leaves less of the signal's own noise
 under the voice; too low, and the calls are not read any more. Each app keeps its own level when you leave it. The app's mode on the main
-screen uses it too.
+screen uses it too. On the internal input the level is always the highest, and the keys do nothing.
 
 ## What changes
 
@@ -78,6 +81,6 @@ screen uses it too.
 - The speaker and the earphone jack are as before.
 - The wire is before the speaker's amplifier, so it hears the receiver with the speaker off. The DMR, NXDN and P25 apps turn the
   speaker on only for a decoded voice.
-- Without this wire, select INTERNAL for apps that support it.
+- Without this wire the apps use the internal input, with no digital voice on the speaker.
 
 The facts behind this, with the measurements, are in [RE-NOTES](RE-NOTES.md) (the row "A receive-audio wire to PC6").

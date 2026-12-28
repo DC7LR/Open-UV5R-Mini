@@ -6,6 +6,9 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 
 ## RX AUDIO
 
+- [ ] On an unmodified radio, RX AUDIO on AUTO: P25 opens with STARTING P25, NO WIRE MOD DETECTED, USING INTERNAL INPUT. On a radio with the
+  wire: WIRE MOD DETECTED, and the voice plays as before.
+- [ ] A digital mode on the main screen of an unmodified radio: call details, no raw buzz from the speaker; back to FM, the speaker works.
 - [ ] On an unmodified radio choose SYSTEM > RX AUDIO > INTERNAL. Restart. The choice and SHOW A/B AS
   are kept. SSTV receives a complete picture. DMR shows the expected call details and stays silent.
 - [ ] Start with Bluetooth off (issue #186). Try DMR in the app and as a mode on each available input.
@@ -13,8 +16,20 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
   After EXIT or a return to FM, key beeps and normal reception work. Check sleep and wake too.
 - [ ] Remote > Listen with the squelch open plays analog audio. Stop and disconnect in separate tries.
   A decoder can then take the input. Check AUDIO LINK started on the radio can still wait for a phone.
-- [ ] On a radio with the PC6 wire, an upgrade keeps WIRE. P25 plays a real call in the app and as a mode,
+- [ ] On a radio with the PC6 wire, an upgrade goes on using the wire (RX AUDIO is AUTO). P25 plays a real call in the app and as a mode,
   with Bluetooth on and off. Check the battery reading, change back to FM and check the receiver audio.
+
+## Pagers and the phone's sound without the wire mod
+
+- [ ] WEATHER 1.2: the radio's squelch is followed, holding = opens it until it is let go (monitoring tried by Sean, NRF, 2026-12-28)
+- [ ] PAGER 1.0 on a radio without the wire: the first line says P+F INT; on a POCSAG frequency pages come in, whatever their rate; `!app s` says lost 0
+- [ ] PAGER on a FLEX frequency (929 to 932 MHz in the USA), either input: no real FLEX signal has been tried at all
+- [ ] PAGER as MODULATION POCSAG and FLEX: the bottom line says the page, FM afterwards sounds as before
+- [ ] Listen on the Remote page, no wire: a P25 or DMR call with MODULATION P25 or DMR is heard on the phone; the bottom line says VOICE TO THE PHONE
+- [ ] AUDIO LINK 2.0 on a system with classic Bluetooth, no wire: a station is heard in the headphones, its first word whole; key beeps come back when it ends
+- [ ] No wire, Listen on (Remote page): P25 and DMR show TO PHONE, and a call is heard on the phone. (NRF, 2026-12-28: the screens change; no call yet.)
+- [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
+- [ ] Pull the cable during an app transfer: EXIT on the radio leaves RECEIVING, and the page can send again without a restart.
 
 ## Screen languages
 

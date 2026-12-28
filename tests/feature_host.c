@@ -9,7 +9,7 @@
  *    app/input.h would stop the build if they did not. */
 #include <stdio.h>
 #include "driver/wire.h"
-const RxAudioFeature_t RX_AUDIO_FEATURE = { sizeof(RxAudioFeature_t), RX_AUDIO_FEATURE_REV, 0, 0 };
+const RxAudioFeature_t RX_AUDIO_FEATURE = { sizeof(RxAudioFeature_t), RX_AUDIO_FEATURE_REV, 0, 0, 0 };
 #include <stddef.h>
 #include "app/appdata.h"
 #include "app/input.h"

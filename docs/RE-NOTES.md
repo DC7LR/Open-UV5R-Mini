@@ -4,16 +4,24 @@
 
 [cvhviz's Bandit measurements](https://github.com/cvhviz/Open-UV5R-Mini/blob/bandit-firmware/docs/RE-NOTES.md#L412)
 showed receiver noise on VOUTR on an NRF with the right DAC driver released. [RX AUDIO](RX-WIRE.md)
-lets the user select that point explicitly. A DC reading alone cannot identify a floating PC6 reliably.
+lets the user select that point explicitly. A DC reading alone cannot identify a floating PC6 reliably: a tone of the BK4819 does (`src/app/rxinput.c`; 1000 Hz, as a
+20 Hz one missed a wire that read DMR on a user's radio).
+
+**The internal input is a first-order high-pass at 117 Hz.** One unmodified NRF radio, 2026-12-28, tones of the BK4819 (REG_48 0xB3BF,
+filters off), in converter steps: 20 Hz 13.8, 90 Hz 49.1, 300 Hz 75.6, 600 Hz 79.9, 1000 Hz 80.3, 1800 Hz 78.8, 2400 Hz 76.9, 3600 Hz 74.1,
+5000 Hz 58.0; silence 0.0. The same with Bluetooth on and off (on: about 10 samples filled in at each start). PC6 on a wired radio is flat
+from 20 to 1000 Hz at 128 steps. 4-level FSK needs the part that is lost. On a real P25 control channel the frame headers read were
+55 of 446 without and 361 of 442 with the high-pass undone in software (`bass()` in `src/driver/wire.c`), 290 of 333 with Bluetooth off.
+REG_48 at 0xB3B0, the level the apps use on the wire, read under half of them.
 
 `WIRE_StartRx` shares the 24 kHz timer and sample format with PC6 (ADC 11). For INTERNAL,
 `FMRX_RxTap` borrows the DAC opened for key beeps, cancels the beep, saves and clears DAA_CON1 bits
 21 and 25 and selects VOUTR via ADC 15. The emulator shows ADA_CON3[30:24] = 0x71 and 0x73 after
 release. Stop restores the saved driver bits. An occupied DAC refuses the request. PCM and FM must
-wait until release. RX AUDIO uses bit 5 of MODE_REC byte 29, covered by the complement in byte 30
-and the D tag. Legacy records select WIRE. Bits 0 and 1 still store NAME + FREQ.
+wait until release. RX AUDIO uses bits 5 and 6 of MODE_REC byte 29 (0 AUTO, 1 INTERNAL, 2 WIRE), covered by the complement in byte 30
+and the D tag. Older records select AUTO. Bits 0 and 1 still store NAME + FREQ.
 
-`SYS_FEATURE_RX_AUDIO` keeps the prototype ID 0xD519 and revision 1. `APP_RxStart` uses PC6 on
+`SYS_FEATURE_RX_AUDIO` keeps the prototype ID 0xD519; revision 2 added `open`. `APP_RxStart` uses PC6 on
 systems without the feature. During a capture, `APP_RxInternal` reports the active input.
 The old `WIRE_Start` entry point stays on PC6 for decoders that use the DAC for speech.
 Both app entry points use the same decoder clock in `fmrx.c` (issue #186). With Bluetooth off,

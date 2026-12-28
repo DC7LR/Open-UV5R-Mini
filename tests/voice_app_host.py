@@ -82,11 +82,13 @@ void SYSTEM_DelayMs(uint32_t ms)                                        /* that 
 	T = t; gAppsUptimeMs = up;
 }
 void BK4819_WriteRegister(uint8_t r, uint16_t v) { regs[r & 127] = v; }
-EXPORT uint32_t use_internal, pc6, pcm, captures;
+EXPORT uint32_t use_internal = RX_PHONE, pc6, pcm, captures;
 static bool internal(void) { return true; }
+static bool sim_rx_open(const char *n, bool v) { (void)n; return v; }
 static bool sim_rx_start(WireTap_t t) { captures++; if (wtap || use_internal == 2) return false; wtap = t; return true; }
 bool WIRE_Start(WireTap_t t) { pc6++; if (wtap) return false; wtap = t; return true; }
 void WIRE_Stop(void) { wtap = 0; stops++; }
+bool AUDIO_On(void) { return RX_PHONE; }
 EXPORT bool WIRE_On(void) { return wtap != 0; }
 uint32_t WIRE_Filled(void) { return 0; }
 uint32_t SYSTEM_Raw(void) { static uint32_t spin, was; if (was != T) { was = T; spin = 0; } if (++spin > 200000u) ms1(); return T * 375u; }
@@ -113,8 +115,8 @@ static uint32_t st_save(uint32_t key, const void *b, uint32_t n) { kept_key = ke
 const void *SYS_Feature(uint16_t id, uint16_t rev)
 {
 	static const StorageFeature_t st = { sizeof st, 1, st_load, st_save, 0 };
-	static const RxAudioFeature_t rx = { sizeof rx, 1, sim_rx_start, internal };
-	if (id == SYS_FEATURE_RX_AUDIO && rev == 1 && use_internal)
+	static const RxAudioFeature_t rx = { sizeof rx, 2, sim_rx_start, internal, sim_rx_open };
+	if (id == SYS_FEATURE_RX_AUDIO && rev == 2 && use_internal)
 		return &rx;
 	return id == SYS_FEATURE_STORE && !kept_none ? &st : 0;
 }
@@ -140,6 +142,10 @@ EXPORT int sim_key(int d) { static const uint8_t K[] = { KEY_0, KEY_1, KEY_2, KE
 EXPORT int sim_menu(void) { return KEY_ACT_MENU; }
 EXPORT void sim_state(uint32_t *o) { o[0] = frames; o[1] = s_vlost; o[2] = dry; o[3] = tuned; o[4] = dac_on; o[5] = T; o[6] = stops; o[7] = hiss; }
 '''
+
+
+# RX_PHONE=1: a radio without the wire, on the internal input, and Listen on: the voice comes as with the wire, and goes to the phone
+STUB = '#define RX_PHONE %d\n' % (os.environ.get('RX_PHONE') == '1') + STUB
 
 
 def build(app, v, n, srcs):

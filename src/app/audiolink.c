@@ -1,5 +1,6 @@
 /* Open-UV5R-Mini: what the radio hears, to the phone. See app/audiolink.h. */
 #include "app/audiolink.h"
+#include "app/rxinput.h"
 #include "driver/wire.h"
 #include "radio/radio.h"
 
@@ -109,6 +110,8 @@ void AUDIO_Release(void) { wire(false); }
 
 void AUDIO_Tick(bool may_wire)
 {
+	if (s_on && may_wire && RADIO_State() == RADIO_RX)
+		RXIN_Need();
 	wire(s_on && may_wire && RADIO_State() == RADIO_RX_OPEN && (s_wire || !WIRE_On()));
 }
 

@@ -172,6 +172,8 @@ static void rx_squelch_reset(void)
 	s_cut = false;
 }
 
+bool gRadioNoSpeaker;
+
 static void audio(bool open)
 {
 	if (s_mute_ms || s_parked || s_off)
@@ -179,7 +181,7 @@ static void audio(bool open)
 	BK4819_SetAF(open && !s_cut ?
 		(s_overlay || gVfo.mod == MOD_USB ? BK4819_AF_BB2 : RADIO_IsAm() ? BK4819_AF_AM : BK4819_AF_FM) :
 		BK4819_AF_MUTE);
-	IO_Amp(AUDIO_RX, open);
+	IO_Amp(AUDIO_RX, open && !gRadioNoSpeaker);
 	IO_LedRx(open);
 }
 

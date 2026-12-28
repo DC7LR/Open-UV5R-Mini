@@ -813,6 +813,10 @@ other apps use. Call `APP_Background` from `leave()` as above. Opened again, `en
 
 ### A mode for MODULATION
 
+An app that reads the receiver opens it with `APP_RxOpen("NAME", voice)` in `enter()`: the system looks for the wire mod, shows what it found, and
+picks the input ([RX AUDIO](RX-WIRE.md)). `APP_RxInternal()` is then true on a radio without the wire: the DAC is taken, so an app that
+decodes speech shows the call and plays nothing.
+
 An app with `#define APP_MODE 1` is offered in MODULATION after AUTO, FM, AM and USB, under its name. When a side is set to it, the
 main screen shows the name instead of FM, and the system runs the app on that side's frequency.
 

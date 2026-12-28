@@ -54,7 +54,7 @@ try {
     assert.equal((await read('1e0500')) & 1, channel ? 1 : 0);
     if (channel) assert.equal((await read('1e3100') >> 8) & 15, channel);
   }
-  assert.equal(rx.value, 'WIRE');
+  assert.equal(rx.value, 'AUTO');
   // Open SSTV on a fresh radio before writing any setting.
   for (const channel of [11, 15]) {
     if (channel === 15) assert.equal((await putSetting({ cmd }, rx.id, 1)).value, 'INTERNAL');
@@ -106,28 +106,28 @@ try {
     const press = async k => { await cmd('key ' + k + ' 70'); await wait(32); };
     for (const source of [0, 1]) {
       const channel = source ? 15 : 11;
-      await putSetting({ cmd }, rx.id, source);
+      await putSetting({ cmd }, rx.id, source ? 1 : 2);
       for (const { name } of decoders) {
         await cmd('open ' + name);
         await wait(32);
         assert((await state()).includes('app ' + name.replaceAll(' ', '_')), name);
         const screen = (await cmd('screen')).join('|');
         if (name === 'AUDIO LINK') {
-          assert(screen.includes(source ? 'NO VOICE' : 'VOICE ONLY'), screen);
+          assert(screen.includes(source ? 'NEEDS WIRE' : 'VOICE ONLY'), screen);
           assert(screen.includes(source ? 'INTERNAL' : 'WIRE'), screen);
           if (lcd) await snap('rx_link_' + source);
         } else {
           if (name === 'PAGER') await press('3'); // FLEX
-          else assert(source ? screen.includes('INT DATA') : /WIRE RX|NO WIRE[?]/.test(screen), screen);
+          else assert(source ? screen.includes('NO VOICE') : /WIRE RX|NO WIRE[?]/.test(screen), screen);
           await press('MENU');
           await checkDecoder(channel);
           if (lcd) await snap('rx_' + name + '_' + source);
           if (name === 'PAGER') {
             assert((await cmd('screen')).join('|').includes(source ? 'FLX INT' : 'FLX WIRE'));
-            await press('2'); // POCSAG uses the chip modem alone
+            await press('9'); // the chip modem alone
             await checkDecoder(0);
             assert.match((await cmd('screen')).join('|'), /POC CHIP/);
-            await press('1');
+            await press('9');
             await checkDecoder(channel);
             assert((await cmd('screen')).join('|').includes(source ? 'P+F INT' : 'P+F WIRE'));
           }
@@ -144,7 +144,7 @@ try {
         for (let i = 0; i < 8 && !(await state()).includes('mode ' + name); i++) await wait(40);
         assert((await state()).includes('mode ' + name), name);
         await wait(26);
-        await checkDecoder(name === 'POCSAG' ? 0 : channel);
+        await checkDecoder(channel);
         await putSetting({ cmd }, mod.id, options.indexOf('FM'));
         await wait(50);
         await checkDecoder(0);
@@ -158,7 +158,7 @@ try {
   await cmd('audio 1');
   await wait();
   await check(15);
-  await putSetting({ cmd }, rx.id, 0);
+  await putSetting({ cmd }, rx.id, 2);
   await wait();
   await check(11);
   await cmd('audio 0');
