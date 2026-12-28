@@ -3156,12 +3156,42 @@ static uint32_t since_heard(uint32_t freq, int ch)
 	return end;
 }
 
+/* The last HEARD_MAX with how long they were; after those the other channels and frequencies of s_since, the newest first, each
+ * once: when, but not how long (len_ms 0) */
 bool APP_Heard(int i, Reception_t *h)
 {
-	if (i < 0 || i >= s_heard.n)
+	uint64_t seen = 0;
+
+	if (i < 0)
 		return false;
-	*h = s_heard.h[i];
-	return true;
+	if (i < s_heard.n) {
+		*h = s_heard.h[i];
+		return true;
+	}
+	for (int n = i - s_heard.n;; n--) {
+		int at = -1;
+
+		for (unsigned k = 0; k < SINCE_MAX; k++) {
+			const Since_t *e = &s_since[k];
+			bool in = !e->end || (seen >> k & 1u);
+
+			for (unsigned j = 0; j < s_heard.n && !in; j++)
+				in = s_heard.h[j].freq == e->freq && s_heard.h[j].ch == e->ch;
+			if (!in && (at < 0 || e->end > s_since[at].end))
+				at = (int)k;
+		}
+		if (at < 0)
+			return false;
+		seen |= 1ull << at;
+		if (!n) {
+			h->freq = s_since[at].freq;
+			h->end = s_since[at].end;
+			h->ch = s_since[at].ch;
+			h->len_ms = 0;
+			h->side = 0;
+			return true;
+		}
+	}
 }
 
 static void heard_tick(void)
@@ -4240,7 +4270,11 @@ static const char HELP_MAIN[] =
 	TR_1_STEP
 	"2  A/B\n"
 	TR_3_VFO_MR
+#if APP_FCOPY_ENABLE
 	TR_4_FCOPY
+#else
+	TR_4_SIG_METER                       /* key_hold: the same choice */
+#endif
 	TR_5_SPECTRUM
 	TR_6_POWER
 	TR_7_VOX_HOLD

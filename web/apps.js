@@ -8,7 +8,7 @@ import { prefetchToolchain } from './lib/build.js';
 import { cfgCode, cfgSwitches } from './lib/cfg.js';
 import { remember, recall } from './lib/buildcache.js';
 import { loadMarket, fetchApp, shelf } from './lib/market.js';
-import { roomOf, verText, systemOf, sectorSum, headOf } from './lib/patch.js';
+import { roomOf, verText, systemOf, sectorSum, headOf, modulesOf } from './lib/patch.js';
 import { loadOurs, newerOurs, ourRows, withSource, entry, fetchOurs, shelfVersion, CATS } from './lib/ours.js';
 import { buildOwn, withApp } from './lib/ownbuild.js';
 import { systemNews, appNews } from './lib/news.js';
@@ -100,7 +100,7 @@ async function getApps(list, gone = []) {
   if (now.shelf) now.shelf = { ...now.shelf, free: now.shelf.of - now.ext.reduce((a, m) => a + m.sectors, 0) };
   const out = [];
   for (const x of list) {
-    if (!x.ours) { out.push(await fetchApp(BASE, version.sha, x.app)); continue; }
+    if (!x.ours) { out.push(x.app.id === 0 && await fmTx() ? modulesOf(await buildSystem(version.sha)).find(m => m.id === 0) : await fetchApp(BASE, version.sha, x.app)); continue; }
     const v = shelfVersion(market, have);
     let m = x.theirs ? null : await fetchOurs(BASE, v, x, now);   // someone else's is always built here
     if (!m) {
@@ -112,6 +112,8 @@ async function getApps(list, gone = []) {
   }
   return out;
 }
+// FM RADIO of a system built with FM transmit: the site's copy has none (issue 259), so it is built here
+async function fmTx() { return !own && !!+((await radioSwitches(await loadVersion(BASE, index, version.sha, log))).sw.ENABLE_APP_FMTX || 0); }
 const sentKey = x => `${x.app.id}:${x.app.crc}`;
 const sentBefore = () => { try { return JSON.parse(localStorage.getItem('uv5r-sent') || '[]'); } catch { return []; } };
 let held = new Set();                    // app ids that wait for the restart (holdBack): not sent yet
@@ -637,9 +639,12 @@ const updateSystem = (chosen = null) => run(async () => {
   const image = await buildSystem(undefined, chosen), c = compare(have, image), p = pending();
   const site = !own && version?.sha === p.sha;          // the apps come as the site has them, so nothing is left to update after
   const ups = site ? apps().filter(x => x.mod && (x.state === 'update' || (x.state === 'old' && !x.ours))) : [];
-  const n = site ? ups.length : c.changed.length;
+  // FM RADIO comes from the image when transmit is in it or goes out of it (Radio options): its version is the same then
+  const fm = site && c.changed.find(m => m.id === 0), tx = fm && (await fmTx() || !!+(chosen?.ENABLE_APP_FMTX || 0));
+  if (tx) ups.splice(0, ups.length, ...ups.filter(x => x.app.id !== 0));
+  const n = site ? ups.length + (tx ? 1 : 0) : c.changed.length;
   if (!c.system && !n) { msg('The radio has exactly this already.', 'good'); return; }
-  const mods = site ? await getApps(ups) : null;
+  const mods = site ? [...await getApps(ups), ...(tx ? [fm] : [])] : null;
   await menu(c.system, n, c.head.build.slice(0, 20), own ? [] : newsOf({ ...p, system: c.system, ups }));
   await sendSystem(image, mods);
   remember1(ups);

@@ -41,7 +41,9 @@
 #include "ui/helper.h"
 #include "ui/status.h"
 #include "ui/theme.h"
+#if !APP_FMTX_ENABLE
 #include "app/fmdigits.inc"
+#endif
 
 #define FM_SEEK_STEP 100u                /* kHz */
 #if APP_FMTX_ENABLE
@@ -453,12 +455,22 @@ static bool changed(unsigned part, uint16_t h, bool full)
 	return true;
 }
 
+#if !APP_FMTX_ENABLE
 static uint16_t mix(uint16_t c, unsigned q)   /* q / 3 of a color, on black */
 {
 	return (uint16_t)(((c >> 11) * q / 3u) << 11 | ((c >> 5 & 63u) * q / 3u) << 5 | (c & 31u) * q / 3u);
 }
 
+#endif
+
 #define FREQ_W 104u                      /* the digits are in the middle of this, "MHZ" beside it */
+#if APP_FMTX_ENABLE                      /* no room for the large digits with transmit in: the font, three times its size */
+static void draw_freq(void)
+{
+	ST7735S_FillRect(0, 28, FREQ_W, 26, COLOR_BG);
+	UI_PrintString(s_f.freq, (uint8_t)((FREQ_W - 18u * FONT_Length(s_f.freq)) / 2u + 2u), 30, COLOR_TEXT, COLOR_BG, 3);
+}
+#else
 static void draw_freq(void)
 {
 	unsigned n = FONT_Length(s_f.freq), w = 16u * (n - 1u) + 6u, x0 = (FREQ_W - w) / 2u + 2u;
@@ -490,6 +502,7 @@ static void draw_freq(void)
 	}
 	ST7735S_End();
 }
+#endif
 
 static unsigned dial_x(uint32_t khz, uint32_t lo, uint32_t span) { return 4u + (khz - lo) * 118u / span; }
 
@@ -928,7 +941,7 @@ static AppsResult_t key(KEY_Code_t k)
 		return APPS_STAY;
 	}
 #if APP_FMTX_ENABLE
-	if (k == KEY_0 && !s_typed) {        /* transmit / listen */
+	if (k == KEY_0 && !s_typed && s_view != V_LIST) {   /* transmit / listen; in the presets 0 deletes */
 		tx_on(!s_tx);
 		return APPS_STAY;
 	}
