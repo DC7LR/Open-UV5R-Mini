@@ -6169,7 +6169,7 @@ void APP_Tick(void)
 		/* each PTT transmits on its own side (A wins if both), without changing the selection: the other side is
 		 * swapped in for the transmission and swapped back when it ends (s_tx_swapped). Only A/B changes the
 		 * selected side (Sean, 2026-11-24: PTT-B used to make B the selected side, and PTT-A sent on B then). */
-		uint8_t want = s_ptt_here ? s_active : ptt_a ? 0u : 1u;
+		uint8_t want = s_ptt_here || watch_mode() == 0u ? s_active : ptt_a ? 0u : 1u;   /* SINGLE VFO: never on the side not shown (issues 57, 244) */
 		if (s_active != want) {
 			side_switch();
 			s_tx_swapped = !s_tx_swapped;
