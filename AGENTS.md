@@ -198,6 +198,10 @@ then `tools/lift/lift.py --variant nrfb`.
   `docs: …`). Work on a branch and open a pull request.
 - Keep `testing.md` up to date in the same change: anything new or rewritten that a person must try on a radio or phone
   gets a box; tick only what a person has tried.
+- Keep the next release's notes up to date in the same change: `.github/release-notes/vX.Y.Z.md`, where X.Y.Z is the version after
+  the last release. They are the words of the next post, written for people who use the radio. Say what has not been tried on a
+  radio. Once a release is published (its text is then on GitHub's
+  release page), delete its file and start the file of the next version in one commit. Not before: `release.yml` reads it.
 - Update the docs in the same change: the ROADMAP row's status, and the findings in RE-NOTES. Docs are short, plain
   English, with a table where it helps.
 - Say what was tested and how: on the PC, in the emulator, or on a radio. Never write "works on a radio" unless a
