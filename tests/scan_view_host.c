@@ -117,7 +117,9 @@ int main(void) {
     assert(scan_next() && s_ch == 210); progress();
     memset(filled, 0, sizeof filled); scan_map(); assert(!scan_next());
     /* 999/999 and singleton, then VFO with no invented channel total. */
-    zone = 0; memset(filled, 1, sizeof filled); memset(added, 1, sizeof added); scan_map();
+    zone = 0; memset(filled, 1, sizeof filled); memset(added, 1, sizeof added);
+    memset(s_scan_map, 0xFF, sizeof s_scan_map);   /* what power-on leaves in .ram2: the bit after channel 999 (issue 264) */
+    memset(s_scan_zone, 0xFF, sizeof s_scan_zone); scan_map();
     s_ch = 998; progress(); assert(s_view.scan_total == 999 && s_view.scan_pos == 999);
     s_mr = false; gVfo.freq = FREQ_MAX; SCAN_Start(1, SCAN_RESUME_CARRIER, 10);
     assert(scan_next() && gVfo.freq == FREQ_MIN);
