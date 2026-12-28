@@ -740,6 +740,13 @@ Needs a zone table in the radio (MM9PDY's MMZ1 format, written over the programm
 - [ ] One channel renamed and written over Bluetooth: each block reads back, and the radio shows the name
 - [ ] The same with the older system and BT CHIRP open on the radio
 
+## CPS (modes of apps)
+
+- [ ] Connected, Channels, a channel, More: Modulation/Mode lists AUTO, FM, AM, USB and only the modes of apps in the radio
+- [ ] A channel set to DMR (or another installed mode) and written: the radio shows that mode on it, and it receives
+- [ ] A backup with a mode whose app is not in the radio, opened and written: the page says which, the channel plays FM. The app installed after that: the channel is in the mode, without writing again
+- [ ] On a phone: the list shows the mode beside the frequency, and the editor's Modulation/Mode can be chosen
+
 ## CPS (TX lock warning)
 
 - [ ] Needs the new system. Read the radio, save a channel that transmits outside what the TX lock allows: the editor says the radio will not transmit there, and why. With TX lock UNLOCKED there is no warning
