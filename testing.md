@@ -515,6 +515,10 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] FM RADIO on a strong and a weak station, 10 minutes with no call: it never leaves by itself (the BK4819 now listens all the time, FM's noise may look like a call); a short call is heard, also on the other side with dual watch
 - [ ] PC INSTALL on APPS+SYS: a system update by cable without MENU; deleting still asks
 - [ ] PC INSTALL (power on with `=` held, MENU → SYSTEM): set to APPS with the radio's keys it stays over power-off; the cable then puts an app in the external flash without MENU; a system update and deleting still ask
+- [ ] FM RADIO 2.5 in a build with `ENABLE_APP_FMTX=1` (issue 259): 0 switches to transmit and back; the frequency is drawn in the font, three times its size
+- [ ] Apps page, a radio whose system has FM broadcast transmit on: updating FM RADIO keeps transmit (it is built in the browser); switching it on or off in Radio options sends the right FM RADIO too
+- [ ] HEARD 1.1 after more than seven channels or frequencies: UP and DOWN scroll on to the older ones (when, not how long), MENU goes there (issue 260)
+- [ ] Key help: held 4 says SIG METER (issue 261)
 - [ ] WIRE TEST 0.3 (`tests/wiretone_app.c`), a radio with the wire, squelch closed: nothing is heard, and it says TONE HEARD.
       (Run over the cable on one NRF radio, 2026-12-27: TONE 128, 57 at 6000 Hz, QUIET 0.0, receiving again after EXIT. Still to do: listen that it is silent.)
 - [ ] WIRE TEST 0.3, a radio without the wire: it says NO TONE, and the TONE numbers stay near the QUIET ones

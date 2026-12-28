@@ -596,6 +596,9 @@
 #ifndef TR_4_FCOPY
 #define TR_4_FCOPY "4  FCOPY\n" /* max 21 */
 #endif
+#ifndef TR_4_SIG_METER
+#define TR_4_SIG_METER "4  SIG METER\n" /* max 21 */
+#endif
 #ifndef TR_5_SPECTRUM
 #define TR_5_SPECTRUM "5  SPECTRUM\n" /* max 21 */
 #endif
