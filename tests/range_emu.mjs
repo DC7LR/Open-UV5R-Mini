@@ -98,7 +98,7 @@ await want('118015', '118.017', 'channel 118.015');
 await want('118090', '118.092', 'channel 118.090');
 await want('118050', '118.050', 'a 25 kHz frequency');
 await want('145510', '145.510', 'not outside the airband');
-await want('118042', '118.042', 'a frequency typed as it is');
+await want('118040', '118.042', 'channel 118.040');
 check((await row('STEP')).value === '8.33K', 'after a restart: ' + (await row('STEP')).value);
 await r.key('DOWN');
 check(await r.freq() === '118.033', 'and it steps on: ' + await r.freq());

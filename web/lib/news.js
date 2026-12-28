@@ -2,6 +2,12 @@
 // the radio, at most 60 characters (the radio shows 21 a row). Newest first. at: UTC, when it was written; it counts as
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
+  { at: '2026-12-28T06:53:00Z', text: 'SINGLE VFO: both PTTs transmit on the side you see' },
+  { at: '2026-12-28T06:53:00Z', text: 'Setting 1ST KEY LIGHTS: a dark screen lights first' },
+  { at: '2026-12-28T06:53:00Z', text: 'TONE SCAN can be put on a button (BUTTON MAP)' },
+  { at: '2026-12-28T06:53:00Z', text: 'Short channel names are large again' },
+  { at: '2026-12-28T06:53:00Z', text: 'A VFO with an offset shows where it transmits, in green' },
+  { at: '2026-12-28T06:53:00Z', text: 'Airband: type 8.33 kHz channels by name, like 127.105' },
   { at: '2026-12-27T21:24:00Z', text: 'Frequency step 8.33 kHz, for the airband' },
   { at: '2026-12-27T18:00:00Z', text: 'Weak broadcast FM stations: less hiss and squeal' },
   { at: '2026-12-26T08:00:00Z', text: 'P25, DMR and NXDN voice without gaps when Bluetooth is off, and no samples lost from the receive wire when it is on' },
