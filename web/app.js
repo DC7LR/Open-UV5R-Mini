@@ -542,7 +542,7 @@ async function startFlash(recovery, retry = null) {
     });
     log((ok ? 'OK: ' : 'NOT DONE: ') + text);
     failedVerification = fullVerificationFailure;
-    if (ok && state.source !== 'stock') countInstall('flash', kind().base.split('-')[0]);
+    if (ok && state.source !== 'stock') countInstall('flash', state.variant);
     if (recovery || failedVerification) state.trace.push(text);
     last = [(ok ? 'OK: ' : 'NOT DONE: ') + text, ok ? 'good' : 'bad'];
   } catch (e) {
