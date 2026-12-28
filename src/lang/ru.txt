@@ -87,6 +87,8 @@
 #define TR_EQ_DOUBLE "= ДВАЖДЫ"
 #define TR_EQ_HOLD "= ДЕРЖАТЬ"
 #define TR_LOCK_PTT "БЛОК PTT"
+#define TR_PTT_LATCH "УДЕРЖ. PTT"
+#define TR_LATCHED "TX ИДЕТ: PTT СТОП"
 #define TR_LAMP_PRESS "LAMP НАЖАТЬ"
 #define TR_A_B_HOLD "A/B ДЕРЖАТЬ"
 #define TR_V_M_HOLD "V/M ДЕРЖАТЬ"

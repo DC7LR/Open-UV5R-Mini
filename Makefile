@@ -270,6 +270,7 @@ check:
 	$(PYTHON) tests/lang_host.py
 	$(PYTHON) tests/battery_full_host.py
 	$(PYTHON) tests/vox_host.py
+	$(PYTHON) tests/pttlatch_host.py
 	$(PYTHON) tests/app_keys_host.py
 	$(PYTHON) tests/shelf_host.py
 	$(PYTHON) tests/pcm_host.py

@@ -415,6 +415,10 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] It never says EMPTY on a battery that is not: transmitting at high power with the battery low, a day's use
 - [ ] The voltage it shows against a meter; what it draws while it is dark; the pack's voltage after a night of it
 - [ ] POWER TEST: 4 RUNDOWN keeps the lowest voltage and the time, also asleep and over a power-off
+- [x] Squelch tail (1.0.29): when a station stops, no more than a tick of noise is heard, on a quiet channel and where the noise is over the squelch's level (squelch 1 or 2) (Sean, NRF, 2026-12-28: much less noise)
+- [ ] The same with a weak, noisy station and one that fades (driving): its voice is not chopped; a loud voice is not either
+- [x] PTT LATCH on (MENU, TRANSMIT; into a dummy load): a tap of PTT-A or PTT-B transmits on, TX ON: PTT ENDS IT; the next press ends it; held longer it works as ever; without a TX TIMEOUT it ends after three minutes (Sean, NRF, 2026-12-28: the latch works; the three minutes not tried)
+- [ ] A scan over channels with MODULATION P25 or DMR (issue 278, wire needed): it stops on a call and plays it, goes on after it, and plays the next one
 - [ ] Wire rate and battery reading (system update, wire needed): P25 listening for a minute plays the voice without gaps; the battery still reads right during and after
 - [x] DMR, D-STAR and YSF (wire, 1 kOhm): calls decode and the voice is good (2026-12-28, issue 284: NRFB V0.05, 1.0.28)
 - [x] P25 (wire): works (2026-12-28, issue 284: NRFB V0.05)

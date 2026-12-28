@@ -30,6 +30,7 @@ const HELP = {
   'VOX': 'Talking keys the radio.', 'DTMF HOLD': 'How long a received code stays on the screen.',
   'SHOW A AS': 'How side A shows a channel.', 'SHOW B AS': 'How side B shows a channel.',
   'BAT SAVE': 'The receiver sleeps part of the time when nothing happens.', 'SLEEP': 'Screen off after this long.', 'CHG SLEEP': 'Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.',
+  'PTT LATCH': 'A short tap of PTT keeps transmitting; press PTT again to stop. Without a TX TIMEOUT it stops after 3 minutes.',
   'LOCK PTT': 'The key lock also locks PTT.', 'MENU EXIT': 'The menu closes by itself after this long.',
   '= PRESS': 'What the = key does on the main screen.', '= DOUBLE': 'Two quick presses of =.', '= HOLD': 'Holding =.',
   'LAMP PRESS': 'The flashlight key on the main screen. Everywhere else it is still the flashlight.',
@@ -86,7 +87,7 @@ const MOVE = {
   'SCREEN AND SOUND': ['VOLUME', 'BEEP', 'BACKLIGHT', 'BRIGHTNESS', 'SHOW A AS', 'SHOW B AS', 'BATTERY', 'AM FIX', 'RADIO NAME'],
   'KEYS AND LOCK': ['AUTO LOCK', 'LOCK PTT', 'MENU EXIT', '= PRESS', '= DOUBLE', '= HOLD', 'LAMP PRESS', 'A/B HOLD', 'V/M HOLD', 'MENU HOLD', 'BUTTON MAP', 'HOME APP'],
   'BATTERY AND SLEEP': ['BAT SAVE', 'SLEEP', 'CHG SLEEP', 'AWAKE LED', 'SLEEP NOW', 'TASK MANAGER'],
-  'TRANSMIT': ['MIC GAIN', 'MIC METER', 'SIDETONE'],
+  'TRANSMIT': ['MIC GAIN', 'MIC METER', 'PTT LATCH', 'SIDETONE'],
 };
 const ORDER = ['CHANNEL', 'TRANSMIT', 'SCAN', 'SCREEN AND SOUND', 'KEYS AND LOCK', 'BATTERY AND SLEEP'];
 const TITLE = { TRANSMIT: 'Transmit and audio in', SCAN: 'Scan and watch', APPS: 'Apps' };

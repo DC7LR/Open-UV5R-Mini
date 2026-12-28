@@ -260,6 +260,12 @@
 #ifndef TR_LOCK_PTT
 #define TR_LOCK_PTT "LOCK PTT" /* max 17 */
 #endif
+#ifndef TR_PTT_LATCH
+#define TR_PTT_LATCH "PTT LATCH" /* max 17 */
+#endif
+#ifndef TR_LATCHED
+#define TR_LATCHED "TX ON: PTT ENDS IT" /* max 21 */
+#endif
 #ifndef TR_LAMP_PRESS
 #define TR_LAMP_PRESS "LAMP PRESS" /* max 17 */
 #endif

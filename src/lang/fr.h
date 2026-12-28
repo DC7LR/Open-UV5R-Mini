@@ -86,6 +86,8 @@
 #define TR_EQ_DOUBLE "= DOUBLE"
 #define TR_EQ_HOLD "= HOLD"
 #define TR_LOCK_PTT "VERROU PTT"
+#define TR_PTT_LATCH "PTT MAINTENU"
+#define TR_LATCHED "TX TENU: PTT ARRÊTE"
 #define TR_LAMP_PRESS "LAMP APPUYER"
 #define TR_A_B_HOLD "A/B HOLD"
 #define TR_V_M_HOLD "V/M HOLD"

@@ -917,6 +917,7 @@ against V0.27 after the init). NRFB writes V0.04's, NRF keeps V0.27's:
 
 | Reg | NRFB (V0.04) | NRF (V0.27) | Where in ours |
 | --- | --- | --- | --- |
+| `0C` `65` `67` | the end of a station, measured (one NRF radio, 2026-12-28, `tests/tail_app.c`): a steady -90 dBm station left in one step, read every 2 ms | level (`67`) and FM noise (`65`, 16 before) both change within 4 ms, the noise to 66-71, then 55-66 on an empty channel; the squelch bit (`0C` bit 1) closes after 56 ms with `4E` = `0x6F08`, as the radio has it, and after 10, 22, 36, 50 ms with bits 9-10 of `4E` at 0 to 3 | `tail_cut` in `radio.c` mutes on the noise after 20 ms; `4E` is left alone |
 | `4F` | at every receive set-up, after `REG_78`, by band (below) | `0x3732` from the init, never rewritten (V0.27 stock writes `0x3231`, `0x3635`, `0x3837` by band) | `BK4819_RxBand`, from `squelch_levels` in `radio.c` |
 | `47` | `0x6042` \| type << 8 | `0x6040` \| type << 8 | `BK4819_SetAF` |
 | `43` narrow | `0x4008` (wide `0x3028` on both) | `0x4048` | `BK4819_SetFilterBandwidth` |

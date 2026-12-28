@@ -84,6 +84,8 @@
 #define TR_EQ_DOUBLE "= DVAKRÁT"
 #define TR_EQ_HOLD "= DLOUZE"
 #define TR_LOCK_PTT "ZÁMEK PTT"
+#define TR_PTT_LATCH "PODRŽET PTT"
+#define TR_LATCHED "TX DRZI: PTT KONEC"
 #define TR_LAMP_PRESS "SVÍTILNA KRÁTCE"
 #define TR_A_B_HOLD "A/B DLOUZE"
 #define TR_V_M_HOLD "V/M DLOUZE"

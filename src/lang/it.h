@@ -86,6 +86,8 @@
 #define TR_EQ_DOUBLE "= DOPPIO"
 #define TR_EQ_HOLD "= TIENI"
 #define TR_LOCK_PTT "BLOCCA PTT"
+#define TR_PTT_LATCH "BLOCCO TX"
+#define TR_LATCHED "TX FISSO: PTT CHIUDE"
 #define TR_LAMP_PRESS "PREMI LAMP"
 #define TR_A_B_HOLD "TIENI A/B"
 #define TR_V_M_HOLD "TIENI V/M"

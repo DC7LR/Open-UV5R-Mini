@@ -86,6 +86,8 @@
 #define TR_EQ_DOUBLE "= ÇİFT BASMA"
 #define TR_EQ_HOLD "= BASILI"
 #define TR_LOCK_PTT "PTT KİLİDİ"
+#define TR_PTT_LATCH "PTT TUTMA"
+#define TR_LATCHED "TX ACIK: PTT BITIR"
 #define TR_LAMP_PRESS "FENER BASMA"
 #define TR_A_B_HOLD "A/B BASILI"
 #define TR_V_M_HOLD "V/M BASILI"
