@@ -1099,7 +1099,7 @@ static const char *const L_BACKLIGHT[] = { TR_ALWAYS, "5S", "10S", "15S", "20S",
 static const uint16_t BACKLIGHT_S[] = { 0, 5, 10, 15, 20, 30, 60, 120, 300 };   /* seconds, as L_BACKLIGHT */
 static const char *const L_BRIGHT[] = { "100%", "50%", "25%", "10%" };
 #if APP_FM_ENABLE
-static const char *const L_RX_AUDIO[] = { "WIRE", "INTERNAL" };
+static const char *const L_RX_AUDIO[] = { TR_RX_WIRE, TR_RX_INTERNAL };
 #endif
 static const char *const L_PTTID[] = { TR_OFF, "BOT", "EOT", TR_BOTH };
 static const char *const L_DISP[] = { TR_NAME, TR_CH_NUM, TR_FREQ, TR_NAME_PLUS_FREQ };
@@ -1185,7 +1185,7 @@ static const SetItem_t SET_ITEMS[] = {
 	CHOICES(TR_SKIP_TIME,  &s_skip_time,       4, L_SKIP_TIME),       /* row 34: applies to newly skipped entries */
 	CHOICES(TR_BRIGHTNESS, &gBacklightLevel,   BACKLIGHT_LEVELS, L_BRIGHT),  /* row 35 */
 #if APP_FM_ENABLE
-	CHOICES("RX AUDIO", &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),
+	CHOICES(TR_RX_AUDIO, &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),
 #endif
 };
 #undef NUMBER
