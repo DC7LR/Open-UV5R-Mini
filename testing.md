@@ -404,6 +404,8 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] The voltage it shows against a meter; what it draws while it is dark; the pack's voltage after a night of it
 - [ ] POWER TEST: 4 RUNDOWN keeps the lowest voltage and the time, also asleep and over a power-off
 - [ ] Wire rate and battery reading (system update, wire needed): P25 listening for a minute plays the voice without gaps; the battery still reads right during and after
+- [x] DMR, D-STAR and YSF (wire, 1 kOhm): calls decode and the voice is good (2026-12-28, issue 284: NRFB V0.05, 1.0.28)
+- [x] P25 (wire): works (2026-12-28, issue 284: NRFB V0.05)
 - [ ] P25 1.6 (wire needed): a real P25 call plays without gaps, with BLUETOOTH ON and OFF; the same with MODULATION P25 (a replayed signal inside the radio was counted, not listened to)
 - [ ] P25-P2 0.1 (wire needed, a site with Phase 2 calls on VHF or UHF): tuned to the control channel, MENU says WAITING FOR A CALL within some 6 seconds; a call's voice is clear and its talkgroup right; encrypted ones are passed over
 - [ ] P25 2.1 (wire needed, a VHF or UHF trunked system): 3 FOLLOW CALLS goes past encrypted calls (ENC counts them); 5 holds the talkgroup on the air, 5 again lets it go; 6 leaves it and does not come back
