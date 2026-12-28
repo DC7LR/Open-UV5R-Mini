@@ -310,6 +310,14 @@ test('a VFO record survives decode, encode and decode', () => {
   assert.deepEqual(back, v);
   assert.deepEqual([...enc.subarray(0, 3)], [4, 3, 3], 'the frequency is one decimal digit a byte');
 });
+test('the 8.33 kHz step is in byte 30, and byte 19 is one stock has', () => {
+  const v = { freq: 11800833, offset: 0, shift: 0, rxTone: 0, txTone: 0, power: 0, narrow: false, step: 9, squelch: 5 };
+  const enc = Cps.encodeVfo(new Uint8Array(32).fill(0xFF), v);
+  assert.deepEqual([enc[19], enc[30], Cps.decodeVfo(enc).step], [0, 0xA9, 9]);
+  const off = Cps.encodeVfo(enc, { ...v, step: 0 });
+  assert.deepEqual([off[19], off[30], Cps.decodeVfo(off).step], [0, 0xFF, 0]);
+  assert.equal(Cps.STEPS[9], 833);
+});
 test('byte 18 follows src/store/settings.c: kept on the same frequency, 4 on airband', () => {
   const rec = new Uint8Array(32);
   rec[18] = 0x11;

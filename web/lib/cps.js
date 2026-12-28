@@ -41,7 +41,7 @@ export const FREQ_SAVED_MAX = 99999999;
 // Amateur bands this radio transmits in (src/radio/txlock.h, the widest regions).
 export const HAM_BANDS = [[14400000, 14800000], [42000000, 45000000]];
 
-export const STEPS = [250, 500, 625, 1000, 1250, 2000, 2500, 5000, 10000];   // src/radio/radio.c RADIO_Steps
+export const STEPS = [250, 500, 625, 1000, 1250, 2000, 2500, 5000, 10000, 833];   // src/radio/radio.c RADIO_Steps
 export const MODULATION = ['Auto', 'FM', 'AM', 'USB'];
 export const PTT_ID = ['Off', 'At start', 'At end', 'Both'];
 
@@ -563,7 +563,7 @@ export function validateChannel(ch, lock) {
   if (/[^\x20-\x7E]/.test(ch.name)) errors.push('The name is plain ASCII only.');
   if (toneKind(ch.rxTone) === TONE_NONE && ch.rxTone) errors.push('The receive tone is not one the radio has.');
   if (toneKind(ch.txTone) === TONE_NONE && ch.txTone) errors.push('The transmit tone is not one the radio has.');
-  if (ch.step > 8) errors.push('The step is not one the radio has.');
+  if (ch.step >= STEPS.length) errors.push('The step is not one the radio has.');
   if (ch.squelch > 9) errors.push('The squelch is 0 to 9.');
   return { errors, warnings };
 }
@@ -684,7 +684,7 @@ export function decodeVfo(rec) {
   v.txTone = toneNormalise(u16(rec, 10));
   v.power = rec[16] ? 1 : 0;
   v.narrow = (rec[17] & 0x40) !== 0;
-  v.step = rec[19] <= 8 ? rec[19] : 4;
+  v.step = rec[19] === 0 && rec[30] === 0xA9 ? 9 : rec[19] <= 8 ? rec[19] : 4;   // 9, 8.33 kHz: src/store/settings.h SETTINGS_STEP_833
   v.squelch = (rec[31] & 0xF0) === 0xA0 && (rec[31] & 0x0F) <= 9 ? rec[31] & 0x0F : 0xFF;
   return v;
 }
@@ -704,7 +704,9 @@ export function encodeVfo(rec, v) {
   out[14] = (out[14] & ~0x60) | (v.shift > 0 ? 0x20 : v.shift < 0 ? 0x40 : 0);
   out[16] = v.power ? 1 : 0;
   out[17] = (out[17] & ~0x40) | (v.narrow ? 0x40 : 0);
-  out[19] = v.step & 15;
+  out[19] = v.step <= 8 ? v.step : 0;
+  if (v.step === 9) out[30] = 0xA9;
+  else if (out[30] === 0xA9) out[30] = 0xFF;
   if (v.squelch <= 9) out[31] = 0xA0 | v.squelch;
   putDigits(out, 20, 7, Math.floor(v.offset / 10));
   return out;

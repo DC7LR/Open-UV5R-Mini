@@ -951,6 +951,26 @@ int main(void)
 		CHECK(!regs[0x43] || regs[0x43] != 0x3658, "FM: no narrow filter");
 		gVfo.step = 4;
 		CHECK(RADIO_Step() == 1250u, "FM step");
+		CHECK(RADIO_StepTo(14427100u, 1) == 14427500u && RADIO_StepTo(14427100u, -1) == 14426250u
+		      && RADIO_StepTo(14427500u, -1) == 14426250u, "a 12.5 kHz step is on its grid");
+		/* 8.33 kHz: the airband's own channels, every third one on 25 kHz, up and down again without a drift */
+		gVfo.step = 9;
+		CHECK(RADIO_StepCount == 10u && RADIO_Step() == 833u, "8.33 kHz is there");
+		{
+			uint32_t f = 11800000u, n = 0, off = 0;
+			for (; f < 13700000u; n++) {
+				off += f != (11800000u * 3u + n * 2500u + 1u) / 3u;
+				f = RADIO_StepTo(f, 1);
+			}
+			CHECK(!off && n == 2280u && f == 13700000u, "118 to 137 MHz: %u channels, %u off, ends %u", (unsigned)n, (unsigned)off, (unsigned)f);
+			for (n = 0; f > 11800000u; n++)
+				f = RADIO_StepTo(f, -1);
+			CHECK(n == 2280u && f == 11800000u, "and back");
+			CHECK(RADIO_StepTo(11800000u, 1) == 11800833u && RADIO_StepTo(11800833u, 1) == 11801667u, "118.00833, 118.01667");
+			CHECK(RADIO_StepTo(11801000u, 1) == 11801667u && RADIO_StepTo(11801000u, -1) == 11800833u, "from between two");
+			CHECK(RADIO_StepTo(130000000u, -1) == 129999167u, "1300 MHz does not run over");
+		}
+		gVfo.step = 4;
 		gVfo.mod = MOD_USB;
 		RADIO_Apply();
 		CHECK(af == BK4819_AF_BB2 && regs[0x3D] == 0 && (regs[0x73] & 0x10u) && regs[0x43] == 0x3658, "USB set up");
