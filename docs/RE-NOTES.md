@@ -1113,6 +1113,11 @@ LCD PB4 and PB5 (PB5 = pin 48, LCD chip select), power PB10 and PB11, PTT-B PA12
 | Tail elimination | `sub_01E4D7BA(1)` from `sub_01E4DCC2`, setting `0x14` | no tone or CTCSS: `REG_51 = (level \| 0x9000) & 0x907F`, `REG_07 = 1137` (55 Hz), `REG_52` bits 13-15 cleared; DCS: `REG_52` bit 15 set. Off: `REG_51 = 0` |
 | Transmit tail | `sub_01E4DCC2` sets a 16-bit count at `0x198C0+2797` to 40; the 10 ms tick (`0x01E55044`, inside the 2 ms timer's divide-by-5) counts it down and the main loop (`0x01E4FB9E`) keeps transmitting until 0 | 400 ms after PTT is let go, with or without the settings above |
 
+**A retune pops when REG_30 passes through 0 (one NRF radio with the wire, 2026-12-27, `tests/fmpop_app.c`).** Muted (`REG_47` type 0), the chip's audio
+output still jumps by up to 5400 (sampler units, 340 converter steps) when a new frequency is followed by `REG_30 = 0`, then `0xBFF1`; the rest is about 90. FM RADIO
+shares the speaker's amplifier, so each turn of dual watch was a pop (issue 245). With `REG_30 = 0x0200` (bit 9, the audio DAC, stays on), then `0xBFF1`, the jump is
+not seen, inside a band and between VHF and UHF, and the RSSI follows the new frequency as before. `BK4819_RxRetune` does this; it is used while FM RADIO plays.
+
 **A tone on the receive-audio wire (one NRF radio, over the cable, 2026-12-27).** With `REG_30 = 0x0302` (no VCO, no PA), `REG_47` type 3
 and `REG_70 = 0xE000` the tone generator reaches PC6 at full scale from 20 Hz to 1000 Hz and at half of it at 6000 Hz; `REG_70 = 0xA000`
 gives 128 converter steps of peak at 35 Hz. `REG_48` bits 4-9 and `REG_2B` don't change it. With the tone off the pin is flat (under 0.05 steps
