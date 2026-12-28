@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The P25P2 app (UV-5R-Mini-Apps, or UV5R_APPS) in voice_app_host.py's made-up radio: a site's control channel of either kind, and calls on
+"""The P25-P2 app (UV-5R-Mini-Apps, or UV5R_APPS) in voice_app_host.py's made-up radio: a site's control channel of either kind, and calls on
 its Phase 2 channels, some at the same time in the two halves of one channel. It must go to each, play its voice frames bit for bit, come back, and
 pass over encrypted and Phase 1 calls. Made-up signals (p25p2_host.py, p25_host.py). python tests/p25p2_app_host.py"""
 import os, sys
