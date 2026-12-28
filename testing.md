@@ -897,7 +897,7 @@ only through the cable monitor and screenshots on one NRF radio (2026-12-11), no
 - [ ] WATCH MODE SINGLE VFO: PTT-A and PTT-B both transmit on the side shown, with A and with B selected; SINGLE WATCH and DUAL WATCH: each on its own side as before
 - [ ] SHOW A AS NAME: a name of up to 9 characters is as large as a frequency, a longer one is in the middle size
 - [ ] VFO with SHIFT and OFFSET: while transmitting the large number is the transmit frequency, in green
-- [ ] SYSTEM, 1ST KEY LIGHTS ON, BACKLIGHT 5S: with the screen dark, each key only lights it (also held, also =, also in an app); PTT transmits at once. OFF: as before
+- [ ] BACKLIGHT 5S: with the screen dark, the first press of each key only lights it (also held, also =, also in an app); the next press works. PTT transmits at once. A key pressed on the Remote page works at once
 - [ ] BUTTON MAP, TONE SCAN on a key: it finds a CTCSS tone and a DCS code; the key again stops it
 - [ ] Airband: 127105 typed goes to 127.100 with CHANNEL 127.105 on the bottom line; 127110 goes to 127.10833
 - [ ] Channels page: a CHIRP CSV with AM channels keeps AM, and imported channels keep the radio's squelch; Modulation and Squelch for several selected channels

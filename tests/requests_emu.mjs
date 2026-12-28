@@ -1,5 +1,5 @@
 // Requests from the issues in the built image in the emulator: both PTTs on the side shown in SINGLE VFO (57, 244), the
-// transmit frequency of a VFO with an offset (237, 246), 1ST KEY LIGHTS (162) and TONE SCAN on a key (146, 240).
+// transmit frequency of a VFO with an offset (237, 246), the first key in the dark (162) and TONE SCAN on a key (146, 240).
 //   node tests/requests_emu.mjs
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -88,17 +88,26 @@ r.regs.length = 0;
 await r.key('LAMP');
 check(r.regs.some(x => x[0] === '51' && x[1] !== '0300'), 'and again: the VFO\'s own setting back');
 
+// the radio's own keys (KEY n), not the link's: those act at once
+const press = async n => { r.p.stdin.write(`KEY ${n}\n`); await r.wait(900); };
+const MENU = 5, EQ = 0;
+await r.set('= PRESS', 'WATCH MODE');
+const row = async n => { for (const s of (await readConf(r)).sections) for (const x of await readSection(r, s.id)) if (x.name === n) return x.value; };
+const watch = await row('WATCH MODE');
 await r.wait(9000);                      // dark
-await r.key('MENU');
-check((await r.state()).includes('screen MENU'), '1ST KEY LIGHTS OFF: a key in the dark does its job');
-await r.key('EXIT');
-await r.set('1ST KEY LIGHTS', 'ON');
+await press(MENU);
+check((await r.state()).includes('screen MAIN'), 'the first key in the dark only lights the screen');
+await press(MENU);
+check((await r.state()).includes('screen MENU'), 'and the next one works');
 await r.key('EXIT');
 await r.wait(9000);
-await r.key('MENU', 900);
-check((await r.state()).includes('screen MAIN'), 'ON: the first key, even held, only lights the screen');
+await press(EQ);
+check(await row('WATCH MODE') === watch, 'so does =');
+await press(EQ);
+check(await row('WATCH MODE') !== watch, 'and works the second time');
+await r.wait(9000);
 await r.key('MENU');
-check((await r.state()).includes('screen MENU'), 'and the next one works');
+check((await r.state()).includes('screen MENU'), 'a key from the PC or the remote works in the dark');
 await r.key('EXIT');
 await r.wait(9000);
 a = await r.ptt('a');

@@ -280,7 +280,6 @@ static int ch_next(int n, int dir)       /* CHANNEL_Next, within the active side
 #define MODE_REC (STORE_LO + 8u * 32u)
 static uint8_t  s_display[2];            /* logical modes; stock display bytes remain 0..2 */
 static uint8_t  s_skip_time;             /* 0 session, 1/2/3 = 5/10/15 minutes; MODE_REC 27-28 */
-static uint8_t  s_key_lights;            /* 1ST KEY LIGHTS: with the light off, a key only turns it on (MODE_REC 25, bit 1) */
 static bool     s_one;                   /* WATCH MODE SINGLE VFO: the main screen shows the active side only (MODE_REC 25) */
 static uint16_t s_mode[2];               /* each side's mode now: the VFO's, or its channel's */
 static uint16_t s_vfo_mode[2];           /* each side's VFO mode, kept in MODE_REC */
@@ -418,8 +417,7 @@ static void mode_load(void)
 	{
 		uint8_t v[2];
 		EXTFLASH_Read(MODE_REC + 25u, v, sizeof v);
-		s_one = v[1] == 'V' && v[0] <= 3u && (v[0] & 1u);
-		s_key_lights = v[1] == 'V' && v[0] <= 3u ? v[0] >> 1 : 0u;
+		s_one = v[1] == 'V' && v[0] == 1u;
 		EXTFLASH_Read(MODE_REC + 27u, v, sizeof v);
 		s_skip_time = v[1] == 'T' && v[0] <= 3u ? v[0] : 0u;
 	}
@@ -1180,7 +1178,6 @@ static const SetItem_t SET_ITEMS[] = {
 	CHOICES(TR_AWAKE_LED,  &s_awake_led,       2, L_ONOFF),           /* row 33: the green LED blinks every 5 s while the radio is awake */
 	CHOICES(TR_SKIP_TIME,  &s_skip_time,       4, L_SKIP_TIME),       /* row 34: applies to newly skipped entries */
 	CHOICES(TR_BRIGHTNESS, &gBacklightLevel,   BACKLIGHT_LEVELS, L_BRIGHT),  /* row 35 */
-	CHOICES(TR_KEY_LIGHTS, &s_key_lights,      2, L_ONOFF),           /* row 36: with the light off, the first key only turns it on */
 };
 #undef NUMBER
 #undef BUTTON
@@ -1225,7 +1222,7 @@ static const uint8_t SEC_CH[] = { M_FREQ, M_CHNAME, M_RXTONE, M_TXTONE, M_SHIFT,
                                   M_STEP, M_SQL, M_SCANADD, M_CHSAVE, M_CHDEL };
 static const uint8_t SEC_SCAN[] = { M_AB, M_MEM, M_DW, M_SCAN, M_SCANMODE, M_SCANLO, M_SCANHI, M_TSCAN, M_TSCANSAVE, M_ZONE, SI(34) };
 static const uint8_t SEC_TX[] = { SI(2), SI(3), SI(4), SI(5), SI(6), SI(7), SI(8), SI(9), SI(10), SI(11), SI(12), SI(32) };
-static const uint8_t SEC_SYS[] = { M_VOL, SI(31), SI(1), SI(0), SI(35), SI(36), SI(15), SI(16), M_BATT, M_BSAVE, M_SLEEP, SI(30), SI(33), M_SLEEPNOW, SI(13), M_LOCKPTT, SI(28),
+static const uint8_t SEC_SYS[] = { M_VOL, SI(31), SI(1), SI(0), SI(35), SI(15), SI(16), M_BATT, M_BSAVE, M_SLEEP, SI(30), SI(33), M_SLEEPNOW, SI(13), M_LOCKPTT, SI(28),
                                    SI(14), M_NAME, M_BTNMAP, M_TASKS, M_HOME,
 #if KEYTEST_ENABLE
                                    M_KEYTEST,
@@ -1359,7 +1356,7 @@ static bool mode_save(void)
 	for (unsigned i = 0; i < K_COUNT; i++)
 		r[17u + i] = s_key_sub[i];       /* which of the app's shortcuts */
 	r[17u + K_COUNT] = 'S';
-	r[25] = (uint8_t)((s_one ? 1u : 0u) | (s_key_lights ? 2u : 0u));
+	r[25] = s_one;
 	r[26] = 'V';
 	r[27] = s_skip_time;
 	r[28] = 'T';
@@ -4143,6 +4140,8 @@ static KEY_Code_t s_key_held = KEY_INVALID;
 static struct { KEY_Code_t k; uint16_t ms; } s_mon_keys[MON_KEYS];
 static uint8_t s_mon_w, s_mon_r;         /* counts of keys put in and done with */
 static uint16_t s_mon_gap;
+static bool     s_mon_last;              /* the last key was one from the PC or the remote: it acts also with the light off */
+#define KEY_FAR s_mon_last
 
 void APP_MonKey(KEY_Code_t k, uint16_t ms)
 {
@@ -4162,8 +4161,12 @@ static KEY_Code_t mon_key(KEY_Code_t raw)
 		s_mon_gap = s_mon_gap > APP_TICK_MS ? (uint16_t)(s_mon_gap - APP_TICK_MS) : 0;
 		return raw;
 	}
-	if (s_mon_r == s_mon_w)
+	if (s_mon_r == s_mon_w) {
+		if (raw != KEY_INVALID)
+			s_mon_last = false;
 		return raw;
+	}
+	s_mon_last = true;
 	raw = s_mon_keys[s_mon_r % MON_KEYS].k;
 	if (*ms > APP_TICK_MS)
 		*ms = (uint16_t)(*ms - APP_TICK_MS);
@@ -4173,6 +4176,8 @@ static KEY_Code_t mon_key(KEY_Code_t raw)
 	}
 	return raw;
 }
+#else
+#define KEY_FAR false
 #endif
 static bool       s_wait_release;
 
@@ -6378,8 +6383,8 @@ void APP_Tick(void)
 		k = KEY_INVALID;
 		s_wait_release = true;
 	}
-	if (s_key_lights && !s_light_on && RADIO_State() != RADIO_TX && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
-		light_wake();                      /* 1ST KEY LIGHTS (issue 162): nothing else until it is let go; PTT is not a key here */
+	if (!s_light_on && !KEY_FAR && RADIO_State() != RADIO_TX && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
+		light_wake();                      /* the first key in the dark only lights the screen (issue 162); PTT still transmits */
 		k = KEY_INVALID;
 		s_wait_release = true;
 	}

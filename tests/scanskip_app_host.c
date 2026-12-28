@@ -54,7 +54,6 @@ bool RADIO_MonitorOn(void) { return false; }
 void RADIO_Apply(void) { }
 void RADIO_Beep(uint16_t hz, uint16_t ms) { (void)hz; (void)ms; }
 static bool s_tscan;
-static uint8_t s_key_lights;
 static void tscan_start(void) { s_tscan = true; }
 static void tscan_stop(void) { s_tscan = false; }
 static void scan_start(int dir) { SCAN_Start(dir, SCAN_RESUME_CARRIER, APP_TICK_MS); }

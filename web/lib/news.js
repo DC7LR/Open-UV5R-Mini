@@ -3,7 +3,7 @@
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
   { at: '2026-12-28T06:53:00Z', text: 'SINGLE VFO: both PTTs transmit on the side you see' },
-  { at: '2026-12-28T06:53:00Z', text: 'Setting 1ST KEY LIGHTS: a dark screen lights first' },
+  { at: '2026-12-28T06:53:00Z', text: 'The first key press with a dark screen only lights it' },
   { at: '2026-12-28T06:53:00Z', text: 'TONE SCAN can be put on a button (BUTTON MAP)' },
   { at: '2026-12-28T06:53:00Z', text: 'Short channel names are large again' },
   { at: '2026-12-28T06:53:00Z', text: 'A VFO with an offset shows where it transmits, in green' },
