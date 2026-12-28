@@ -72,7 +72,14 @@ static void pass(uint32_t ms) { while (ms--) ms1(); }
 void MON_Line(const char *s) { (void)s; }
 void RADIO_ProbeBegin(void) {} void RADIO_ProbeEnd(void) {} void RADIO_Apply(void) { regs[0x47] = 0x6040; }
 void RADIO_ProbeListen(uint32_t f) { if (f) tuned = f; regs[0x47] = f ? 0x6140 : 0x6040; amp = f != 0; }
-uint16_t BK4819_ReadRegister(uint8_t r) { return r == 0x67 ? 160 : regs[r & 127]; }
+uint16_t BK4819_ReadRegister(uint8_t r) { return r == 0x67 ? 160 : r == 0x30 ? 0xBFF1 : regs[r & 127]; }
+RadioState_t RADIO_State(void) { return RADIO_RX; }                     /* so the app looks for its wire (wirecheck.h) before it listens */
+void SYSTEM_DelayMs(uint32_t ms)                                        /* that look: its samples come, the time of the made-up calls does not move */
+{
+	uint32_t t = T, up = gAppsUptimeMs;
+	while (ms--) ms1();
+	T = t; gAppsUptimeMs = up;
+}
 void BK4819_WriteRegister(uint8_t r, uint16_t v) { regs[r & 127] = v; }
 bool WIRE_Start(WireTap_t t) { if (wtap) return false; wtap = t; return true; }
 void WIRE_Stop(void) { wtap = 0; stops++; }

@@ -519,6 +519,8 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] Apps page, a radio whose system has FM broadcast transmit on: updating FM RADIO keeps transmit (it is built in the browser); switching it on or off in Radio options sends the right FM RADIO too
 - [ ] HEARD 1.1 after more than seven channels or frequencies: UP and DOWN scroll on to the older ones (when, not how long), MENU goes there (issue 260)
 - [ ] Key help: held 4 says SIG METER (issue 261)
+- [ ] The apps that read the receive wire (DMR, P25, NXDN, YSF, D-STAR, DPMR, M17, SSTV, and PAGER with key 3) on a radio without the wire: about a second after opening, the title says NO WIRE?; on a radio with it, it does not
+- [ ] The same: no sound from the speaker while it looks, and a call is heard as before afterwards (MENU pressed at once after opening too)
 - [ ] WIRE TEST 0.3 (`tests/wiretone_app.c`), a radio with the wire, squelch closed: nothing is heard, and it says TONE HEARD.
       (Run over the cable on one NRF radio, 2026-12-27: TONE 128, 57 at 6000 Hz, QUIET 0.0, receiving again after EXIT. Still to do: listen that it is silent.)
 - [ ] WIRE TEST 0.3, a radio without the wire: it says NO TONE, and the TONE numbers stay near the QUIET ones

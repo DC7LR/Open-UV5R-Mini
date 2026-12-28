@@ -54,6 +54,9 @@ static int here(void) { for (unsigned i = 0; i < nsig; i++) if (sig[i].f == tune
 uint16_t BK4819_ReadRegister(uint8_t r) { if (r == 0x67) return here() >= 0 ? 160 : 40; return regs[r & 127]; }
 void BK4819_WriteRegister(uint8_t r, uint16_t v) { regs[r & 127] = v; }
 bool WIRE_On(void) { return true; }
+RadioState_t RADIO_State(void) { return RADIO_RX; }
+const void *SYS_Feature(uint16_t id, uint16_t rev) { (void)id; (void)rev; return 0; }
+void EXTFLASH_Read(uint32_t a, uint8_t *b, uint32_t n) { (void)a; memset(b, 0xFF, n); }
 bool WIRE_Start(WireTap_t t) { wtap = t; return true; } void WIRE_Stop(void) { wtap = 0; }
 uint32_t SYSTEM_Raw(void) { return T; } uint32_t SYSTEM_TicksPerSec(void) { return 24000; } void SYSTEM_WatchdogClear(void) {}
 bool FMRX_PcmStart(void) { return true; } uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n) { (void)x; pcm_samples += n; return n; }
