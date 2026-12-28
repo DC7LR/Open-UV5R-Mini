@@ -228,6 +228,9 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 
 ## 4. Everyday use
 
+- [ ] 8.33 kHz step (in the emulator only): menu → STEP → 8.33K, type 118.000. UP goes 118.0083, 118.0167, 118.0250.
+      An airband scan in this step stops on a station, and the step is still 8.33K after switching off and on.
+
 - [ ] Dual watch: 2 s on a side after a signal, half a second after a transmission
 - [ ] The DW tag goes away while dual watch is paused and comes back
 - \[x\] Dual watch while an app is open
