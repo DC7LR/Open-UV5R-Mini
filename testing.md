@@ -4,6 +4,18 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## RX AUDIO
+
+- [ ] On an unmodified radio choose SYSTEM > RX AUDIO > INTERNAL. Restart. The choice and SHOW A/B AS
+  are kept. SSTV receives a complete picture. DMR shows the expected call details and stays silent.
+- [ ] Start with Bluetooth off (issue #186). Try DMR in the app and as a mode on each available input.
+  Check for missed calls or a restart. Repeat with Bluetooth on.
+  After EXIT or a return to FM, key beeps and normal reception work. Check sleep and wake too.
+- [ ] Remote > Listen with the squelch open plays analog audio. Stop and disconnect in separate tries.
+  A decoder can then take the input. Check AUDIO LINK started on the radio can still wait for a phone.
+- [ ] On a radio with the PC6 wire, an upgrade keeps WIRE. P25 plays a real call in the app and as a mode,
+  with Bluetooth on and off. Check the battery reading, change back to FM and check the receiver audio.
+
 ## Screen languages
 
 - [ ] Built in Español, Deutsch, Polski and Čeština: every screen reads well and fits; a speaker of each checks the words.

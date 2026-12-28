@@ -8,6 +8,7 @@
  */
 #include <stdio.h>
 #include <stdint.h>
+#include <assert.h>
 #include "driver/wire.h"
 
 static uint32_t raw_now;
@@ -35,6 +36,20 @@ void IRQ_Free(uint8_t n) { (void)n; }
 
 #include "../src/driver/wire.c"
 
+/* This test covers the sampler. sstv_rx_emu.mjs checks the decoder clock. */
+bool APP_WireStartRx(WireTap_t t) { return WIRE_StartRx(t); }
+
+static bool busy, leased;
+
+bool FMRX_RxTap(bool enable)
+{
+	assert(enable != leased);
+	if (busy && enable)
+		return false;
+	leased = enable;
+	return true;
+}
+
 static int fails;
 static void ok(bool cond, const char *what)
 {
@@ -43,8 +58,9 @@ static void ok(bool cond, const char *what)
 		fails++;
 }
 
-static void sample(uint16_t adc)
+void sample(uint16_t adc)
 {
+	assert(((ADC_CON >> 8) & 15u) == (leased ? 15u : 11u));
 	ADC_RES = adc;
 	t1_irq();
 }
@@ -154,6 +170,38 @@ int main(void)
 	ok(WIRE_Start(tap), "the wire can start again after a stop");
 	WIRE_Stop();
 	ok(!WIRE_On(), "and stops again");
+
+	ok(gRxAudio == RX_AUDIO_WIRE, "PC6 is the default without saved settings");
+	gRxAudio = RX_AUDIO_INTERNAL;
+	busy = true;
+	ok(!WIRE_StartRx(tap) && !WIRE_On() && !leased, "no takeover of a busy DAC");
+	busy = false;
+	ok(RX_AUDIO_FEATURE.internal() && RX_AUDIO_FEATURE.start(tap) && leased && (ADC_CON >> 8) == 15u, "internal uses channel 15");
+	gRxAudio = RX_AUDIO_WIRE;
+	ok(RX_AUDIO_FEATURE.internal(), "setting change applies only after capture stops");
+	gRxAudio = RX_AUDIO_INTERNAL;
+	ok(!WIRE_Start(tap) && !WIRE_StartRx(tap) && leased, "another user cannot take the running tap");
+	sample(402);
+	ok(WIRE_Pause(), "pause for the battery");
+	ADC_CON = 6u << 8;
+	WIRE_Resume(true);
+	ok((ADC_CON >> 8) == 15u, "return to channel 15 after battery polling");
+	WIRE_Stop();
+	ok(!leased && WIRE_Start(tap) && (ADC_CON >> 8) == 11u, "release DAC, legacy decoder stays on PC6");
+	ok(!RX_AUDIO_FEATURE.internal(), "active legacy stream reports PC6");
+	WIRE_Stop();
+	gRxAudio = RX_AUDIO_WIRE;
+	busy = true;
+	ok(!RX_AUDIO_FEATURE.internal() && RX_AUDIO_FEATURE.start(tap) && !leased && (ADC_CON >> 8) == 11u, "WIRE uses PC6 even with the DAC busy");
+	WIRE_Stop();
+	busy = false;
+	gRxAudio = RX_AUDIO_INTERNAL;
+	ok(WIRE_StartRx(tap) && leased, "return to INTERNAL after WIRE");
+	WIRE_Stop();
+#ifdef SSTV_HOST
+	extern void sstv_test(void);
+	sstv_test();
+#endif
 
 	printf(fails ? "FAIL: %d\n" : "all ok\n", fails);
 	return fails != 0;

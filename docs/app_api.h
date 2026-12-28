@@ -22,6 +22,7 @@
 #define SYS_FEATURE_ZONE 10u          /* app/zone.h: ZoneFeature_t, revision ZONE_FEATURE_REV */
 #define SYS_FEATURE_THEME 11u         /* ui/theme.h: ThemeFeature_t, revision THEME_FEATURE_REV */
 #define SYS_FEATURE_MENU 12u         /* app/menu.h: MenuFeature_t, revision MENU_FEATURE_REV */
+#define SYS_FEATURE_RX_AUDIO 54553u   /* driver/wire.h: RxAudioFeature_t, revision RX_AUDIO_FEATURE_REV */
 
 /* app/appdata.h */
 #define APPDATA_MAX        256u        /* revision 1 guarantee; kept for existing app sources */
@@ -193,6 +194,17 @@ typedef struct {
 	 * channel. */
 	bool     (*set)(unsigned zone);
 } ZoneFeature_t;
+
+/* driver/wire.h */
+#define RX_AUDIO_FEATURE_REV 1u
+/* Start once, then use WIRE_Count, WIRE_Filled and WIRE_Stop as usual.
+ * internal() reports the current capture or, when idle, the next input.
+ * The right DAC is unavailable for speech during internal capture. */
+typedef struct {
+	uint16_t size, rev;
+	bool (*start)(WireTap_t tap);
+	bool (*internal)(void);
+} RxAudioFeature_t;
 
 /* ui/theme.h */
 #define THEME_FEATURE_REV 3u
@@ -661,6 +673,26 @@ static inline int APP_Shortcut(void)
 	uint8_t n = 0;
 
 	return l && l->read(&n, 1, from) == 1 && !from[0] ? n : 0;
+}
+
+/* Digital receivers use the same source as IO_AnalogStream. Old systems only
+ * have PC6. A busy internal input must not silently switch to that pin. */
+static inline const RxAudioFeature_t *APP_RxAudio(void)
+{
+	const RxAudioFeature_t *rx = (const RxAudioFeature_t *)SYS_Feature(SYS_FEATURE_RX_AUDIO, 1);
+	return rx && rx->size >= sizeof(RxAudioFeature_t) ? rx : 0;
+}
+
+static inline bool APP_RxStart(WireTap_t tap)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	return rx ? rx->start(tap) : WIRE_Start(tap);
+}
+
+static inline bool APP_RxInternal(void)
+{
+	const RxAudioFeature_t *rx = APP_RxAudio();
+	return rx && rx->internal();
 }
 
 #define USER_APP(name, enter, key, tick, leave, help) \

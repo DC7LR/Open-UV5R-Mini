@@ -1094,9 +1094,12 @@ static void rate_fix(void)
 }
 
 static bool s_beep;                      /* the DAC is open for key beeps only (FMRX_Beep) */
+static uint32_t s_rx_drive;              /* saved right output enables, bit 0 marks an active tap */
 
 bool FMRX_Open(uint32_t khz, uint32_t mode)
 {
+	if (s_rx_drive)
+		return false;
 	if (s_open && s_beep && mode != FMRX_DAC)
 		FMRX_Close();                    /* the FM radio takes the DAC from the beeps */
 	if (s_open)
@@ -1213,6 +1216,8 @@ void FMRX_Mirror(FmrxMirror_t f) { s_mirror = f; }
 
 void FMRX_Close(void)
 {
+	if (s_rx_drive)
+		return;
 	s_tap = 0;
 	if (!s_open)
 		return;
@@ -1314,7 +1319,7 @@ void FMRX_BeepOff(void)
  * the radio (issue 186; one NRF radio, 2026-12-25), so the clock is the fast one meanwhile, as with Bluetooth on. The timers count
  * the crystal: uptime ran right at both. The DAC opens first: its trim ends at 48 MHz only, and opening it without
  * Bluetooth puts every interrupt off, the wire's too. */
-bool APP_WireStart(WireTap_t tap)
+static bool decoder_start(WireTap_t tap, bool selectable)
 {
 	if (WIRE_On() || !tap)
 		return false;
@@ -1322,11 +1327,16 @@ bool APP_WireStart(WireTap_t tap)
 		s_fast |= FAST_WIRE;
 		FMRX_ClockFast();
 	}
-	if (WIRE_Start(tap))
+	if (selectable ? WIRE_StartRx(tap) : WIRE_Start(tap))
 		return true;
 	APP_WireStop();
 	return false;
 }
+
+/* The old app slot always reads PC6. The optional RX AUDIO feature chooses
+ * the input. Both decoders release the clock through the same WIRE_Stop slot. */
+bool APP_WireStart(WireTap_t tap)   { return decoder_start(tap, false); }
+bool APP_WireStartRx(WireTap_t tap) { return decoder_start(tap, true); }
 
 void APP_WireStop(void)
 {
@@ -1350,9 +1360,37 @@ static uint32_t beep_step(uint16_t hz)
 	return (uint32_t)hz * 89478u + (uint32_t)hz * 485u / 1000u;   /* hz * 2^32 / 48000 */
 }
 
+/* Bandit SOUND PINS measurements by cvhviz (docs/RX-WIRE.md). The receiver and
+ * the right output share an analog node. Closing the DAC would lose the bias.
+ * Only borrow the DAC already opened at boot, never run trim under Bluetooth. */
+#define DAC_DRV      REG32(0x001E19C4u)
+#define DAC_RX_MASK  ((1u << 21) | (1u << 25))
+bool FMRX_RxTap(bool enable)
+{
+	if (enable) {
+		if (!s_open || !s_beep || s_pcm_on || s_rx_drive)
+			return false;
+		FMRX_BeepCancel();
+	} else if (!s_rx_drive)
+		return true;
+
+	uint32_t irq = IRQ_Save();
+	if (enable) {
+		s_rx_drive = (DAC_DRV & DAC_RX_MASK) | 1u;
+		DAC_DRV &= ~DAC_RX_MASK;
+		FMGLUE_RxMux(true);
+	} else {
+		FMGLUE_RxMux(false);
+		DAC_DRV = (DAC_DRV & ~DAC_RX_MASK) | (s_rx_drive & DAC_RX_MASK);
+		s_rx_drive = 0;
+	}
+	IRQ_Restore(irq);
+	return true;
+}
+
 static bool beep_start(uint16_t hz, uint16_t hz2, uint16_t ms)
 {
-	if (s_pcm_on)
+	if (s_pcm_on || s_rx_drive)
 		return true;                     /* an app's sound plays: no key beeps over it */
 	if (s_open && !s_beep)
 		return false;                    /* the FM radio has the DAC */
@@ -1436,7 +1474,7 @@ __attribute__((section(".ramfunc.fm"))) void FMRX_PcmPump(void)
 
 bool FMRX_PcmStart(void)
 {
-	if (s_open && !s_beep)
+	if (s_rx_drive || (s_open && !s_beep))
 		return false;                        /* the FM radio has the DAC */
 	if (!FMRX_BeepPrepare())
 		return false;

@@ -272,6 +272,15 @@
 #ifndef TR_MENU_HOLD
 #define TR_MENU_HOLD "MENU HOLD" /* max 17 */
 #endif
+#ifndef TR_RX_AUDIO
+#define TR_RX_AUDIO "RX AUDIO" /* max 17 */
+#endif
+#ifndef TR_RX_WIRE
+#define TR_RX_WIRE "WIRE" /* max 9 */
+#endif
+#ifndef TR_RX_INTERNAL
+#define TR_RX_INTERNAL "INTERNAL" /* max 9 */
+#endif
 #ifndef TR_AM_FIX
 #define TR_AM_FIX "AM FIX" /* max 17 */
 #endif

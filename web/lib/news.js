@@ -2,6 +2,7 @@
 // the radio, at most 60 characters (the radio shows 21 a row). Newest first. at: UTC, when it was written; it counts as
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
+  { at: '2026-12-28T12:01:00Z', text: 'RX AUDIO in SYSTEM adds an internal input for SSTV' },
   { at: '2026-12-28T09:45:00Z', text: 'Fixed: FM sounds right again after DMR and other modes' },
   { at: '2026-12-28T09:40:00Z', text: 'Channels page: set DMR, P25 and other app modes' },
   { at: '2026-12-28T09:30:00Z', text: 'Turkish screens: Screen language in Radio options' },
