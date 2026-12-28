@@ -34,7 +34,7 @@ bad = 0
 
 class Call(ctypes.Structure):
     _fields_ = [('tg', ctypes.c_uint16), ('opts', ctypes.c_uint8), ('known', ctypes.c_bool), ('src', ctypes.c_uint32), ('freq', ctypes.c_uint32),
-                ('at', ctypes.c_uint32)]
+                ('at', ctypes.c_uint32), ('slots', ctypes.c_uint8), ('slot', ctypes.c_uint8)]
 
 
 class P25(ctypes.Structure):

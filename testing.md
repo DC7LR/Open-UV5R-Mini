@@ -402,6 +402,8 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] POWER TEST: 4 RUNDOWN keeps the lowest voltage and the time, also asleep and over a power-off
 - [ ] Wire rate and battery reading (system update, wire needed): P25 listening for a minute plays the voice without gaps; the battery still reads right during and after
 - [ ] P25 1.6 (wire needed): a real P25 call plays without gaps, with BLUETOOTH ON and OFF; the same with MODULATION P25 (a replayed signal inside the radio was counted, not listened to)
+- [ ] P25P2 0.1 (wire needed, a site with Phase 2 calls on VHF or UHF): tuned to the control channel, MENU says WAITING FOR A CALL within some 6 seconds; a call's voice is clear and its talkgroup right; encrypted ones are passed over
+- [ ] P25 2.1 (wire needed, a VHF or UHF trunked system): 3 FOLLOW CALLS goes past encrypted calls (ENC counts them); 5 holds the talkgroup on the air, 5 again lets it go; 6 leaves it and does not come back
 - [ ] P25 1.6: 3 FOLLOW CALLS: a call is taken at once and plays without a gap each second; back on the control channel a second after it; EXIT and the keys answer meanwhile
 - [ ] DMR 1.6 (wire needed): a real DMR call shows the color code and caller, and the voice plays without gaps, with BLUETOOTH ON and OFF
 - [ ] NXDN 1.6 (wire needed): MODULATION NXDN48 plays a real call (1.5 made no voice as a mode), without gaps, with BLUETOOTH ON and OFF; quiet after the call
