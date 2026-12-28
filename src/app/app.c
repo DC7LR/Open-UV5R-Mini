@@ -1105,12 +1105,12 @@ static const char *const L_MENU_EXIT[] = { "5S", "10S", "15S", "20S", "25S", "30
  * are SPECTRUM, SIG METER, FREQ COPY and WEATHER from before any app could be picked (start_from_stock). MONITOR on a key
  * that is held: open while it is; else on until pressed again. While transmitting, = held always sends 1750 Hz. */
 enum { KA_NONE, KA_MONITOR, KA_SCAN, KA_AB, KA_VM, KA_BW, KA_POWER, KA_LAMP, KA_DW, KA_LOCK, KA_SQL_UP = 12, KA_SQL_DOWN,
-       KA_REVERSE = 15, KA_TOVFO, KA_TEMP_SKIP = 18, KA_APP0 = 23, KA_MAX = 63 };
+       KA_REVERSE = 15, KA_TOVFO, KA_TEMP_SKIP = 18, KA_TSCAN, KA_APP0 = 23, KA_MAX = 63 };
 static const char *const L_KEYACT[] = { TR_NONE, TR_MONITOR, TR_SCAN, "A/B", TR_VFO_MR, "W/N", TR_POWER,
                                         TR_LAMP, TR_WATCH_MODE, TR_KEY_LOCK,
-                                        TR_SQUELCH_PLUS, TR_SQUELCH_MINUS, TR_REVERSE, TR_CH_TO_VFO, TR_TEMP_SKIP };
+                                        TR_SQUELCH_PLUS, TR_SQUELCH_MINUS, TR_REVERSE, TR_CH_TO_VFO, TR_TEMP_SKIP, TR_TONE_SCAN };
 static const uint8_t KA_IDS[] = { KA_NONE, KA_MONITOR, KA_SCAN, KA_AB, KA_VM, KA_BW, KA_POWER, KA_LAMP, KA_DW, KA_LOCK,
-                                  KA_SQL_UP, KA_SQL_DOWN, KA_REVERSE, KA_TOVFO, KA_TEMP_SKIP };   /* as L_KEYACT */
+                                  KA_SQL_UP, KA_SQL_DOWN, KA_REVERSE, KA_TOVFO, KA_TEMP_SKIP, KA_TSCAN };   /* as L_KEYACT */
 #define KA_N ((int)sizeof KA_IDS)
 enum { K_EQ, K_EQ2, K_EQHOLD, K_LAMP, K_AB, K_VM, K_MENU, K_COUNT };
 static uint8_t s_key_act[K_COUNT] = { [K_EQHOLD] = KA_MONITOR, [K_LAMP] = KA_LAMP };
@@ -5012,6 +5012,12 @@ static void key_action(uint8_t a)
 	switch (a) {
 	case KA_MONITOR: RADIO_Monitor(!RADIO_MonitorOn()); break;
 	case KA_TEMP_SKIP: temp_skip(); break;
+	case KA_TSCAN:                       /* CTCSS and DCS, as the menu's; again: stop */
+		if (s_tscan)
+			tscan_stop();
+		else
+			tscan_start();
+		break;
 	case KA_SCAN:
 		if (SCAN_Active())
 			SCAN_Stop();
