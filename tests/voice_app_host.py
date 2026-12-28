@@ -130,6 +130,7 @@ EXPORT void sim_run(uint32_t until) { while (T < until) { if (bg) bg(true); else
 EXPORT void sim_end(void) { if (bg) { bg(false); bg = 0; } else leave(); }
 EXPORT void sim_hold(uint32_t m) { pass(m); }                         /* the main loop held up for once */
 EXPORT int sim_key3(void) { return KEY_3; }
+EXPORT int sim_key(int d) { static const uint8_t K[] = { KEY_0, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 }; return K[d]; }
 EXPORT int sim_menu(void) { return KEY_ACT_MENU; }
 EXPORT void sim_state(uint32_t *o) { o[0] = frames; o[1] = s_vlost; o[2] = dry; o[3] = tuned; o[4] = dac_on; o[5] = T; o[6] = stops; o[7] = hiss; }
 '''
@@ -194,14 +195,14 @@ WORDS = (400, 584, 768, 952, 1136, 1320)
 HAM = (14, 13, 11, 7, 3, 12)
 
 
-def ldu(k, rng, tg=1001, src_id=1234567):
+def ldu(k, rng, tg=1001, src_id=1234567, alg=0x80):
     bits = [0] * 1680
     sent = []
     for v in VOICE:
         b = voice_frame(rng)
         bits[v:v + 144] = b
         sent.append(bytes(int(''.join(map(str, b[i:i + 8])), 2) for i in range(0, 144, 8)))
-    lc = bytes([0, 0, 0, 0]) + tg.to_bytes(2, 'big') + src_id.to_bytes(3, 'big') if k % 2 == 0 else bytes(9) + bytes([0x80, 0, 0])
+    lc = bytes([0, 0, 0, 0]) + tg.to_bytes(2, 'big') + src_id.to_bytes(3, 'big') if k % 2 == 0 else bytes(9) + bytes([alg, 0, 0])
     v = [int(c) for c in ''.join(format(x, '08b') for x in lc)]
     v += [0] * (144 - len(v))
     for i in range(24):
@@ -213,10 +214,10 @@ def ldu(k, rng, tg=1001, src_id=1234567):
     return frame(0x2A5, 5 if k % 2 == 0 else 10, [bits[i] << 1 | bits[i + 1] for i in range(112, 1680, 2)]), sent
 
 
-def p25_call(n, rng, tg=1001):
+def p25_call(n, rng, tg=1001, alg=0x80):
     sym, sent = [], []
     for k in range(n):
-        s, v = ldu(k, rng, tg)
+        s, v = ldu(k, rng, tg, alg=alg)
         sym += s
         sent += v
     return sym + frame(0x2A5, 3, []), sent
@@ -251,7 +252,8 @@ for turn, mute in TURNS:
           (turn, ', the squelch mutes every %d ms' % mute if mute else '', n, len(sent), s['lost'], s['dry'], not s['dac']))
 
 CC, V1, V2 = 85102500, 85103750, 85105000
-IDEN, NET, GRANT, OTHER, tsbk, b = (G[n] for n in ('IDEN', 'NET', 'GRANT', 'OTHER', 'tsbk', 'b'))
+IDEN, NET, TDMA, OTHER, tsbk, b = (G[n] for n in ('IDEN', 'NET', 'TDMA', 'OTHER', 'tsbk', 'b'))
+GRANT = tsbk(0x00, [0x04] + b(0x1005, 2) + b(1001, 2) + b(1234567, 3), 1)
 grant2 = tsbk(0x00, [0x04] + b(0x1007, 2) + b(1002, 2) + b(55, 3), 1)
 quiet = [d for m in (IDEN, NET, OTHER) for d in coded(m)]
 control = []
@@ -273,6 +275,59 @@ for turn in (4, 25):
     check(on and n1 >= 0.96 * len(sent1) and n2 >= 0.7 * len(sent2) and s['tuned'] == CC and s['dry'] <= 20 and not s['lost'] and not s['hiss'],
           'P25 follows two calls, a turn %d ms: %d of %d and %d of %d voice frames, the speaker dry %d ms, back on the control channel: %s' %
           (turn, n1, len(sent1), n2, len(sent2), s['dry'], s['tuned'] == CC))
+
+# which calls it goes to: encrypted ones, Phase 2 channels, one talkgroup held (key 5), one skipped (key 6)
+def grant(ch, tg, opts=0x04):
+    return tsbk(0x00, [opts] + b(ch, 2) + b(tg, 2) + b(55, 3), 1)
+
+
+def update(ch, tg):
+    return tsbk(0x02, b(ch, 2) + b(tg, 2) + b(ch, 2) + b(tg, 2), 1)
+
+
+def follow(secs, words, voice, keys=(), turn=10):
+    """words: (from s, to s, message) on the control channel; voice: {channel's frequency: ((at s, symbols), ...)}; keys: (at s, digit).
+    -> what it was tuned to, every 50 ms"""
+    out = []
+    while len(out) < 4800 * secs:
+        t = len(out) / 4800
+        now = [m for a, z, m in words if a <= t < z]
+        out += frame(0x2A5, 7, [d for m in [IDEN, NET, now[len(out) // 720 % len(now)] if now else OTHER] for d in coded(m)])
+    L.sim_new(turn, 9, 0)
+    signal(L, CC, wire(out, 25, rng))
+    for f, parts in voice.items():
+        signal(L, f, at_times(secs, parts, rng))
+    L.sim_open(CC, L.sim_key(3))
+    on, keys = [], list(keys)
+    for k in range(0, int(secs * 20) - 2):
+        while keys and keys[0][0] * 20 <= k:
+            L.sim_press(L.sim_key(keys.pop(0)[1]))
+        L.sim_run(k * 50 + 50)
+        on.append(state(L)['tuned'])
+    s = state(L)
+    L.sim_end()
+    return on, s
+
+
+at = lambda on, t: on[int(t * 20)]
+E1, E2 = p25_call(16, rng, 1001, 0x84)[0], p25_call(16, rng, 1002)[0]                  # 2.9 s each; 0x84: AES-256
+on, s = follow(11, ((1, 6, grant(0x1005, 1001, 0x44)), (5, 5.4, grant(0x1007, 1002))), {V1: ((1.1, E1),), V2: ((5.1, E2),)})
+check(V1 not in on and at(on, 6) == V2 and on[-1] == CC, 'P25 passes over a grant that says encrypted, and takes the clear one after it')
+on, s = follow(14, ((1, 13, update(0x1005, 1001)),), {V1: ((1.0, E1), (4.0, E1), (7.0, E1), (10.0, E1))})
+n = on.count(V1) / 20
+check(at(on, 1.6) == V1 and n < 1.8 and at(on, 4) == CC and on[-1] == CC and not s['dac'],
+      'P25 leaves a call that turns out encrypted, and does not go back while it goes on: %.1f s there of 12' % n)
+on, s = follow(6, ((0.2, 5.8, TDMA), (1, 5, grant(0x3005, 1001))), {V1: ((1.1, E2),)})
+check(set(on) == {CC}, 'P25 stays on the control channel for a Phase 2 channel')
+W = ((1, 1.4, grant(0x1005, 1001)), (4.6, 5.0, grant(0x1007, 1002)), (9, 9.4, grant(0x1007, 1002)), (9, 9.4, grant(0x1005, 1001)))
+A1, A2 = p25_call(12, rng, 1001)[0], p25_call(12, rng, 1002)[0]                         # 2.2 s
+V = {V1: ((1.1, A1), (9.1, A1)), V2: ((4.7, A2), (9.1, A2))}
+on, s = follow(13, W, V, ((2, 5),))
+check(at(on, 2) == V1 and V2 not in on and at(on, 10) == V1 and on[-1] == CC, 'P25 holds a talkgroup with 5: the other one is not taken')
+on, s = follow(13, W, V, ((2, 5), (3.8, 5)))
+check(at(on, 5.4) == V2, 'P25 lets it go with 5 again')
+on, s = follow(13, W, V, ((2, 6),))
+check(at(on, 1.9) == V1 and at(on, 2.4) == CC and at(on, 5.4) == V2 and at(on, 10) == V2 and on[-1] == CC, 'P25 skips a talkgroup with 6: off it at once, and not back to it')
 
 # ---- DMR
 src = open(os.path.join(HERE, 'dmr_host.py')).read()
