@@ -25,6 +25,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, 'build', 'radiomon.log')
 HOST, TCP_PORT = '127.0.0.1', 8765
+QUIET = 2                    # commands without an answer before the port is opened afresh
 
 
 def stamp():
@@ -38,6 +39,8 @@ class Radio:
         self.serial_mod = serial
         self.port, self.baud = port, baud
         self.ser = None
+        self.renew = False       # the reader closes and opens the port: a USB adapter can stop passing bytes until then (Prolific, 2026-12-28)
+        self.quiet = 0
         self.replies = queue.Queue()
         self.lock = threading.Lock()
         self.log = open(LOG, 'a', encoding='utf-8', buffering=1)
@@ -49,7 +52,7 @@ class Radio:
     def open(self):
         while True:
             try:
-                self.ser = self.serial_mod.serial_for_url(self.port, self.baud, timeout=0.1)
+                self.ser = self.serial_mod.serial_for_url(self.port, self.baud, timeout=0.1, write_timeout=2)
                 self.note('--- port %s open' % self.port)
                 return
             except (self.serial_mod.SerialException, OSError) as e:
@@ -59,6 +62,14 @@ class Radio:
     def reader(self):
         buf = b''
         while True:
+            if self.renew:
+                self.renew = False
+                self.note('--- no answer: opening the port again')
+                try:
+                    self.ser.close()
+                except (self.serial_mod.SerialException, OSError, AttributeError):
+                    pass
+                self.ser, buf = None, b''
             if self.ser is None:
                 self.open()
             try:
@@ -91,6 +102,7 @@ class Radio:
             try:
                 self.ser.write(b'\r\n' + cmd.encode('latin-1') + b'\r\n')
             except (self.serial_mod.SerialException, OSError) as e:
+                self.renew = True
                 return ['@err write: %s' % e]
             out, end = [], time.time() + timeout
             while time.time() < end:
@@ -100,7 +112,11 @@ class Radio:
                     continue
                 out.append(r)
                 if r == '@ok' or r.startswith('@err'):
+                    self.quiet = 0
                     return out
+            self.quiet += 1
+            if self.quiet >= QUIET:
+                self.quiet, self.renew = 0, True
             out.append('@err no reply in %.0f s (radio not in a debug build, busy, or not on this port)' % timeout)
             return out
 
