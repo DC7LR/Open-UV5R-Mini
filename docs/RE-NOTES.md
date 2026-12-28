@@ -1115,7 +1115,8 @@ LCD PB4 and PB5 (PB5 = pin 48, LCD chip select), power PB10 and PB11, PTT-B PA12
 **A tone on the receive-audio wire (one NRF radio, over the cable, 2026-12-27).** With `REG_30 = 0x0302` (no VCO, no PA), `REG_47` type 3
 and `REG_70 = 0xE000` the tone generator reaches PC6 at full scale from 20 Hz to 1000 Hz and at half of it at 6000 Hz; `REG_70 = 0xA000`
 gives 128 converter steps of peak at 35 Hz. `REG_48` bits 4-9 and `REG_2B` don't change it. With the tone off the pin is flat (under 0.05 steps
-at that frequency). `REG_50` bit 15 (the modulation mute, `BK4819_TxMute`) silences the tone as well, so `BK4819_Beep`, which sets it, gives none here.
+at that frequency). `REG_50` bit 15 (the modulation mute, `BK4819_TxMute`) silences the tone as well, so `BK4819_Beep`, which sets it, gives none here. On a second NRF radio
+without the wire PC6 rests at 1023 and hears none of the tones (0.0).
 
 **Ours differs from stock in three ways (issue 96, 2026-12-15).** Two NRFB radios (V0.04, V0.05) gave a speaker pop
 and no tone for the roger and the sidetone. (1) The local sound is played on the MCU's DAC (`FMRX_Tone2`, the key
