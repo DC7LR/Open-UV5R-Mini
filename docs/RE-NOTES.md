@@ -16,6 +16,9 @@ and the D tag. Legacy records select WIRE. Bits 0 and 1 still store NAME + FREQ.
 `SYS_FEATURE_RX_AUDIO` keeps the prototype ID 0xD519 and revision 1. `APP_RxStart` uses PC6 on
 systems without the feature. During a capture, `APP_RxInternal` reports the active input.
 The old `WIRE_Start` entry point stays on PC6 for decoders that use the DAC for speech.
+Both app entry points use the same decoder clock in `fmrx.c` (issue #186). With Bluetooth off,
+`tests/sstv_rx_emu.mjs --decoders` checks the clock registers for 160 MHz while decoding and
+48 MHz after EXIT or a return to FM. The emulator cannot measure real-time decoder load.
 
 Earlier prototypes on unmodified NRFB HW V1.7 radios gave these results.
 

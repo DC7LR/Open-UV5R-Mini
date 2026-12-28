@@ -160,7 +160,11 @@ static bool internal(void)
 const RxAudioFeature_t RX_AUDIO_FEATURE = {
 	.size = sizeof(RxAudioFeature_t),
 	.rev = RX_AUDIO_FEATURE_REV,
+#if APP_FM_ENABLE
+	.start = APP_WireStartRx,             /* decoder clock, unlike the analog ring and Listen */
+#else
 	.start = WIRE_StartRx,
+#endif
 	.internal = internal,
 };
 

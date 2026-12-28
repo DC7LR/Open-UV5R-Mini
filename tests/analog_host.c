@@ -36,6 +36,9 @@ void IRQ_Free(uint8_t n) { (void)n; }
 
 #include "../src/driver/wire.c"
 
+/* This test covers the sampler. sstv_rx_emu.mjs checks the decoder clock. */
+bool APP_WireStartRx(WireTap_t t) { return WIRE_StartRx(t); }
+
 static bool busy, leased;
 
 bool FMRX_RxTap(bool enable)

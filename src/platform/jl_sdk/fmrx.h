@@ -105,6 +105,7 @@ bool     FMRX_ClockIsFast(void);   /* true: the clock really is the fast one (cl
 void     FMRX_ClockBack(void);
 /* the receive wire for an app (driver/wire.h), with the fast clock while it runs */
 bool     APP_WireStart(WireTap_t tap);
+bool     APP_WireStartRx(WireTap_t tap);
 void     APP_WireStop(void);
 bool     FMRX_Open(uint32_t khz, uint32_t mode);   /* FMRX_DAC | FMRX_RX for the radio */
 void     FMRX_ToneFill(void);    /* DAC only: keep a 1 kHz test tone in the DAC buffer (call every tick) */

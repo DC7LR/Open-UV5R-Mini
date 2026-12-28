@@ -86,6 +86,20 @@ try {
   }
   const ch = (await readConf({ cmd })).sections.find(s => s.name === 'CHANNEL');
   if (decoders.length) {
+    // SSTV starts its own Bluetooth link. Test the decoders separately with
+    // Bluetooth off. boot_chain has blank clock registers, so model the boot
+    // PLL and idle flash cache to exercise the real clock_fast/clock_back.
+    const bt = (await readConf({ cmd })).sections.find(s => s.name === 'BLUETOOTH');
+    assert.equal((await readSection({ cmd }, bt.id)).find(s => s.name === 'BLUETOOTH').value, 'OFF');
+    await cmd('w 1e000c 1c2');  // CLK_CON0, CPU on PLL
+    await cmd('w 1e0014 ce0');  // CLK_CON2, 192 / 4
+    await cmd('w 101000 20');   // DSP_CON, cache idle
+    async function checkDecoder(channel) {
+      await check(channel);
+      // A sampling decoder holds 160 MHz (480 / 3). POCSAG, EXIT and FM use 48.
+      assert.equal((await read('1e0014')) & 0x3f, channel ? 7 : 0x20, 'CPU clock selection');
+      assert.equal((await read('1e0008')) & 0x77ff, channel ? 0x300 : 0, 'clock dividers');
+    }
     const mod = (await readSection({ cmd }, ch.id)).find(s => s.name === 'MODULATION');
     const options = await readOptions({ cmd }, mod);
     const state = async () => (await cmd('state'))[0];
@@ -106,22 +120,22 @@ try {
           if (name === 'PAGER') await press('3'); // FLEX
           else assert(source ? screen.includes('INT DATA') : /WIRE RX|NO WIRE[?]/.test(screen), screen);
           await press('MENU');
-          await check(channel);
+          await checkDecoder(channel);
           if (lcd) await snap('rx_' + name + '_' + source);
           if (name === 'PAGER') {
             assert((await cmd('screen')).join('|').includes(source ? 'FLX INT' : 'FLX WIRE'));
             await press('2'); // POCSAG uses the chip modem alone
-            await check(0);
+            await checkDecoder(0);
             assert.match((await cmd('screen')).join('|'), /POC CHIP/);
             await press('1');
-            await check(channel);
+            await checkDecoder(channel);
             assert((await cmd('screen')).join('|').includes(source ? 'P+F INT' : 'P+F WIRE'));
           }
           await press('EXIT');
         }
         if (!(await state()).includes('screen MAIN')) await press('EXIT');
         assert.match(await state(), /screen MAIN/);
-        await check(0);
+        await checkDecoder(0);
         console.log(name, 'source', source, 'and release OK');
       }
       for (const name of ['DMR', 'NXDN48', 'NXDN96', 'P25', 'DPMR', 'D-STAR', 'M17', 'YSF', 'FLEX', 'POCSAG']) {
@@ -130,10 +144,10 @@ try {
         for (let i = 0; i < 8 && !(await state()).includes('mode ' + name); i++) await wait(40);
         assert((await state()).includes('mode ' + name), name);
         await wait(26);
-        await check(name === 'POCSAG' ? 0 : channel);
+        await checkDecoder(name === 'POCSAG' ? 0 : channel);
         await putSetting({ cmd }, mod.id, options.indexOf('FM'));
         await wait(50);
-        await check(0);
+        await checkDecoder(0);
         console.log('mode', name, 'source', source, 'and release OK');
       }
     }

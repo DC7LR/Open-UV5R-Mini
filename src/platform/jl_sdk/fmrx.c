@@ -1319,7 +1319,7 @@ void FMRX_BeepOff(void)
  * the radio (issue 186; one NRF radio, 2026-12-25), so the clock is the fast one meanwhile, as with Bluetooth on. The timers count
  * the crystal: uptime ran right at both. The DAC opens first: its trim ends at 48 MHz only, and opening it without
  * Bluetooth puts every interrupt off, the wire's too. */
-bool APP_WireStart(WireTap_t tap)
+static bool decoder_start(WireTap_t tap, bool selectable)
 {
 	if (WIRE_On() || !tap)
 		return false;
@@ -1327,11 +1327,16 @@ bool APP_WireStart(WireTap_t tap)
 		s_fast |= FAST_WIRE;
 		FMRX_ClockFast();
 	}
-	if (WIRE_Start(tap))
+	if (selectable ? WIRE_StartRx(tap) : WIRE_Start(tap))
 		return true;
 	APP_WireStop();
 	return false;
 }
+
+/* The old app slot always reads PC6. The optional RX AUDIO feature chooses
+ * the input. Both decoders release the clock through the same WIRE_Stop slot. */
+bool APP_WireStart(WireTap_t tap)   { return decoder_start(tap, false); }
+bool APP_WireStartRx(WireTap_t tap) { return decoder_start(tap, true); }
 
 void APP_WireStop(void)
 {
