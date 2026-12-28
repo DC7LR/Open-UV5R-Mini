@@ -3438,12 +3438,24 @@ static void find_free(const AppDef_t *but)
 /* The active side's mode: its app entered as that mode (gAppMode) and left to go on in the background. Ended when another
  * app opens, the side, its mode or its frequency changes, or the radio does something else (sends, scans, dual watch, the
  * FM receiver); started again 3 s later at most. */
+/* The voice modes switch the receive filters off (REG_2B bits 8-10: high-pass, low-pass, de-emphasis) and leave them so, and
+ * RADIO_Apply does not write that register: FM sounded wrong after a mode until the radio was restarted. Kept here. */
+static uint16_t s_mode_filters;
+static void mode_filters_back(void)
+{
+	uint16_t r = BK4819_ReadRegister(0x2B);
+	if ((r & 0x0700u) != s_mode_filters)
+		BK4819_WriteRegister(0x2B, (uint16_t)((r & ~0x0700u) | s_mode_filters));
+}
+
 static void mode_stop(void)
 {
 	if (s_bg_mode && s_bg)
 		APP_BackgroundEnd();
 	if (s_bg_mode)
 		s_bg_again = 0;                  /* not started again as an app */
+	if (s_bg_mode)
+		mode_filters_back();
 	s_bg_mode = false;
 	s_mode_run = 0;
 }
@@ -3498,6 +3510,7 @@ static void mode_tick(void)
 	gAppMode = gVfo.freq;
 	gAppModeIdx = want >> 8;
 	s_bg_mode = true;
+	s_mode_filters = BK4819_ReadRegister(0x2B) & 0x0700u;
 	MODULES_Open(a);
 	APPDATA_Open(a);                     /* its settings (app/appdata.h) */
 	a->enter();
@@ -3509,6 +3522,7 @@ static void mode_tick(void)
 		s_mode_why = 0;
 	} else {
 		s_bg_mode = false;
+		mode_filters_back();
 		mode_why(TR_MODE_DID_NOT_START);
 	}
 }
