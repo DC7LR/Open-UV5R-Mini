@@ -894,10 +894,12 @@ only through the cable monitor and screenshots on one NRF radio (2026-12-11), no
 ## Fixes and requests from the issues (2026-12-28)
 
 - [ ] A scan of a zone and of all channels: the number after the slash is the number of channels scanned (issue 264)
-- [ ] WATCH MODE SINGLE VFO: PTT-A and PTT-B both transmit on the side shown, with A and with B selected; SINGLE WATCH and DUAL WATCH: each on its own side as before
+- [x] WATCH MODE SINGLE VFO: PTT-A and PTT-B both transmit on the side shown (Sean, one NRF radio, 2026-12-27)
+- [ ] SINGLE WATCH and DUAL WATCH: each PTT on its own side as before
 - [ ] SHOW A AS NAME: a name of up to 9 characters is as large as a frequency, a longer one is in the middle size
 - [ ] VFO with SHIFT and OFFSET: while transmitting the large number is the transmit frequency, in green
-- [ ] BACKLIGHT 5S: with the screen dark, the first press of each key only lights it (also held, also =, also in an app); the next press works. PTT transmits at once. A key pressed on the Remote page works at once
+- [x] BACKLIGHT 5S: with the screen dark, the first key press only lights it (Sean, one NRF radio, 2026-12-27)
+- [ ] The same with a key held, with = and in an app; PTT in the dark transmits at once. A key pressed on the Remote page works at once
 - [ ] BUTTON MAP, TONE SCAN on a key: it finds a CTCSS tone and a DCS code; the key again stops it
 - [ ] Airband: 127105 typed goes to 127.100 with CHANNEL 127.105 on the bottom line; 127110 goes to 127.10833
 - [ ] Channels page: a CHIRP CSV with AM channels keeps AM, and imported channels keep the radio's squelch; Modulation and Squelch for several selected channels
