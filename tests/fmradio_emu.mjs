@@ -9,13 +9,14 @@ import { PYTHON, ISA } from './python.mjs';
 
 const di = process.argv.indexOf('--dir'), TX = process.argv.includes('--tx');
 const p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--dir', di > 0 ? process.argv[di + 1] : 'build/fw', '--serve', '--lcd'], { stdio: ['pipe', 'pipe', 'inherit'] });
-let bad = 0;
+let bad = 0, lcd = '';
 const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 class Emu extends LineLink {
   constructor() {
     super();
     createInterface({ input: p.stdout }).on('line', l => {
-      if (l !== '.' && !l.startsWith('#bar ')) this.gotText(l + '\n');
+      if (l.startsWith('#lcd ')) { const x = l.split(' ')[2]; if (x !== 'same') lcd = x; }
+      else if (l !== '.' && !l.startsWith('#bar ')) this.gotText(l + '\n');
     });
   }
   async write(b) { p.stdin.write(new TextDecoder().decode(b).replace(/\r\n/, '\n') + '\n\n'); }
@@ -50,6 +51,10 @@ await wait(1500);
 await type('1011');
 let s = await shown();
 check(/MENU PRESETS/.test(s) && /MHZ/.test(s), 'the main FM screen');
+p.stdin.write('LCD\n');
+await idle(3);
+const gap = lcd.slice(114 * 128 * 4, 118 * 128 * 4).match(/.{4}/g) || [];
+check(gap.length === 512 && new Set(gap).size === 1, 'nothing left between the presets and the hint line');
 if (TX) {                                    // no FM block here either: it goes on air, or says that it did not start; it must not type a 0
   check(/1 *0 *1 *\. *1/.test(s), 'the frequency in the font');
   await key('0');

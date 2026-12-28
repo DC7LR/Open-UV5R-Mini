@@ -135,6 +135,7 @@ By cable:
 - \[-\] Menu delete and page delete: the app is still gone after switching off and on (Sean: it came back). If it fails, note the words it shows (`FLASH LEFT ...`, `FLASH ERASE ...`)
 - \[x\] Install an app that was deleted: it is in the menu after the restart (Sean: it did not show up)
 - [ ] FM RADIO with dual watch on and the two sides on different frequencies (both in one band, and one on VHF and one on UHF): no clicks or pops, and a call on either side is still heard
+- [ ] FM RADIO: no yellow pixels above the bottom line, and it opens a little faster (0.4 s)
 - [ ] FM RADIO stays open once it plays, with no signal and with the squelch at 1 (Sean: it fell back to the main screen)
 - [ ] WATERFALL runs past 42 rows without starting again (Sean: reset after 3 lines)
 - [ ] SPECTRUM, WEATHER and MARINE stay open 5 minutes with no call
