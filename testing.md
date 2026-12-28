@@ -4,6 +4,12 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## Issue counts, thumbs and the install count
+
+- [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version
+- [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
+- [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
+
 ## Screen languages
 
 - [ ] Built in Español, Deutsch, Polski and Čeština: every screen reads well and fits; a speaker of each checks the words.
