@@ -12,7 +12,7 @@ Bluetooth, and you can [make your own](docs/MAKE-APPS.md) there too.
 
 **If you like the project, please star this repo.** It helps other people with this radio find it.
 
-**Release 1.0.26 is not a finished radio.** Our build runs on one radio: screen,
+**Release 1.0.28 is not a finished radio.** Our build runs on one radio: screen,
 every key, receive and squelch, transmit, the apps, FM broadcast and the Bluetooth scanner were each checked on it.
 Much else is tested on the PC only ([docs/ROADMAP.md](docs/ROADMAP.md) says
 which). No build is known to be safe to flash. Before you try it, read [docs/TESTING.md](docs/TESTING.md) and be
