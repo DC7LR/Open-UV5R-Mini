@@ -8,6 +8,7 @@ import * as cps from './cps.js';
 import * as make from './make.js';
 import * as sources from './sources.js';
 import * as webapps from './webapps.js';
+import { canStayOn, stayOn } from './lib/awake.js';
 import { asApp, phone } from './lib/pwa.js';
 
 const $ = id => document.getElementById(id);
@@ -196,7 +197,7 @@ async function lost(dev, why = 'The radio is out of reach. Looking for it…') {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake?.(); keepAwake(); } });
 
 // the phone's own screen stays on while the remote control is open, if asked for; a lock keeps the page from being put to sleep
-let screenLock = null, held = false;
+let free = null, held = false;
 async function keepAwake() {
   if (link && !held && navigator.locks) {
     held = true;
@@ -204,12 +205,10 @@ async function keepAwake() {
       const t = setInterval(() => { if (!link && !want) { clearInterval(t); r(); } }, 2000);
     })).catch(() => {}).finally(() => { held = false; });
   }
-  try {
-    if (!$('awake').checked || !link) { await screenLock?.release(); screenLock = null; }
-    else if (!document.hidden) screenLock = await navigator.wakeLock.request('screen');
-  } catch { /* not now */ }
+  if ($('awake').checked && link) free ||= stayOn();
+  else { free?.(); free = null; }
 }
-$('awake-row').hidden = !navigator.wakeLock;
+$('awake-row').hidden = !canStayOn();
 $('awake').checked = get('awake') === '1';
 $('awake').addEventListener('change', () => { set('awake', $('awake').checked ? '1' : '0'); keepAwake(); });
 // the state, log and command box are the side column on a computer; on a phone they are a sheet that starts closed

@@ -4,8 +4,10 @@
 //   working.begin('Updating the radio'); working.say('Sending'); working.progress(5, 10); working.wait(); working.line('...');
 //   working.end('Done', 'good')
 
+import { stayOn } from './awake.js';
+
 const ID = 'working-pop';
-let pop = null, busy = false;
+let pop = null, busy = false, free = null;
 const stay = e => { e.preventDefault(); e.returnValue = ''; };
 
 function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -41,6 +43,7 @@ export const working = {
   begin(title = 'Updating the radio', text = '') {
     const p = dialog().parts;
     busy = true;
+    free ||= stayOn();                   // a phone's screen going off would stop the transfer
     p.h.textContent = title;
     p.msg.textContent = text; p.msg.className = 'pop-msg';
     p.log.textContent = '';
@@ -76,6 +79,7 @@ export const working = {
     if (!busy) return;
     const p = pop.parts;
     busy = false;
+    free?.(); free = null;
     this.cancelCheck(null);
     removeEventListener('beforeunload', stay);
     if (text != null) { p.msg.textContent = text; p.msg.className = 'pop-msg ' + kind; }

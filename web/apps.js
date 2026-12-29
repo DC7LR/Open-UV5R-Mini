@@ -222,7 +222,7 @@ function actions(x) {
   if (x.state === 'old' && !x.mod && !x.ours && canSystem()) btn('Install', 'add');
   if (x.state === 'available' && canRun(have)) {   // without installing it
     const e = el('button', '', 'Run once');
-    e.type = 'button'; e.disabled = busy; e.title = 'Without installing. Gone when the radio is switched off.';
+    e.type = 'button'; e.disabled = busy; e.title = 'Without installing. Gone when other apps need its place or the radio is switched off.';
     e.setAttribute('aria-label', 'Run ' + x.title + ' once, without installing');
     e.onclick = () => {
       if (x.repo && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. Run it?`)) return;
@@ -448,13 +448,10 @@ function systemLine() {
 async function run(fn, title = 'Updating the radio') {
   if (busy || !link) return;
   busy = true; render(); working.begin(title, $('amsg').textContent);
-  let awake = null;                      // a phone's screen going off would stop the transfer
-  try { awake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed now */ }
   try { await fn(); } catch (e) {
     msg('Not done: ' + e.message, 'bad'); log('Not done: ' + e.message);
     if (/memory in use/.test(e.message)) await foreignLook();
   }
-  try { await awake?.release(); } catch { /* */ }
   working.end();
   busy = false; $('abar').hidden = true; render();
 }
@@ -538,7 +535,7 @@ const runNow = x => run(async () => {
   await menu(false, 1, 'RUN: ' + x.name);
   msg('Sending. Keep the radio on.');
   await runOnce(link, m, { log, progress: bar });
-  msg(`${x.title} is open on the radio. It stays in the radio's menu until you switch it off.`, 'good');
+  msg(`${x.title} is open on the radio. It stays in the radio's menu until other apps need its place or you switch the radio off.`, 'good');
 });
 
 // apps of people's own (make.js, sources.js): built for this radio already
