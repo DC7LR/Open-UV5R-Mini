@@ -5656,7 +5656,8 @@ static void flat_key(void)
 
 /* what an app's key or tick returned */
 /* Broadcast FM in the VFO (bc_mode): tuning into 87.5-108 MHz picks WFM by itself, leaving 64-108 MHz drops it;
- * the FM receiver plays while the selected side is on WFM on the main screen or in the menus, and stops for an
+ * the FM receiver plays while the selected side is on WFM on the main screen, in the menus or in an app that can be the home
+ * app (LOCKEE, SIMPLE HOME: they show the selected side; without it the BK4819 played the station, too narrow), and stops for any other
  * app, a scan, a tone scan, dual watch's look at the other side or a transmission (PTT is refused on WFM by
  * RADIO_Park). It starts once the frequency has stayed BC_SETTLE_MS (starting takes about a second; then retuning
  * is quick). A start that fails is not tried again on that frequency. */
@@ -5684,7 +5685,7 @@ static void bc_tick(void)
 			s_bc_wait = 0;
 		s_bc_last[s_active] = f;
 	}
-	want = bc_mode(&gVfo) && !s_peek && s_screen != SCREEN_APP && !SCAN_Active() && !s_tscan && !RADIO_IsOff()
+	want = bc_mode(&gVfo) && !s_peek && (s_screen != SCREEN_APP || (s_app && MODULES_Home(MODULES_Id(s_app)) && !RADIO_Probing())) && !SCAN_Active() && !s_tscan && !RADIO_IsOff()
 	       && RADIO_State() != RADIO_TX && gVfo.freq != s_bc_fail;
 	if (!want) {
 		if (BCAST_On())

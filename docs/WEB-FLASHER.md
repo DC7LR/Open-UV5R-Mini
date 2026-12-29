@@ -66,7 +66,7 @@ image that it asked for. Transmit is limited by the firmware itself (TX LOCK = H
 | The cable update session over Web Serial | `web/lib/flasher.js` (port of `flash_radio` in `tools/uv5r_flasher.py`) |
 | The toolchain as WebAssembly | `web/toolchain/build-wasm.sh`: pi32v2-llvm cross-built with wasi-sdk, with YoWASP's WASI patch and our small fix-ups (`*-fixups.pl`); about an hour on 24 cores |
 | The Apps page: every app, with or without a radio | `web/apps.js`, `lib/appinfo.js` (names, pictures, texts), `lib/market.js` |
-| Issues and thumbs of an app: counts from `issues.json` on the apps repository's `stats` branch, written by its `app-issues` workflow; the links open GitHub | `web/lib/issues.js` |
+| Issues and thumbs of an app, always shown for our apps: counts (0 too) from `issues.json` on the apps repository's `stats` branch, written by its `app-issues` workflow; the links open GitHub | `web/lib/issues.js` |
 | The install count: a finished flash (not one back to stock) or system update downloads one tiny file of the apps repository's release `installs`; GitHub's download count is the number. A flash has a file for each stock version (NRF V0.26 and V0.27, NRFB V0.04 and V0.05); an update only NRF or NRFB, as V0.04 and V0.05 run the same firmware. The browser keeps which radios it has counted. Nothing with Do Not Track or Global Privacy Control | `web/lib/installs.js` |
 | The Radio tab: a home list and its pages (`#radio/firmware`). A new page is a row in the list, a `<div class="rpage" data-page="…">` and a title | `web/remote.html`, `web/radiopage.js` |
 | The ready-built apps | `web/tools/mkmarket.mjs` (Node, the same toolchain: `nodebuild.mjs`) → `market/index.json`, `market/<sha>/<id>.bin` |
@@ -177,7 +177,7 @@ CHIRP, `uv5r_flasher.py`): close it first.
 - **Apps with their own web page** (`webapps.js`, `lib/webapp.js`, `web/tools/mkwebapps.mjs`): an app of UV-5R-Mini-Apps
   with a `web/` folder gets a page, and an **Open** button appears on its card. Open sends `!open NAME`; the page shows
   under the link bar while the app is open and closes when it is left. A page fills the window and has a **Full screen**
-  button where the browser has one. DECK is the fuller example and WEB DEMO the test app ([WEB-APPS](WEB-APPS.md)). Not
+  button where the browser has one. PAGER and DECK are the fuller examples and WEB DEMO the test app ([WEB-APPS](WEB-APPS.md)). Not
   yet tried on a radio.
 
 Used on Sean's radio: the Apps page and the remote control over the cable, the page's updater over Bluetooth from a PC. Not yet: stock or your own file,

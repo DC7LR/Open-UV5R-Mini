@@ -190,8 +190,7 @@ function row(x) {
   if (x.state === 'classic') tags.append(el('i', 'w', 'needs classic Bluetooth'));
   if (x.state === 'builtin') tags.append(el('i', null, 'built in'));
   if (x.theirs) tags.append(el('i', null, 'from ' + x.label));
-  const open = tracked(x) && countOf(counts, x.name).open;
-  if (open) tags.append(iconed('app-issues', ISSUE, open, open === 1 ? '1 open issue' : open + ' open issues'));
+  if (tracked(x)) tags.append(issuesSign(x));
   t.append(el('span', 'app-name', x.title), el('span', 'app-sum', summary(x)), tags);
   b.type = 'button';
   b.append(appPicture(x), t);
@@ -260,10 +259,14 @@ function iconed(cls, svg, n, say, href) {
   if (href) { e.href = href; e.target = '_blank'; e.rel = 'noopener'; } else e.setAttribute('role', 'img');
   return e;
 }
+// always there; its number only when the counts came (0 then is a real 0)
+function issuesSign(x, href) {
+  const n = countOf(counts, x.name).open, known = Object.keys(counts).length > 0;
+  return iconed('app-issues', ISSUE, known ? String(n) : '', known ? n === 1 ? '1 open issue' : n + ' open issues' : 'Issues', href);
+}
 function reports(x) {
   const n = countOf(counts, x.name), p = el('p', 'app-reports'), ver = verText(x.mod?.ver || x.app.ver);
-  if (n.open) p.append(iconed('app-issues', ISSUE, n.open, n.open === 1 ? '1 open issue' : n.open + ' open issues', issuesUrl(x.name)));
-  p.append(iconed('', THUMB, n.works, 'It works on my radio' + (n.works ? ` (so far: ${n.radios})` : ''), reportUrl(x.name, ver, firmwareOf())),
+  p.append(issuesSign(x, issuesUrl(x.name)), iconed('', THUMB, n.works, 'It works on my radio' + (n.works ? ` (so far: ${n.radios})` : ''), reportUrl(x.name, ver, firmwareOf())),
     iconed('down', THUMB, 0, 'It does not work: its issues on GitHub', issuesUrl(x.name)));
   return p;
 }

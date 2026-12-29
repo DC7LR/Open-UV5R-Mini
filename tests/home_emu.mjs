@@ -82,7 +82,7 @@ await r.wait(600);
 await on(r, 'APPS opens the radio menu', 'screen MENU');
 await r.key('EXIT'); await r.key('EXIT'); await r.wait(900);
 await on(r, 'leaving the menu comes back to the home app', 'app SIMPLE_HOME');
-await r.key('MENU'); await r.key('VM'); await r.key('UP'); await r.key('UP'); await r.key('UP'); await r.key('MENU'); await r.key('EXIT');   // UP three times: SCAN
+await r.key('MENU'); await r.key('VM'); for (let i = 0; i < 6; i++) await r.key('UP'); await r.key('MENU'); await r.key('EXIT');   // UP three times: SCAN
 await r.wait(400);
 await r.key('UP'); await r.key('UP'); await r.key('MENU');   // LOCK KEYS is the second from the end now
 await r.wait(400);

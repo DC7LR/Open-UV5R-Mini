@@ -312,6 +312,10 @@ def main():
             if line.startswith('DTMF '):     # DTMF D123D: heard, while there is a signal
                 dtmf[:] = ['0123456789ABCD*#'.index(x) for x in line[5:].strip()]
                 line = ''
+            if line.startswith('READ '):     # READ name n: n bytes of the variable of that name, #read name hex
+                w = line.split()
+                print('#read %s %s' % (w[1], bytes(bus.read(sysm[w[1]], int(w[2]))).hex()), flush=True)
+                line = ''
             if line.startswith('LCD'):        # LCD: #lcd, SYSTEM_Ms's count, and 128x128 RGB565 hex, or same
                 lcd = m.lcd
                 px = b''.join(struct.pack('>128H', *lcd.ram[y][32:160]) for y in range(128))

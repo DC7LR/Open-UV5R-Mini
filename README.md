@@ -96,7 +96,7 @@ The stock files are unofficial copies shared by a third party, the same ones
 | Classic Bluetooth (headphones, speakers, a serial port), off by default | a small base behind `ENABLE_BT_CLASSIC` (a switch on the web builder): seen by the assistant with a PC and an ESP32 speaker, no person confirmed it, not with a phone ([docs/BLUETOOTH-CLASSIC.md](docs/BLUETOOTH-CLASSIC.md)) |
 | Updates in parts into a running radio (single apps, system patches) by cable or Bluetooth; task manager ([docs](docs/PATCH-UPDATE.md)) | **used on a radio** |
 | Apps added later kept in the external flash | since 1.0.8; PC- and emulator-tested only |
-| Apps with their own web page | an Open button and `!open` command, full screen pages; DECK and WEB DEMO in the apps repository. PC and emulator tested only ([docs/WEB-APPS.md](docs/WEB-APPS.md)) |
+| Apps with their own web page | an Open button and `!open` command, full screen pages; PAGER, DECK and WEB DEMO in the apps repository. PC and emulator tested only ([docs/WEB-APPS.md](docs/WEB-APPS.md)) |
 | Features on the web page's Radio tab | changes the `features.mk` switches of the radio's system and sends the patch; emulator and browser tested, not on a radio |
 | An app started at power-on (`APP_AtBoot`) | one app starts in the background at power-on; written, not tried on a radio |
 | Apps up to 48 KB, and apps that play sound (decoded P25 and NXDN voice) | since 1.0.10; PC- and emulator-tested only |
