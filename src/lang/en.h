@@ -1325,6 +1325,12 @@
 #ifndef TR_MENU_INSTALL
 #define TR_MENU_INSTALL "MENU INSTALL" /* max 21 */
 #endif
+#ifndef TR_RUN_NO_INSTALL
+#define TR_RUN_NO_INSTALL "RUN, NOT INSTALLED?" /* max 21 */
+#endif
+#ifndef TR_MENU_RUN
+#define TR_MENU_RUN "MENU RUN" /* max 14 */
+#endif
 #ifndef TR_EXIT_LATER
 #define TR_EXIT_LATER "EXIT LATER" /* max 21 */
 #endif

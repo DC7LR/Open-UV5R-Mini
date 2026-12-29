@@ -10,6 +10,26 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
 - [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
 
+## Room for big apps, and Run once
+
+- [ ] A radio with many apps and its free space in pieces: updating P25-P2 or NXDN no longer says `no room`. It waits a few
+      seconds first. All other apps still open, with their settings.
+- [ ] Apps page, an app that is not installed, **Run once**: the radio asks `RUN, NOT INSTALLED?`; MENU, and the app opens
+      without a restart. By cable, and by Bluetooth from a phone.
+- [ ] EXIT, then open it again from the radio's menu. After switching off and on it is gone.
+- [ ] Run once a big one, then open two or three big installed ones: they open, and the first one leaves the menu.
+- [ ] A big one (P25-P2) the same way.
+- [ ] An app that uses Bluetooth itself, run from a phone: the radio says `PHONE IS CONNECTED`; it opens from the menu after the
+      phone has disconnected.
+
+## The phone's screen stays on
+
+- [ ] A phone with a short screen time-out: an app or system update over Bluetooth, reading and writing channels, and the power-on
+      picture. The screen stays on until it is done, then goes off as usual. (Sean, 2026-12-29: it never worked before this.)
+- [ ] It stays on while the page waits for MENU on the radio, and until the radio is back after its restart.
+- [ ] With battery saver on: the window says `This screen may turn off. Is battery saver on?`
+- [ ] Look at another app during a long transfer and come back: the screen stays on again.
+
 ## 2.4G SCOPE (UV-5R-Mini-Apps, a test)
 
 - [ ] Open it near a Wi-Fi router: a hump over the router's channel. Start a big download: the hump gets brighter

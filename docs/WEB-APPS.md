@@ -73,6 +73,7 @@ is left out, and the rest of the site is made as usual.
 | Call | What it does |
 | --- | --- |
 | `radio.send(text)` | sends one line to the app and resolves with the app's answer lines, without their `@` |
+| `radio.awake(on)` | `true` keeps the phone's screen on while the page is up, `false` lets it go off again. The browser may refuse, in battery saver for example |
 | `radio.save(text)` | keeps one text of up to 400,000 characters in this browser, for this app only. Each call replaces the last |
 | `radio.load()` | resolves with that text, or `''` |
 | `radio.onMessage(fn)` | calls `fn(text)` for each `MON_Event("msg", text)` from the app. A second call replaces the first |

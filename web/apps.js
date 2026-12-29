@@ -15,11 +15,12 @@ import { systemNews, appNews } from './lib/news.js';
 import { APP_ROOM, RUN_KB, appPicture, appText, appAuthor } from './lib/appinfo.js';
 import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
+import { stayOn } from './lib/awake.js';
 import { countInstall } from './lib/installs.js';
 import { loadCounts, countOf, issuesUrl, reportUrl } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
-import { GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
+import { canRun, runOnce, GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
 
 const $ = id => document.getElementById(id);
 const BASE = new URL('.', import.meta.url).href;
@@ -113,9 +114,10 @@ function apps() {
     : [...std.filter(x => !(x.state === 'unknown' && mine.some(o => o.name === x.name))), ...mine.filter(o => !std.some(x => x.name === o.name && x.state !== 'unknown'))];
 }
 // the chosen ones as they go to the radio, in order; gone: what is deleted first
-async function getApps(list, gone = []) {
+async function getApps(list, gone = [], once = false) {
   let now = { ...have, mods: have.mods.filter(m => !gone.includes(m)), ext: have.ext.filter(m => !gone.includes(m)), all: have.all.filter(m => !gone.includes(m)) };
   if (now.shelf) now.shelf = { ...now.shelf, free: now.shelf.of - now.ext.reduce((a, m) => a + m.sectors, 0) };
+  if (once) now.shelf = { ...now.shelf, free: now.shelf.of, max: 255 };   // it needs no room there
   const out = [];
   for (const x of list) {
     if (!x.ours) { out.push(x.app.id === 0 && await fmTx() ? modulesOf(await buildSystem(version.sha)).find(m => m.id === 0) : await fetchApp(BASE, version.sha, x.app)); continue; }
@@ -219,6 +221,16 @@ function actions(x) {
   };
   if (x.state === 'available') btn('Install', 'add');
   if (x.state === 'old' && !x.mod && !x.ours && canSystem()) btn('Install', 'add');
+  if (x.state === 'available' && canRun(have)) {   // without installing it
+    const e = el('button', '', 'Run once');
+    e.type = 'button'; e.disabled = busy; e.title = 'Without installing. Gone when other apps need its place or the radio is switched off.';
+    e.setAttribute('aria-label', 'Run ' + x.title + ' once, without installing');
+    e.onclick = () => {
+      if (x.repo && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. Run it?`)) return;
+      $('a-sheet').close(); runNow(x);
+    };
+    out.push({ button: e, main: false });
+  }
   if (x.state === 'update') btn(x.moves || (x.move && x.mod.ver >= x.app.ver) ? 'Move' : 'Update', 'add');
   if (x.mod && have) {                     // start it on the radio; with a page of its own, that opens here too
     const e = el('button', '', 'Open');
@@ -437,13 +449,10 @@ function systemLine() {
 async function run(fn, title = 'Updating the radio') {
   if (busy || !link) return;
   busy = true; render(); working.begin(title, $('amsg').textContent);
-  let awake = null;                      // a phone's screen going off would stop the transfer
-  try { awake = await navigator.wakeLock?.request('screen'); } catch { /* not allowed now */ }
   try { await fn(); } catch (e) {
     msg('Not done: ' + e.message, 'bad'); log('Not done: ' + e.message);
     if (/memory in use/.test(e.message)) await foreignLook();
   }
-  try { await awake?.release(); } catch { /* */ }
   working.end();
   busy = false; $('abar').hidden = true; render();
 }
@@ -496,7 +505,16 @@ function sent(system, more = 0) {
     (more ? ` Then press MENU on it again for ${more} app update${more > 1 ? 's' : ''}: sent after, so their settings stay.` : '')
     : 'Done. The radio restarts.', 'good');
   picked.clear();
+  untilBack();
   setTimeout(() => after(system), 1500);
+}
+
+// the phone's screen stays on until the radio is back: it is reached again only with the page in sight
+let back = () => {};
+function untilBack() {
+  back();
+  const free = stayOn(), t = setTimeout(free, 120000);
+  back = () => { clearTimeout(t); free(); };
 }
 
 // the picked changes: deletes first, then the rest, one restart
@@ -518,6 +536,16 @@ const apply = () => run(async () => {
   await install(link, have, null, { system: false, mods, removes: gone, log, progress: bar });
   remember1(add);
   sent(false);
+});
+
+// opens an app on the radio without installing it: it takes no room and saves nothing
+const runNow = x => run(async () => {
+  msg('Getting the app…');
+  const [m] = await getApps([x], [], true);
+  await menu(false, 1, 'RUN: ' + x.name);
+  msg('Sending. Keep the radio on.');
+  await runOnce(link, m, { log, progress: bar });
+  msg(`${x.title} is open on the radio. It stays in the radio's menu until other apps need its place or you switch the radio off.`, 'good');
 });
 
 // apps of people's own (make.js, sources.js): built for this radio already
@@ -795,8 +823,12 @@ async function offer() {
   const what = [newer && `Version ${name} is out`, ups.length && `${ups.length} app${ups.length > 1 ? 's have' : ' has'} an update`].filter(Boolean).join(', ');
   if (later[name] && Date.now() - later[name] < DAY) { msg(`${what}. You chose later on the radio today.`); return; }
   msg(`${what}. Press MENU on the radio to install.`);
-  await askRadio(link, newer, ups.length, name, newsOf(p));
-  const l = link, r = await waitMenu(l, () => link === l && !busy, 90000);
+  const l = link, free = stayOn();                     // looking at the radio, not at the phone
+  let r = 'gone';
+  try {
+    await askRadio(l, newer, ups.length, name, newsOf(p));
+    r = await waitMenu(l, () => link === l && !busy, 90000);
+  } finally { free(); }
   if (r === 'no') { try { localStorage.setItem('uv5r-later', JSON.stringify({ [name]: Date.now() })); } catch { /* */ } msg('Later was chosen on the radio.'); }
   if (link !== l || busy) return;
   if (r !== 'go') { await bye(l); return; }
@@ -860,7 +892,8 @@ export async function connected(l, restarted) {
     return;
   }
   render();
-  offer().catch(e => { if (link === l) msg(e.message); });
+  offer().catch(e => { if (link === l) msg(e.message); });   // holds the screen itself while it asks
+  back();
 }
 
 export function disconnected() { fresh = false; link = have = foreign = opts = null; $('a-optpop').close(); picked.clear(); msg(''); $('a-foreign').hidden = true; render(); }
