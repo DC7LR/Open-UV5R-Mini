@@ -815,3 +815,6 @@ dialog.working .howto li { font-size: 1.05rem; margin: .4rem 0; }
   .toggle:active::after { width: 1.5rem; }
   .toggle:checked:active::after { transform: translateX(.8rem); }
 }
+
+/* the browser draws checkboxes, sliders and radio buttons in its own blue unless told otherwise */
+:root { accent-color: var(--accent); }
