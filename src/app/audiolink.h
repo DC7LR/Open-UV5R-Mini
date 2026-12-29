@@ -23,6 +23,12 @@
 void AUDIO_Start(void);
 void AUDIO_Stop(void);
 bool AUDIO_On(void);
+/* The same 20 ms as AUDIO_Line's, in AUDIO_RAW bytes for Bluetooth, where a line of text costs a third more packets:
+ * '&', a key, then the counter, the predictor (little end first), the step index and the 60 bytes of IMA ADPCM, each
+ * XORed with the key, then a newline. The key is chosen so that no byte between is a carriage return or a newline.
+ * Returns 0 when 20 ms are not there yet. */
+#define AUDIO_RAW 67u
+unsigned AUDIO_Raw(uint8_t *out);
 void AUDIO_Pcm8k(const int16_t *x, uint32_t n);   /* a mode's decoded voice (from FMRX_PcmPut) */
 void AUDIO_Fm(const int16_t *x);          /* 32 frames of the FM radio's sound, from its interrupt (fmrx.c) */
 void AUDIO_Tick(bool may_wire);          /* the main loop: the wire for analog when the main screen has the receiver */

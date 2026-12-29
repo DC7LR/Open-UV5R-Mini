@@ -9,31 +9,39 @@ const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 3
 const MOVE = [-1, -1, -1, -1, 2, 4, 6, 8];
 
 // one line (without the '%') -> { seq, samples: Float32Array of 120 in -1..1 }, or null if it is not one
-export function decodeLine(line) {
+// by Bluetooth it can also come as bytes (AUDIO_Raw): a key, then 64 bytes XORed with it; line: those 65, without the '&'
+function unpack(b) {
+  if (b.length !== 65) return null;
+  const d = b.subarray(1).map(v => v ^ b[0]);
+  return { seq: (d[0] & 15).toString(16).toUpperCase(), pred: (d[1] | d[2] << 8) << 16 >> 16, index: d[3], bytes: d.subarray(4) };
+}
+function unline(line) {
   if (line.length !== 85) return null;
   const v6 = i => line.charCodeAt(i) - 48, word = i => v6(i) | v6(i + 1) << 6 | v6(i + 2) << 12 | v6(i + 3) << 18;
   for (let i = 1; i < 85; i++) if (v6(i) < 0 || v6(i) > 63) return null;
-  const st = word(1);
-  let pred = (st & 0xFFFF) << 16 >> 16, index = Math.min(88, st >> 16 & 0xFF);
+  const st = word(1), bytes = [];
+  for (let i = 5; i < 85; i += 4) { const w = word(i); bytes.push(w & 0xFF, w >> 8 & 0xFF, w >> 16 & 0xFF); }
+  return { seq: line[0], pred: (st & 0xFFFF) << 16 >> 16, index: st >> 16 & 0xFF, bytes };
+}
+export function decodeLine(line) {
+  const f = typeof line === 'string' ? unline(line) : unpack(line);
+  if (!f) return null;
+  let pred = f.pred, index = Math.min(88, f.index);
   const out = new Float32Array(120);
   let n = 0;
-  for (let i = 5; i < 85; i += 4) {
-    const w = word(i);
-    for (let b = 0; b < 3; b++) {
-      const byte = w >> (8 * b) & 0xFF;
-      for (const c of [byte & 15, byte >> 4]) {
-        const step = STEP[index];
-        let diff = step >> 3;
-        if (c & 4) diff += step;
-        if (c & 2) diff += step >> 1;
-        if (c & 1) diff += step >> 2;
-        pred = Math.max(-32768, Math.min(32767, pred + (c & 8 ? -diff : diff)));
-        index = Math.max(0, Math.min(88, index + MOVE[c & 7]));
-        out[n++] = pred / 32768;
-      }
+  for (const byte of f.bytes) {
+    for (const c of [byte & 15, byte >> 4]) {
+      const step = STEP[index];
+      let diff = step >> 3;
+      if (c & 4) diff += step;
+      if (c & 2) diff += step >> 1;
+      if (c & 1) diff += step >> 2;
+      pred = Math.max(-32768, Math.min(32767, pred + (c & 8 ? -diff : diff)));
+      index = Math.max(0, Math.min(88, index + MOVE[c & 7]));
+      out[n++] = pred / 32768;
     }
   }
-  return { seq: line[0], samples: out };
+  return { seq: f.seq, samples: out };
 }
 
 // 6 kHz to the sound card's rate, carrying on from one line to the next. A buffer a line at 6 kHz was resampled by the
