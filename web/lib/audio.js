@@ -36,13 +36,47 @@ export function decodeLine(line) {
   return { seq: line[0], samples: out };
 }
 
-// plays the lines as they come, about 150 ms behind so that the link's bumps don't break it up
+// 6 kHz to the sound card's rate, carrying on from one line to the next. A buffer a line at 6 kHz was resampled by the
+// browser on its own, with a click at every join: 50 a second, heard as crackle. A 16-point windowed sinc, 64 places between
+// two samples.
+const HALF = 8, PHASES = 64;
+const FIR = Array.from({ length: PHASES }, (_, p) => {
+  const row = Array.from({ length: 2 * HALF }, (_, k) => {
+    const x = k - HALF + 1 - p / PHASES, a = Math.PI * 0.9 * x;
+    return (a ? Math.sin(a) / a : 1) * (0.5 + 0.5 * Math.cos(Math.PI * x / HALF));
+  });
+  const sum = row.reduce((a, b) => a + b, 0);
+  return row.map(v => v / sum);
+});
+
+export class Resampler {
+  constructor(to) { this.step = RATE / to; this.keep = new Float32Array(2 * HALF); this.pos = HALF; }
+  push(x) {
+    const all = new Float32Array(this.keep.length + x.length), out = [];
+    all.set(this.keep); all.set(x, this.keep.length);
+    for (; this.pos + HALF < all.length; this.pos += this.step) {
+      const i = Math.floor(this.pos), row = FIR[Math.floor((this.pos - i) * PHASES)];
+      let v = 0;
+      for (let k = 0; k < 2 * HALF; k++) v += all[i - HALF + 1 + k] * row[k];
+      out.push(v);
+    }
+    this.pos -= x.length;
+    this.keep = all.slice(all.length - 2 * HALF);
+    return Float32Array.from(out);
+  }
+}
+
+// Plays the lines as they come, a little behind, so that the link's bumps don't break it up. It starts 150 ms behind;
+// each time the sound runs out in the middle it keeps 100 ms more in hand, up to half a second.
+const LEAD = 0.15, MORE = 0.1, MOST = 0.5;
 export class Player {
-  constructor(ctx = null) { this.ctx = ctx; this.at = 0; this.lines = 0; this.lost = 0; this.last = null; }
+  constructor(ctx = null) { this.ctx = ctx; this.at = 0; this.lead = LEAD; this.lines = 0; this.lost = 0; this.last = null; }
   start() {
     if (!this.ctx) this.ctx = new AudioContext();
     this.ctx.resume?.();
     this.at = 0;
+    this.lead = LEAD;
+    this.up = null;
   }
   stop() { this.ctx?.close?.(); this.ctx = null; }
   feed(line) {
@@ -53,13 +87,19 @@ export class Player {
     this.last = d.seq;
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    if (this.at < now + 0.05 || this.at > now + 0.6) this.at = now + 0.15;   // started, a gap, or too far behind
-    const b = this.ctx.createBuffer(1, d.samples.length, RATE);
-    b.copyToChannel(d.samples, 0);
+    if (this.at < now) {                                  // the start, or the sound ran out
+      if (this.at && now - this.at < 0.3) this.lead = Math.min(MOST, this.lead + MORE);   // a bump in the link
+      else this.lead = Math.max(LEAD, this.lead - MORE);                                  // a quiet channel before it
+      this.at = now + this.lead;
+    } else if (this.at > now + this.lead + 0.4) return;   // far behind: this one is left out, never laid over another
+    const rate = this.ctx.sampleRate;
+    const x = (this.up ??= new Resampler(rate)).push(d.samples);
+    const b = this.ctx.createBuffer(1, x.length, rate);
+    b.copyToChannel(x, 0);
     const s = this.ctx.createBufferSource();
     s.buffer = b;
     s.connect(this.ctx.destination);
-    s.start(this.at);
-    this.at += d.samples.length / RATE;
+    s.start(Math.round(this.at * rate) / rate);   // on a sample of the card, where the last one ended
+    this.at += x.length / rate;
   }
 }
