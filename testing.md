@@ -1323,3 +1323,9 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] Lock the keys, switch off, switch on with = held: the menu takes keys. Outside it they are locked as before.
 - [ ] A home app set: MENU, then hold EXIT: the menu stays until EXIT is let go, then the home app. The plain main screen does not show.
 - [ ] BLUETOOTH on for over 2 minutes, then pair a phone: the radio shows TO PAIR: BT OFF, ON. After switching it off and on, the pairing works.
+
+## Listen over Bluetooth, sound as bytes
+
+- [ ] A phone on the Remote page over Bluetooth, Listen on a busy channel: no steady half-second holes, and the page does not say part of the sound is missing.
+- [ ] The picture of the radio's screen still updates while listening, and Stop answers at once.
+- [ ] An older page or an older radio still plays Listen.

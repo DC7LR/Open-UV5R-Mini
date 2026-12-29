@@ -2,6 +2,7 @@
 // the radio, at most 60 characters (the radio shows 21 a row). Newest first. at: UTC, when it was written; it counts as
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
+  { at: '2026-12-30T00:30:00Z', text: 'Listen over Bluetooth needs a third fewer packets' },
   { at: '2026-12-29T23:59:00Z', text: 'Fixed: crackle in Listen on the web page' },
   { at: '2026-12-29T23:30:00Z', text: 'Each app on the Apps page has its own link to share' },
   { at: '2026-12-29T23:00:00Z', text: 'Fixed: key lock in menus, home screen flash, pairing note' },

@@ -153,6 +153,39 @@ void AUDIO_Stop(void)
 
 bool AUDIO_On(void) { return s_on; }
 
+unsigned AUDIO_Raw(uint8_t *out)
+{
+	uint32_t at = s_out;
+	uint8_t d[4u + FRAME_B];
+	uint16_t f = (uint16_t)(at / FRAME_B % FRAMES);
+
+	if (!s_on || (s_in - at) < FRAME_B)
+		return 0;
+	d[0] = s_seq++;
+	d[1] = (uint8_t)s_st[f].pred;
+	d[2] = (uint8_t)((uint16_t)s_st[f].pred >> 8);
+	d[3] = s_st[f].index;
+	for (unsigned k = 0; k < FRAME_B; k++)
+		d[4u + k] = s_ring[(at + k) % RING];
+	s_out = at + FRAME_B;
+	/* at most 2 x 64 + 2 keys are no good, so one of the 256 is */
+	uint8_t key = 0;
+	for (unsigned k = 0; k < sizeof d;) {
+		uint8_t c = (uint8_t)(d[k] ^ key);
+		if (c == '\r' || c == '\n' || key == '\r' || key == '\n') {
+			key++;
+			k = 0;
+		} else
+			k++;
+	}
+	out[0] = '&';
+	out[1] = key;
+	for (unsigned k = 0; k < sizeof d; k++)
+		out[2u + k] = (uint8_t)(d[k] ^ key);
+	out[2u + sizeof d] = '\n';
+	return AUDIO_RAW;
+}
+
 bool AUDIO_Line(char *out)
 {
 	uint32_t at = s_out;
