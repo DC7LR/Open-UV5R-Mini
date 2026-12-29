@@ -1151,7 +1151,10 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [ ] AUDIO LINK 2.7: other headphones and speakers connect and play at 96 and 229 kbps.
 - [ ] BT SPEAKER 0.1: a phone finds the radio, connects, and music plays on the radio's speaker for ten minutes without gaps. A PC too.
 - [ ] BT SPEAKER 0.1: pause and play on the phone; volume with UP and DOWN; disconnect and connect again without pairing again, also after EXIT.
-- [ ] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: MENU sends the music to an FM receiver beside the radio, * and # change the frequency, 5 the power. Pausing takes it off the air after 3 seconds.
+- [x] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: a phone's music is heard on an FM receiver beside the radio. (Sean, 2026-12-28, on 93.9, up to 4 cm away.)
+- [ ] BT SPEAKER 0.2: * and # change the FM frequency, 5 the power (LOW, HIGH). Pausing takes it off the air after 3 seconds.
+- [ ] BT SPEAKER 0.2: a phone paired with the radio for the Remote page also finds it as a speaker, without removing that pairing, and the Remote page works while music plays.
+- [ ] AUDIO LINK after this update: a speaker paired before is paired once more and plays.
 - [ ] BT SPEAKER 0.1: after EXIT the receiver, the key beeps and the FM radio work as before.
 - [ ] Listen on the Remote page with the FM RADIO app open: no holes in the sound.
 - [ ] A phone and headphones at the same time (TO PHONE on with headphones connected): say what works.

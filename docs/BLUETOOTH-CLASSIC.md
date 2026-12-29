@@ -328,4 +328,11 @@ sends SBC. The app plays it on the radio's speaker, which works without the rece
   is asked for, and plays up to 1 % faster or slower to keep about 170 ms waiting.
 - **Tested on the PC:** `tests/sink_host.py`, a pretend phone, and the decoder against ffmpeg's (71 dB apart). On a radio with the wire, a test copy of the app fed itself
   encoded sound: 344 frames a second on the speaker (8 s) and on 93.9 MHz (13 s), none bad, no gaps, 27 % of the processor, the transmitter
-  asking for 41 700 samples a second. AUDIO LINK still sent 343 to 353 frames a second to its speaker with the new receiver. **No phone or PC has played through it yet.**
+  asking for 41 700 samples a second. AUDIO LINK still sent 343 to 353 frames a second to its speaker with the new receiver. Sean's Android phone
+  then connected and played, also out on 93.9 MHz.
+- **Two devices to the phone.** The classic side had the BLE identity's address. Android keeps one device per address, so a phone paired for the
+  Remote page did not offer the radio as a speaker until that pairing was removed (Sean). The classic address now differs in its top two bits.
+  Speakers paired before that must be paired once more. The BLE link goes on beside the app: a PC heard its advertising as often with BT SPEAKER open
+  as without (26 and 27 times in 9 s). A phone connected both ways while it plays: not tried.
+- **FM range:** about 4 cm at full power. The pin has no antenna, only its trace. The library has nothing stronger, sends mono already, and a full-scale
+  sample already swings the carrier about 75 kHz. The app doubles the sound with its peaks rounded off, so that it stands out more from the hiss.

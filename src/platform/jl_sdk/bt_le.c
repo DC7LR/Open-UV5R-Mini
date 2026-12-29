@@ -1016,6 +1016,7 @@ static int classic_cmd(const uint8_t *p, uint16_t len)
 
 	              	for (int i = 0; i < 6; i++)
 	              		ba[i] = R.addr[5 - i];          /* this radio's own address, the same every start (least significant byte first) */
+	              	ba[5] ^= 0xC0u;                         /* but not the BLE one: a phone paired with that took both for one device and offered no sound (Sean, 2026-12-28) */
 	              	BTCTL_Start(ba, s_cod);
 	              }
 	              BTCTL_ScanEnable(v[0]);
