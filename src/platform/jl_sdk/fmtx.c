@@ -108,7 +108,8 @@ void FMTX_Close(void)
 		b->DIR |= 1u << 11;
 		b->DIE |= 1u << 11;
 	}
-	FMRX_ClockBack();
+	if (!BT_ON())                        /* Bluetooth needs the fast clock: its links drop without it */
+		FMRX_ClockBack();
 	FMGLUE_HeapReset();
 }
 

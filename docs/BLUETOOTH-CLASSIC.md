@@ -306,4 +306,8 @@ A weak link is made on the bench by writing fewer output bits into the live fram
 
 The frequency error against the speaker was about 11 kHz (`0x1CFC18`, low 16 bits). Correcting it as the library does (`PLL_COMP`) changed nothing in these numbers, so it is left out. Packets with error correction (DM3, 121 bytes) carried no more on a weak link than DH3 did, nor did packets of 1 slot (DH1).
 
+### FM transmit beside Bluetooth (2026-12-28)
+
+`make ENABLE_BT_CLASSIC=1 ENABLE_APP_FMTX=1` links: the system image is 269,916 bytes of 311,296 (NRF debug build). `FMTX_Close` took the chip back to its slow clock also while Bluetooth was on, which drops its links; it leaves the clock alone now. On the NRF radio with the wire, FM RADIO transmitted a 1 kHz tone on 97.3 MHz at power 0 for 9 s, twice, with AUDIO LINK streaming at up to 229 kbit/s: 340 to 352 frames a second, no send refused, no sample lost, and the speaker was still connected afterwards. The transmitter asked for 41,700 frames a second, as in November. An RTL-SDR on the PC did not hear the tone, so a signal on the air is not confirmed for this build.
+
 Not tried: a real call, another speaker or headphones.
