@@ -15,6 +15,7 @@ import { systemNews, appNews } from './lib/news.js';
 import { APP_ROOM, RUN_KB, appPicture, appText, appAuthor } from './lib/appinfo.js';
 import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
+import { stayOn } from './lib/awake.js';
 import { countInstall } from './lib/installs.js';
 import { loadCounts, countOf, issuesUrl, reportUrl } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
@@ -504,7 +505,16 @@ function sent(system, more = 0) {
     (more ? ` Then press MENU on it again for ${more} app update${more > 1 ? 's' : ''}: sent after, so their settings stay.` : '')
     : 'Done. The radio restarts.', 'good');
   picked.clear();
+  untilBack();
   setTimeout(() => after(system), 1500);
+}
+
+// the phone's screen stays on until the radio is back: it is reached again only with the page in sight
+let back = () => {};
+function untilBack() {
+  back();
+  const free = stayOn(), t = setTimeout(free, 120000);
+  back = () => { clearTimeout(t); free(); };
 }
 
 // the picked changes: deletes first, then the rest, one restart
@@ -813,8 +823,12 @@ async function offer() {
   const what = [newer && `Version ${name} is out`, ups.length && `${ups.length} app${ups.length > 1 ? 's have' : ' has'} an update`].filter(Boolean).join(', ');
   if (later[name] && Date.now() - later[name] < DAY) { msg(`${what}. You chose later on the radio today.`); return; }
   msg(`${what}. Press MENU on the radio to install.`);
-  await askRadio(link, newer, ups.length, name, newsOf(p));
-  const l = link, r = await waitMenu(l, () => link === l && !busy, 90000);
+  const l = link, free = stayOn();                     // looking at the radio, not at the phone
+  let r = 'gone';
+  try {
+    await askRadio(l, newer, ups.length, name, newsOf(p));
+    r = await waitMenu(l, () => link === l && !busy, 90000);
+  } finally { free(); }
   if (r === 'no') { try { localStorage.setItem('uv5r-later', JSON.stringify({ [name]: Date.now() })); } catch { /* */ } msg('Later was chosen on the radio.'); }
   if (link !== l || busy) return;
   if (r !== 'go') { await bye(l); return; }
@@ -878,7 +892,8 @@ export async function connected(l, restarted) {
     return;
   }
   render();
-  offer().catch(e => { if (link === l) msg(e.message); });
+  offer().catch(e => { if (link === l) msg(e.message); });   // holds the screen itself while it asks
+  back();
 }
 
 export function disconnected() { fresh = false; link = have = foreign = opts = null; $('a-optpop').close(); picked.clear(); msg(''); $('a-foreign').hidden = true; render(); }

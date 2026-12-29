@@ -25,7 +25,9 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 ## The phone's screen stays on
 
 - [ ] A phone with a short screen time-out: an app or system update over Bluetooth, reading and writing channels, and the power-on
-      picture. The screen stays on until it is done, then goes off as usual.
+      picture. The screen stays on until it is done, then goes off as usual. (Sean, 2026-12-29: it never worked before this.)
+- [ ] It stays on while the page waits for MENU on the radio, and until the radio is back after its restart.
+- [ ] With battery saver on: the window says `This screen may turn off. Is battery saver on?`
 - [ ] Look at another app during a long transfer and come back: the screen stays on again.
 
 ## 2.4G SCOPE (UV-5R-Mini-Apps, a test)

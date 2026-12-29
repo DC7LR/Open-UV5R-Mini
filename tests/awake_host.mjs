@@ -8,15 +8,16 @@ import { join } from 'node:path';
 let bad = 0, on = 0, asked = 0, refuse = false, last = null, back = null;
 const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 const rest = () => new Promise(r => setTimeout(r, 5));
-globalThis.document = { hidden: false, addEventListener: (n, f) => { if (n === 'visibilitychange') back = f; } };
+let tap = null, told = 0;
+globalThis.document = { hidden: false, addEventListener: (n, f) => { if (n === 'visibilitychange') back = f; if (n === 'pointerup') tap = f; }, dispatchEvent: () => { told++; } };
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { wakeLock: { request: async () => {
   asked++;
   await null;
   if (refuse) throw new Error('battery saver');
   on++;
-  return last = { released: false, async release() { if (!this.released) { this.released = true; on--; } } };
+  return last = { released: false, addEventListener(n, f) { this.gone = f; }, async release() { if (!this.released) { this.released = true; on--; this.gone?.(); } } };
 } } } });
-const { stayOn, canStayOn } = await import('../web/lib/awake.js');
+const { stayOn, canStayOn, refused } = await import('../web/lib/awake.js');
 
 check(canStayOn(), 'this browser can');
 const a = stayOn(), b = stayOn();
@@ -25,8 +26,8 @@ check(on === 1 && asked === 1, 'two that need it, one lock');
 a(); a();
 await rest();
 check(on === 1, 'one is done: still on');
-await last.release();                       // the person looked at another app: the browser takes it back
-document.hidden = true; back(); await rest();
+document.hidden = true;                     // the person looked at another app: the browser takes it back
+await last.release(); back(); await rest();
 check(on === 0 && asked === 1, 'not asked for while the page is out of sight');
 document.hidden = false; back(); await rest();
 check(on === 1, 'back on the page: on again');
@@ -36,9 +37,11 @@ stayOn()(); await rest();
 check(on === 0, 'over before the browser answered: not left on');
 refuse = true;
 const c = stayOn(); await rest();
-check(on === 0, 'the browser says no: nothing breaks');
-refuse = false; back(); await rest();
-check(on === 1, 'and it is asked again when the page comes back');
+check(on === 0 && /battery saver/.test(refused()) && told > 0, 'the browser says no: it is said');
+refuse = false; tap(); await rest();
+check(on === 1 && !refused(), 'a tap asks again, and the words go');
+await last.release(); await rest();
+check(on === 1, 'taken away with the page in sight: asked for again');
 c(); await rest();
 check(on === 0, 'off');
 
