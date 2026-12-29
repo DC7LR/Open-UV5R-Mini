@@ -11,6 +11,9 @@ open(os.path.join(OUT, 't.c'), 'w').write('''#include <assert.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+typedef void (*FmrxMirror_t)(uint8_t src, const int16_t *x, uint32_t n); enum { FMRX_MIRROR_FM, FMRX_MIRROR_BEEP }; static FmrxMirror_t s_mirror;
+static uint32_t nmir; static int32_t mlast; static bool mjump;
+static void mir(uint8_t src, const int16_t *x, uint32_t n) { assert(src == FMRX_MIRROR_BEEP); while (n--) { if (*x - mlast > 100 || mlast - *x > 100) mjump = true; mlast = *x++; nmir++; } }
 static uint32_t now, s_rx_drive, s_bleft; static bool listen_, s_open, s_beep = true, s_pcm_on, s_pumping; static int16_t s_pprev; static void (*gWireAfter)(void);
 static uint32_t SYSTEM_Ms(void) { return now; } static uint32_t IRQ_Save(void) { return 0; } static void IRQ_Restore(uint32_t i) { (void)i; } static bool AUDIO_On(void) { return listen_; }
 static int16_t got[1 << 16]; static uint32_t ngot;
@@ -35,6 +38,16 @@ int main(void) {
 	now += 64; assert(!FMRX_PcmQueued());                          /* it runs empty as a speaker would */
 	now += 100000; assert(!FMRX_PcmQueued() && FMRX_PcmPut(x, 160) == 160 && FMRX_PcmQueued() == 160);
 	FMRX_PcmStop(); assert(!FMRX_PcmQueued() && !FMRX_PcmPut(x, 160));
+	listen_ = false; s_mirror = mir; now += 100;                   /* no phone, a Bluetooth speaker (AUDIO LINK): 48000 a second, no more ahead than its app keeps */
+	assert(FMRX_PcmStart() && !s_pcm_on);
+	for (uint32_t t0 = now, v = 0; now - t0 < 1000; now++) {
+		uint32_t k;
+		for (uint32_t n = 0; n < 160; n++) x[n] = (int16_t)(((v + n) % 200u) * 10u < 1000u ? ((v + n) % 200u) * 10u : 2000u - ((v + n) % 200u) * 10u);
+		k = FMRX_PcmPut(x, 160); v += k;
+		assert(FMRX_PcmQueued() <= 320);
+	}
+	assert(nmir >= 48000 && nmir <= 48000 + 6 * 320 && !mjump);
+	FMRX_PcmStop(); s_mirror = 0; listen_ = true;
 	s_rx_drive = 0; assert(FMRX_PcmStart() && s_pcm_on && amp && !s_pcm_phone);   /* the wire: the speaker, and the phone too */
 	ngot = 0; assert(FMRX_PcmPut(x, 160) == 160 && ngot == 160 && FMRX_PcmQueued() == 160);
 	FMRX_PcmStop(); assert(!s_pcm_on && !amp);

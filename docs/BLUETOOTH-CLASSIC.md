@@ -259,3 +259,15 @@ connection (it only calls out). A phone that stays connected afterwards is not s
 FM in the RADIO source (BT AUDIO key 6 opens the receiver at 99.9 MHz without the speaker): against the ESP32 the FM sound arrives (noise, up to full scale with no station on that frequency; it is mixed at half level). While the receiver runs the stream's rate dropped to about half (the FM interrupt takes most of the CPU), so the sound would break up. Not heard by a person.
 
 Rates (ESP32 sink, assistant, 2026-12-23): the app hands the controller about 326 frames a second (real time is 344.5) and an SBC frame takes 0.74 ms to encode, 1.2 ms while the FM receiver runs. The ESP32 decodes about 120 000 to 130 000 bytes a second of PCM (real time is 176 400) and logs "Pkt dropped" about 12 times a second (one packet is 5 frames, 640 samples: 12 of them are about 7 700 samples a second). So most of the missing audio is the test sink's decoder queue overflowing, not loss on the air; it happened with the sink's speaker output switched off too. What a real headset does with the same stream is not known. With the FM receiver running the radio itself sends only about half of real time, which is a real shortfall.
+
+Rates (BTS220 speaker, NRF radio without the wire, counters in the app, 2026-12-28). Real time is 344.5 frames a second, 8 frames a packet at 96 kbit/s.
+
+| Case | Before | After |
+| --- | --- | --- |
+| Quiet channel | 344 | 344 |
+| After a stall (the queue stays full) | 144 to 240 until the app's clock was restarted | 344 within 2 seconds |
+| Channel open | 344, 144 after a stall | 344, no samples lost |
+| FM RADIO app | 344 to 352, 100 to 400 samples of 37,500 lost a second (measured with half of the fix) | 344 to 352, no samples lost once open |
+| 118 kbit/s, quiet channel | not measured | 270 to 318: more than the link carries |
+
+Two causes: `tx_fill` left the chip's second transmit buffer empty while the first waited, so a full queue moved at half speed, and the app sent its whole backlog instead of going on from now. Decoded P25 voice (a replayed call) reached the speaker at half rate: a main loop pass is 132 ms there, and beside AUDIO LINK there is not enough RAM for P25's sound buffer on the internal input.

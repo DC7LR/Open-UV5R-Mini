@@ -1492,6 +1492,8 @@ __attribute__((section(".ramfunc.fm"))) void FMRX_PcmPump(void)
 				b[k * 6u + j] = (int16_t)(a + (z - a) * (int32_t)(j + 1u) / 6);
 			s_pprev = (int16_t)z;
 		}
+		if (s_mirror)                        /* the voice to a Bluetooth speaker: 48 000 a second, as a beep */
+			s_mirror(FMRX_MIRROR_BEEP, b, 48u);
 		dac_put(b, 48);
 	}
 	s_pumping = false;
@@ -1500,8 +1502,9 @@ __attribute__((section(".ramfunc.fm"))) void FMRX_PcmPump(void)
 bool FMRX_PcmStart(void)
 {
 	s_pcm_phone = false;
-	if (s_rx_drive && AUDIO_On()) {
+	if (s_rx_drive && (AUDIO_On() || s_mirror)) {
 		s_pin = s_pout = 0;
+		s_pprev = 0;
 		s_phone_ms = SYSTEM_Ms();
 		s_pcm_phone = true;
 		return true;
@@ -1526,8 +1529,18 @@ uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n)
 	uint32_t k = 0;
 
 	if (s_pcm_phone) {
-		k = PCM_LEN - phone_queued();
+		k = s_mirror ? 320u : PCM_LEN;       /* a speaker's app keeps 43 ms */
+		k -= phone_queued() < k ? phone_queued() : k;
 		k = k < n ? k : n;
+		if (s_mirror)
+			for (uint32_t i = 0; i < k; i++) {
+				int16_t b[6];
+
+				for (int j = 0; j < 6; j++)
+					b[j] = (int16_t)(s_pprev + (x[i] - s_pprev) * (j + 1) / 6);
+				s_pprev = x[i];
+				s_mirror(FMRX_MIRROR_BEEP, b, 6u);
+			}
 		AUDIO_Pcm8k(x, k);
 		s_pin += k;
 		return k;

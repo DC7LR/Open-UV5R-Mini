@@ -418,8 +418,12 @@ static void tx_fill(void *f)
 		Pkt_t *p;
 		int type;
 
-		if (!(F8(f, FR_TXBUF + i) & 1u))
-			return;                      /* that one is still to be sent */
+		if (!(F8(f, FR_TXBUF + i) & 1u)) {
+			if (k || first != (F8(f, FR_TXTOG) & 1u))
+				return;                  /* (the chip went on to the other one just now: the next interrupt has it) */
+			continue;                    /* that one is still to be sent. The other goes after it: with it left empty a full queue moved at
+			                              * half speed, and a speaker's sound that fell behind never caught up */
+		}
 		if (s_lmp_h != s_lmp_t) {
 			p = &s_qlmp[s_lmp_t % QN];
 			type = 3;                    /* DM1 */

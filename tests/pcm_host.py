@@ -16,6 +16,7 @@ HEAD = r'''
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+typedef void (*FmrxMirror_t)(uint8_t src, const int16_t *x, uint32_t n); enum { FMRX_MIRROR_FM, FMRX_MIRROR_BEEP }; static FmrxMirror_t s_mirror;
 #define PCM_LEN 1024u
 static int16_t s_pcm[PCM_LEN];
 static volatile uint32_t s_pin, s_pout;
