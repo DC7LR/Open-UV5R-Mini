@@ -180,6 +180,8 @@ async function connect(kind, port = null) {       // port: one this page had ope
     link = null;
     if (kind === 'bts' && (refused || !port)) msg('Not connected: ' + (refused ? 'the radio did not let this one in. Press Connect to ask again.'
       : e.name === 'NetworkError' ? 'open BT SPEAKER on the radio, and pair with it as a speaker first.' : e.message), 'bad');
+    else if (kind === 'ble' && !port && l?.dev) msg('Not connected. A new phone or computer is let in for two minutes after you set MENU, BLUETOOTH, BLUETOOTH to ON on the radio. '
+      + 'Do that and press Connect again.' + (navigator.serial ? ' With BT SPEAKER open on the radio, choose ' + $('b-cable').textContent + ' instead.' : ''), 'bad');
     else if (!port) msg('Not connected: ' + (e.message === 'no reply' ? 'no answer. Turn the radio on and check the cable.' : e.message), 'bad');
   }
   connecting = false;
