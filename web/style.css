@@ -449,7 +449,7 @@ label.add input { margin: 0; }
 .cps-main { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: .9rem; align-items: start; }
 .cps-listbox { min-width: 0; }
 .cps-tablebox { overflow: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface);
-  height: clamp(16rem, calc(100vh - 17rem), 54rem); }
+  height: clamp(16rem, calc(100dvh - 17rem), 54rem); }
 .cps-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.25;
   font-variant-numeric: tabular-nums; }
 .cps-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); text-align: left;
@@ -473,7 +473,7 @@ label.add input { margin: 0; }
   border-radius: 3px; background: var(--paper); color: var(--ink); }
 
 .cps-editor { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); padding: .7rem;
-  position: sticky; top: .5rem; max-height: clamp(16rem, calc(100vh - 17rem), 54rem); overflow: auto; }
+  position: sticky; top: .5rem; max-height: clamp(16rem, calc(100dvh - 17rem), 54rem); overflow: auto; }
 .cps-edit-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .cps-edit-head h3 { margin: 0; font: 600 .95rem/1.3 var(--f-label); letter-spacing: .04em; text-transform: uppercase; }
 .cps-edit-head button { padding: .35rem .6rem; font-size: .8rem; }
@@ -572,7 +572,7 @@ body.cps-link #s-rows, body.cps-link #boot, body.cps-link #fh, body.cps-link #p-
   .cps-menu-box { position: fixed; left: 8px; right: 8px; bottom: calc(var(--bar) + 8px); width: auto; margin: 0; }
   .cps-findrow input[type="search"] { flex: 1 1 100%; }
   .cps-findrow select { flex: 1 1 6rem; }
-  .cps-tablebox { height: auto; max-height: calc(100vh - 16rem); }
+  .cps-tablebox { height: auto; max-height: calc(100dvh - 16rem); }
   .cps-table td { height: 2.25rem; }
   .cps-table th.c-tx, .cps-table td.c-tx, .cps-table th.c-rt, .cps-table td.c-rt,
   .cps-table th.c-tt, .cps-table td.c-tt, .cps-table th.c-pw, .cps-table td.c-pw,
@@ -591,7 +591,7 @@ body.cps-link #s-rows, body.cps-link #boot, body.cps-link #fh, body.cps-link #p-
   main.wide { padding-top: .4rem; }
   main.wide > * { margin-top: .3rem; margin-bottom: .3rem; }
   main.wide #p-tools .msg, main.wide #p-tools p { margin: .2rem 0; font-size: .85rem; }
-  main.wide .cps-tablebox { height: clamp(22rem, calc(100vh - 8rem), 70rem); }
+  main.wide .cps-tablebox { height: clamp(22rem, calc(100dvh - 8rem), 70rem); }
 }
 
 /* leaving the site (lib/appinfo.js) */
@@ -614,7 +614,7 @@ dialog.working h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
 .pop-warn { margin: .75rem 0 0; font-weight: 600; }
 
 /* the Apps page's Radio options (apps.js openOptions) */
-dialog.options { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.25rem;
+dialog.options { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.25rem;
   border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink); }
 dialog.options::backdrop { background: rgb(0 0 0 / .6); }
 dialog.options h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
@@ -793,3 +793,24 @@ dialog.working .howto li { font-size: 1.05rem; margin: .4rem 0; }
 #lang-box h3, #lang-box .sw, #lang-box .help, #lang-box .needs { display: none; }
 #steps { max-height: calc(100dvh - 2rem); overflow: auto; }
 #steps .leaving-acts { position: sticky; bottom: -1.25rem; background: var(--surface); padding-block: .6rem; }
+
+/* small touches: see-through borders (they sit on any surface), buttons that give when pressed, a switch knob that
+   stretches as it goes, and windows that come forward. None of it moves for those who asked for no motion. */
+:root { --rule: rgb(15 35 25 / .11); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --rule: rgb(255 255 255 / .09); } }
+:root[data-theme="dark"] { --rule: rgb(255 255 255 / .09); }
+.toggle:not(:checked) { background: var(--fill); }
+#steps .rescue { border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  button, label.add, a.button { transition: transform .1s; }
+  button:not(:disabled):not(.link):active, label.add:active, a.button:active { transform: scale(.97); }
+  .toggle::after { transition: transform .16s, width .16s; }
+  .toggle:active::after { width: 1.2rem; }
+  .toggle:checked:active::after { transform: translateX(.7rem); }
+  dialog[open]:not(#steps) { animation: come-forward .18s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes come-forward { from { opacity: 0; transform: scale(.96); } }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 44rem) {
+  .toggle:active::after { width: 1.5rem; }
+  .toggle:checked:active::after { transform: translateX(.8rem); }
+}
