@@ -218,6 +218,10 @@ static bool run(const char *s)
 		s_why = REMSET_Font(after(s));
 		return !s_why;
 	}
+	if (is(s, "theme")) {                /* the screen's colors, for the web page (app/remset.h) */
+		s_why = REMSET_Theme(after(s));
+		return !s_why;
+	}
 	if (is(s, "ping")) {
 		put(put(b, "@pong "), VERSION_Build());
 		MON_Line(b);
