@@ -1,13 +1,13 @@
 // "Run once" on the Apps page: an app sent by the page's own lib/updater.js opens on the built image in the emulator without a
-// restart, is in the menu and not on the shelf, gets no storage, comes back from the menu, and is gone after a restart. A second
-// one takes its place; a yes to running is no yes to installing.
+// restart, straight in the main flash: it is in the menu and not on the shelf, comes back from the menu, and is gone after a restart,
+// when a second one comes, and when an installed app needs its place. A yes to running is no yes to installing.
 //   make ufw ...; node tests/once_emu.mjs   (needs build/site and UV-5R-Mini-Apps)
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { LineLink } from '../web/lib/remote.js';
 import { radioInfo, askRadio, waitMenu, runOnce, canRun, bye } from '../web/lib/updater.js';
 import { forShelf } from '../web/lib/userapp.js';
-import { buildExtra, appCode } from './userbuild.mjs';
+import { buildExtra, appCode, extImage } from './userbuild.mjs';
 import { PYTHON, ISA } from './python.mjs';
 
 let bad = 0;
@@ -81,5 +81,29 @@ try { await q.cmd('open P25'); } catch { /* */ }
 await q.wait(500);
 check(!(await q.state()).includes('app P25'), 'and nothing opens');
 q.end();
+// installed apps that fill the cache push it out
+const own = await Promise.all(['p25p2', 'nxdn', 'dmr'].map(n => buildExtra(n))), z = new Emu(extImage(own, 'build/tmp/once_ext2.bin'));
+now = await radioInfo(z);
+check(now.ext.length === 3, 'installed: ' + now.ext.map(m => m.name));
+await askRadio(z, false, 1, 'RUN: P25');
+check(await waitMenu(z) === 'go', 'MENU on the radio');
+await runOnce(z, forShelf(p25.data, now, 'P25', appCode('p25')));
+await z.wait(2500);
+await z.is('app P25 ', 'P25 opens beside them');
+await z.home();
+for (const m of own) {
+  await z.cmd('open ' + m.name);
+  await z.wait(2500);
+  await z.is(`app ${m.name} `, 'an installed one opens');
+  await z.home();
+}
+try { await z.cmd('open P25'); } catch { /* */ }
+await z.wait(800);
+check(!(await z.state()).includes('app P25 '), 'P25 has made room for them');
+await z.home();
+await z.cmd('open ' + own[0].name);
+await z.wait(2500);
+await z.is(`app ${own[0].name} `, 'the installed ones still open');
+z.end();
 console.log(bad ? bad + ' FAILED' : 'once_emu: all passed');
 process.exit(bad ? 1 : 0);

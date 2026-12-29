@@ -51,9 +51,11 @@ void              SHELF_ReadHead(const ShelfApp_t *a, uint32_t off, void *to, ui
 /* These return 0, or why not */
 const char       *SHELF_Put(const uint8_t *image, uint32_t size, uint32_t crc);   /* one that SHELF_Fits */
 const char       *SHELF_Remove(uint8_t id);
-/* One app to run without installing it: its image lies at MAP_XSTAGE + 256, size bytes. In the menu until SHELF_OnceDrop,
- * SHELF_Remove of its id, or the next start. */
-const char       *SHELF_OnceEnd(uint32_t size, uint32_t crc, bool (*ok)(const ModHead_t *h));
+/* One app to run without installing it: written into the cache at a (MODULES_OncePlace), its addresses made for there.
+ * SHELF_OnceFits looks at its header before that is written, SHELF_OnceSet lists it. In the menu until another app takes
+ * its place, SHELF_OnceDrop, SHELF_Remove of its id, or the next start. */
+const char       *SHELF_OnceFits(const ModHead_t *m, uint32_t a, uint32_t size, bool (*ok)(const ModHead_t *h));
+const char       *SHELF_OnceSet(uint32_t a, uint32_t crc);
 const ShelfApp_t *SHELF_Once(void);      /* 0: none */
 void              SHELF_OnceDrop(void);
 /* An area that isn't ours: SHELF_Put says "memory in use" when it holds anything without the mark (another firmware's

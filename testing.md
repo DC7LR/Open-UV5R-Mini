@@ -17,9 +17,16 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] Apps page, an app that is not installed, **Run once**: the radio asks `RUN, NOT INSTALLED?`; MENU, and the app opens
       without a restart. By cable, and by Bluetooth from a phone.
 - [ ] EXIT, then open it again from the radio's menu. After switching off and on it is gone.
+- [ ] Run once a big one, then open two or three big installed ones: they open, and the first one leaves the menu.
 - [ ] A big one (P25-P2) the same way.
 - [ ] An app that uses Bluetooth itself, run from a phone: the radio says `PHONE IS CONNECTED`; it opens from the menu after the
       phone has disconnected.
+
+## The phone's screen stays on
+
+- [ ] A phone with a short screen time-out: an app or system update over Bluetooth, reading and writing channels, and the power-on
+      picture. The screen stays on until it is done, then goes off as usual.
+- [ ] Look at another app during a long transfer and come back: the screen stays on again.
 
 ## 2.4G SCOPE (UV-5R-Mini-Apps, a test)
 

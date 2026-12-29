@@ -1,5 +1,6 @@
 // Updates a running radio: single apps or the system (docs/PATCH-UPDATE.md). The same steps as tools/radio_update.py.
 // link: lib/remote.js's SerialRemote or BleRemote (cmd, exclusive, send, onReply).
+import { relocated } from './userapp.js';
 import { crc32, layoutOf, systemOf, headOf, modulesOf, sectorSum, makePatch, roomOf } from './patch.js';
 
 const CHUNK = 96;                        // bytes of data a line
@@ -213,14 +214,17 @@ async function put(link, have, c, { system, mods, removes = [], old = null, log 
   await cmd(link, 'done');
 }
 
-// After MENU on the radio's question with the label 'RUN: ' + name: the app comes and opens, no restart. It is in the radio's
-// menu until the power goes, takes no room and keeps no settings. canRun: the radio's system can (@sys caps).
+// After MENU on the radio's question with the label 'RUN: ' + name: the app comes and opens, no restart. The radio says
+// where in the main flash it goes, and it is sent made for there: nothing is copied. It is in the menu until other apps need that
+// place or the power goes, takes no room on the shelf and keeps no settings. canRun: the radio's system can (@sys caps).
 export const canRun = have => !!(have?.caps & 0x200) && !!have.shelf;
 export async function runOnce(link, m, { log = () => {}, progress = () => {} } = {}) {
   await again(async () => {
-    await cmd(link, `once ${hex(m.size)} ${hex(m.crc)}`, 20000);
-    await sendData(link, m.data, progress);
-    await cmd(link, 'end', 15000);
+    const at = (await cmd(link, 'once ' + hex(m.size), 20000)).map(l => /^up at ([0-9A-F]{8})$/.exec(l)).find(Boolean);
+    if (!at) throw new Refused('the radio did not say where the app goes');
+    const data = relocated(m.data, m.at, parseInt(at[1], 16));   // straight to where it runs
+    await sendData(link, data, progress);
+    await cmd(link, 'end ' + hex(crc32(data)), 15000);
   }, log);
   await cmd(link, 'done');
 }

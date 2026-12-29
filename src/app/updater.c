@@ -648,6 +648,36 @@ static int stage_page(uint32_t at, const uint8_t *p)
 #endif
 }
 
+/* `once`: an app comes straight into its place in the main flash, which the radio chose (@up at ADDR) and the page made its
+ * addresses for. Its first page, with the header, waits in gScratch until the rest is seen to be right. */
+static bool once_page(uint32_t at)
+{
+	if (!at) {
+		for (unsigned i = 0; i < 256u; i++)
+			gScratch[i] = s_page[i];
+		return true;
+	}
+	PATCH_Crypt(MAP_FL(s_at) + at, s_page, 256);
+	return page(MAP_FL(s_at) + at, s_page);
+}
+
+static const char *once_write(uint32_t crc)
+{
+	uint32_t n = s_len < 256u ? s_len : 256u;
+	const char *why;
+
+	FLASH_DropCache(s_at, (s_len + MAP_SECTOR - 1u) & ~(MAP_SECTOR - 1u));
+	if (PATCH_Crc32(PATCH_Crc32(0, gScratch, n), (const uint8_t *)(uintptr_t)(s_at + n), s_len - n) != crc)
+		return "crc";
+	if ((why = SHELF_OnceFits((const ModHead_t *)(void *)gScratch, s_at, s_len, xbig_ok)) != 0)
+		return why;
+	PATCH_Crypt(MAP_FL(s_at), gScratch, 256);
+	if (!page(MAP_FL(s_at), gScratch))
+		return s_fl;
+	FLASH_DropCache(s_at, MAP_SECTOR);
+	return SHELF_OnceSet(s_at, crc);
+}
+
 static bool take(uint8_t v)
 {
 	if (s_off >= s_len)
@@ -663,7 +693,7 @@ static bool take(uint8_t v)
 				return SHELF_Page(at, s_page, s_off - at) == 0;
 			for (uint32_t i = s_off - at; i < 256u; i++)
 				s_page[i] = 0xFF;
-			if (stage_page(s_kind == T_ONCE ? at + 256u : at, s_page))
+			if (s_kind == T_ONCE ? !once_page(at) : stage_page(at, s_page) != 0)
 				return false;
 		}
 	}
@@ -940,7 +970,6 @@ bool UPD_Command(const char *s)
 		MODULES_Evict();                     /* nothing runs while the system is checked */
 		s_head = (PatchHead_t){ .magic = PATCH_MAGIC, .layout = MAP_LAYOUT, .kind = gVariantKind, .steps = v[4],
 		                        .patch_len = v[0], .patch_crc = v[1], .old_sum = v[2], .new_sum = v[3] };
-		SHELF_OnceDrop();                    /* the patch goes where it lies */
 		if (!erase(MAP_FL(MAP_JOURNAL), MAP_SECTOR))
 			return fail("flash");
 		if (!stage_erase(v[0]))
@@ -982,21 +1011,25 @@ bool UPD_Command(const char *s)
 		s_msg = "APP";
 		return true;
 	}
-	if (is(s, "once")) {                 /* an app to run without installing it (module/shelf.h SHELF_OnceEnd) */
+	if (is(s, "once")) {                 /* an app to run without installing it (module/shelf.h) */
 		s += 4;
-		if (!hex(&s, &v[0]) || !hex(&s, &v[1]))
+		if (!hex(&s, &v[0]))
 			return false;
 		if (v[0] < sizeof(ModHead_t) || v[0] > MAP_BIG_LEN)
 			return fail("no room");
-		if (s_patch || s_changed)            /* a patch waits there; or the list of apps is about to be made again */
+		if (s_patch || s_changed)            /* the list of apps is about to be made again */
 			return fail("restart first");
-		if (EXTFLASH_ReadId() != EXTFLASH_ID)
-			return fail("no memory");
 		SHELF_OnceDrop();
-		if (!stage_erase(v[0] + 256u))
-			return fail("memory");
+		if ((s_at = MODULES_OncePlace(v[0])) == 0)
+			return fail("no room");
+		if (!erase(MAP_FL(s_at), (SHELF_Foot(v[0], 1u) + MAP_SECTOR - 1u) & ~(MAP_SECTOR - 1u)))
+			return fail(s_fl);
+		{
+			char t[24];
+			phex(put(t, "@up at "), s_at, 8);
+			MON_Line(t);
+		}
 		s_len = v[0];
-		s_crc = v[1];
 		s_off = 0;
 		s_kind = T_ONCE;
 		s_reason = 0;
@@ -1018,7 +1051,8 @@ bool UPD_Command(const char *s)
 		if (s_kind == T_NONE || s_off != s_len)
 			return fail("not all there");
 		if (s_kind == T_ONCE) {
-			why = SHELF_OnceEnd(s_len, s_crc, xbig_ok);
+			s += 3;
+			why = hex(&s, &v[0]) ? once_write(v[0]) : "crc";
 			s_run = !why;
 		} else
 			why = s_kind == T_SYS ? sys_ready() : s_kind == T_SHELF ? shelf_write() : s_kind == T_XBIG ? xbig_write() : mod_write();
