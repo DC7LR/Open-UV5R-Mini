@@ -55,7 +55,7 @@ extern void ll_hci_adv_set_params(uint16_t min, uint16_t max, uint32_t type, uin
 extern void ll_hci_adv_set_data(uint8_t len, const uint8_t *data);
 extern int  ll_hci_adv_enable(uint8_t enable);
 extern void ll_hci_adv_scan_response_set_data(uint8_t len, const uint8_t *data);
-extern int config_btctler_le_roles, config_btctler_le_hw_nums;
+extern int config_btctler_le_roles, config_btctler_le_hw_nums, config_btctler_le_rx_nums;
 extern void ll_hci_private_free_dma_rx(const uint8_t *packet);
 extern int  ll_hci_long_term_key_request_reply(uint16_t handle, const uint8_t *ltk);
 extern int  ll_hci_long_term_key_request_nagative_reply(uint16_t handle);
@@ -649,6 +649,7 @@ static bool start(void)
 	/* an app with links of its own connects to others too (LE_INIT, LE_MASTER), and may come at any time */
 	config_btctler_le_roles = 0x1F;
 	config_btctler_le_hw_nums = 4;
+	config_btctler_le_rx_nums = s_res ? 10 : 48;   /* beside an app with RAM of its own: else this took 19 KB of the FM heap, and no digital voice fitted */
 	gBtLe.step = 3;
 	btctrler_task_init(hci_transport_h4_controller_instance(), 0);  /* records the transport; no task is made */
 	gBtLe.step = 4;

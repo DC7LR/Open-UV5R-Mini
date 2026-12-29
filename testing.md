@@ -1140,11 +1140,13 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [ ] AUDIO LINK 2.4: it keeps playing while other apps are open, with the headphones sign at the top left. Opening it again from the menu keeps the connection.
 - [ ] AUDIO LINK 2.4: FM radio into headphones without cut-outs, also while another app draws its screen.
 - [ ] AUDIO LINK 2.4: SOUND steps through All, FM radio and Test tune without the headphones dropping (All never starts the FM radio). Radio channels are heard only with the receive-audio wire.
-- [ ] AUDIO LINK 2.4: BITRATE 80, 96, 118 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times. (118 did not keep up on a BTS220, 2026-12-28: 270 of 344 frames a second.)
-- [ ] AUDIO LINK 2.6: carry the speaker out of range and back, or open and close apps: the sound breaks up only for a moment and goes on by itself, without connecting again.
-- [ ] AUDIO LINK 2.6: a channel is about as loud as the FM radio, and its start makes no thump.
-- [ ] AUDIO LINK 2.6 at 96 kbps: ten minutes of the FM RADIO app without the pitch wandering.
-- [ ] AUDIO LINK 2.6 on a radio with the wire: a P25 or DMR call is heard on the radio's speaker and on the Bluetooth speaker.
+- [ ] AUDIO LINK 2.4: BITRATE 80 to 229 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times.
+- [ ] AUDIO LINK 2.7: carry the speaker out of range and back, or open and close apps: the sound breaks up only for a moment and goes on by itself, without connecting again.
+- [ ] AUDIO LINK 2.7: a channel is about as loud as the FM radio, and its start makes no thump.
+- [ ] AUDIO LINK 2.7 at 229 kbps: ten minutes of the FM RADIO app without the pitch wandering.
+- [ ] AUDIO LINK 2.7 on a radio with the wire: a P25 or DMR call is heard on the radio's speaker and on the Bluetooth speaker.
+- [ ] AUDIO LINK 2.7 on a radio without the wire: the P25 app says TO BT with a speaker connected, and a real call is understood on it. DMR, NXDN and the -E apps too.
+- [ ] AUDIO LINK 2.7: other headphones and speakers connect and play at 96 and 229 kbps.
 - [ ] Listen on the Remote page with the FM RADIO app open: no holes in the sound.
 - [ ] A phone and headphones at the same time (TO PHONE on with headphones connected): say what works.
 

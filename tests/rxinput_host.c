@@ -10,6 +10,8 @@
 #include "radio/radio.h"
 #include "ui/theme.h"
 
+#include "bt/bt.h"
+BtRaw_t gBtRaw;
 bool AUDIO_On(void);
 bool AUDIO_On(void) { return false; }
 uint8_t gRxAudio, gWireFound;

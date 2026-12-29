@@ -268,6 +268,22 @@ Rates (BTS220 speaker, NRF radio without the wire, counters in the app, 2026-12-
 | After a stall (the queue stays full) | 144 to 240 until the app's clock was restarted | 344 within 2 seconds |
 | Channel open | 344, 144 after a stall | 344, no samples lost |
 | FM RADIO app | 344 to 352, 100 to 400 samples of 37,500 lost a second (measured with half of the fix) | 344 to 352, no samples lost once open |
-| 118 kbit/s, quiet channel | not measured | 270 to 318: more than the link carries |
+| 118 kbit/s, quiet channel | not measured | 270 to 318: more than packets of 1 slot carry |
 
-Two causes: `tx_fill` left the chip's second transmit buffer empty while the first waited, so a full queue moved at half speed, and the app sent its whole backlog instead of going on from now. Decoded P25 voice (a replayed call) reached the speaker at half rate: a main loop pass is 132 ms there, and beside AUDIO LINK there is not enough RAM for P25's sound buffer on the internal input.
+Two causes: `tx_fill` left the chip's second transmit buffer empty while the first waited, so a full queue moved at half speed, and the app sent its whole backlog instead of going on from now.
+
+### Bigger packets, and decoded voice (2026-12-28, the same radio and speaker)
+
+- As the master the radio asks for packets of 3 slots (`LMP_max_slot_req`) once the link is up, and sends DH3 (183 bytes) when the other side accepts; the BTS220 does. It receives packets of 1 slot only and refuses longer ones. At 229 kbit/s the link carried 31,000 bytes a second in about 460 exchanges.
+- The app got its 4 packet credits back once a pass of the main loop: 4 packets a pass were all it could send in a long one. It now collects them when a send is refused.
+- The controller's 48 LE receive buffers (14 KB) fell into the FM heap beside AUDIO LINK. It has 10 there now, so P25, NXDN and DMR find room for their voice.
+- `FMRX_PcmPut` hands an app's voice (8 kHz) to the app that mirrors the sound, when that one sets `gBtRaw.spare[1]`.
+
+| 229 kbit/s, frames a second (344.5 is real time) | Sent | Samples lost |
+| --- | --- | --- |
+| Quiet channel, channel open | 344 to 348 | none |
+| FM RADIO app | 340 to 356 | about 1,000 in 14 seconds |
+| P25, a replayed call, internal input | keeps up, no send refused | none, all 50 voice frames a second decoded |
+| NXDN48, the same | keeps up, no send refused | none, the same |
+
+Not tried: a real call, a radio with the wire, another speaker or headphones.

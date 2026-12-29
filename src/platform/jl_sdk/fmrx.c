@@ -2,6 +2,7 @@
 #include "app/audiolink.h"
 #include "app/rxinput.h"
 #include "platform/jl_sdk/fmrx.h"
+#include "bt/bt.h"
 #include "app/apps.h"
 #include "bsp/ac695n.h"
 #include "driver/io.h"
@@ -1492,8 +1493,6 @@ __attribute__((section(".ramfunc.fm"))) void FMRX_PcmPump(void)
 				b[k * 6u + j] = (int16_t)(a + (z - a) * (int32_t)(j + 1u) / 6);
 			s_pprev = (int16_t)z;
 		}
-		if (s_mirror)                        /* the voice to a Bluetooth speaker: 48 000 a second, as a beep */
-			s_mirror(FMRX_MIRROR_BEEP, b, 48u);
 		dac_put(b, 48);
 	}
 	s_pumping = false;
@@ -1504,7 +1503,6 @@ bool FMRX_PcmStart(void)
 	s_pcm_phone = false;
 	if (s_rx_drive && (AUDIO_On() || s_mirror)) {
 		s_pin = s_pout = 0;
-		s_pprev = 0;
 		s_phone_ms = SYSTEM_Ms();
 		s_pcm_phone = true;
 		return true;
@@ -1524,23 +1522,23 @@ bool FMRX_PcmStart(void)
 	return true;
 }
 
+/* the voice to a Bluetooth speaker: to an app that said it takes it (AUDIO LINK 2.7), an older one would play it as a beep */
+static void pcm_mirror(const int16_t *x, uint32_t n)
+{
+	FmrxMirror_t m = s_mirror;
+
+	if (m && n && gBtRaw.spare[1])
+		m(FMRX_MIRROR_PCM, x, n);
+}
+
 uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n)
 {
 	uint32_t k = 0;
 
 	if (s_pcm_phone) {
-		k = s_mirror ? 320u : PCM_LEN;       /* a speaker's app keeps 43 ms */
-		k -= phone_queued() < k ? phone_queued() : k;
+		k = PCM_LEN - phone_queued();
 		k = k < n ? k : n;
-		if (s_mirror)
-			for (uint32_t i = 0; i < k; i++) {
-				int16_t b[6];
-
-				for (int j = 0; j < 6; j++)
-					b[j] = (int16_t)(s_pprev + (x[i] - s_pprev) * (j + 1) / 6);
-				s_pprev = x[i];
-				s_mirror(FMRX_MIRROR_BEEP, b, 6u);
-			}
+		pcm_mirror(x, k);
 		AUDIO_Pcm8k(x, k);
 		s_pin += k;
 		return k;
@@ -1552,6 +1550,7 @@ uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n)
 		s_pcm[s_pin & (PCM_LEN - 1u)] = x[k++];
 		s_pin++;
 	}
+	pcm_mirror(x, k);
 	return k;
 }
 

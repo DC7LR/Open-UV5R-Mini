@@ -17,18 +17,19 @@ HEAD = r'''
 #define WIRE_RATE 24000u
 '''
 WORLD = r'''
-static struct { int16_t d_fm[FM_RING], d_beep[BEEP_RING]; SRing_t wire, fm, beep; } s_w, *W = &s_w;
+static struct { int16_t d_fm[FM_RING], d_beep[BEEP_RING]; SRing_t wire, fm, beep, voice; } s_w, *W = &s_w;
+static bool s_wire_on;
 '''
 MAIN = r'''
 int main(void)
 {
 	int bad = 0;
-	W->wire.d = W->fm.d = W->d_fm; W->wire.size = W->fm.size = FM_RING; W->beep.d = W->d_beep; W->beep.size = BEEP_RING;
-	for (int what = 0; what < 2; what++) {   /* the receiver, the FM radio */
-		uint32_t in = 0, sent = 0, rate = what ? FM_RATE : WIRE_RATE;
+	W->wire.d = W->fm.d = W->d_fm; W->wire.size = W->fm.size = FM_RING; W->voice.d = W->d_fm; W->voice.size = FM_RING; W->beep.d = W->d_beep; W->beep.size = BEEP_RING;
+	for (int what = 0; what < 3; what++) {   /* the receiver, the FM radio, an app's voice in the bunches of a P25 call */
+		uint32_t in = 0, sent = 0, rate = what == 2 ? 8000u : what ? FM_RATE : WIRE_RATE;
 		double t = 0, last = 0, prev = 0;
 		unsigned gaps = 0, lost = 0, n = 0;
-		SRing_t *q = what ? &W->fm : &W->wire;
+		SRing_t *q = what == 2 ? &W->voice : what ? &W->fm : &W->wire;
 		srand(1); q->r = q->w = 0; rs_start(44100u);
 		while (t < 30) {
 			t += .001 + .005 * rand() / RAND_MAX + (rand() % 100 ? 0 : .012);    /* a pass of the main loop, one in 100 slow */
@@ -37,19 +38,20 @@ int main(void)
 				ring_put(q, (int16_t)(8000 * sin(2 * 3.14159265 * 400 * in / rate)));
 				in++;
 			}
-			while (what ? (uint16_t)(q->w - q->r) / (128u * FM_RATE / 44100u + 1u) >= 8u : (uint32_t)(t * 44100 / 128) >= sent + 8u) {
+			if (what == 2) t += .05 + .07 * rand() / RAND_MAX;           /* and its long turns of the main loop */
+			while (what == 1 ? (uint16_t)(q->w - q->r) / (128u * FM_RATE / 44100u + 1u) >= 8u : (uint32_t)(t * 44100 / 128) >= sent + 8u) {
 				for (int f = 0; f < 8; f++, sent++) {
 					int16_t out[128];
 					radio_block(out);
 					for (int i = 0; i < 128; i++, n++) {     /* a tone has no corners: a jump of its slope is a pop */
 						double slope = out[i] - last;
-						if (n > 44100u && fabs(slope - prev) > 400 * (what ? .5 : 1)) gaps++;
+						if (n > 44100u && fabs(slope - prev) > 400 * (what == 1 ? .5 : 1)) gaps++;
 						prev = slope; last = out[i];
 					}
 				}
 			}
 		}
-		printf("%s %s: %u corners in the sound, %u samples lost in 30 s\n", gaps || lost ? "FAIL" : "ok  ", what ? "FM radio" : "receiver", gaps, lost);
+		printf("%s %s: %u corners in the sound, %u samples lost in 30 s\n", gaps || lost ? "FAIL" : "ok  ", what == 2 ? "voice   " : what ? "FM radio" : "receiver", gaps, lost);
 		bad += gaps || lost;
 	}
 	return bad;

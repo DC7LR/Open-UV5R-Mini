@@ -393,21 +393,24 @@ static struct {
 	Remote_t r;
 	int16_t  signed_bitoff;
 	bool     master;                     /* we paged: no clock following, the LMP requests are ours */
+	bool     big;                        /* the other side takes packets of 3 slots (LMP max slot) */
 	uint32_t rx_count;                   /* packets seen by the interrupt */
 } cn;
-static uint8_t s_err_n;                   /* receive errors traced on this link */
+static uint8_t s_err_n __attribute__((section(".btram.bss")));                   /* receive errors traced on this link */
 static uint8_t s_rxb[2][96] __attribute__((aligned(4), section(".bredr_ctl_bulk")));   /* a received packet, by buffer index (1 slot packets only) */
-static uint8_t s_txb[2][32] __attribute__((aligned(4), section(".bredr_ctl_bulk")));   /* a packet to send, by buffer index */
+#define BIG_MAX  183u                    /* what a DH3 packet carries, 3 slots; a DH1 27, 1 slot */
+static uint8_t s_txb[2][184] __attribute__((aligned(4), section(".bredr_ctl_bulk")));   /* a packet to send, by buffer index */
 
 /* queues between the interrupt and the main loop: the interrupt puts (rx) and takes (tx); the main loop does the opposite with the
  * interrupt off for the other side's index */
 #define QN 8u
 static Pkt_t s_qrx[QN] __attribute__((section(".btram.bss")));
-static volatile uint8_t s_rx_h, s_rx_t;
+static volatile uint8_t s_rx_h __attribute__((section(".btram.bss"))), s_rx_t __attribute__((section(".btram.bss")));
 static Pkt_t s_qlmp[QN] __attribute__((section(".btram.bss")));
-#define AQN 64u                          /* the host's data to the link, in pieces of 27 bytes: five of BT AUDIO's packets, 115 ms of sound */
-static Pkt_t s_qacl[AQN] __attribute__((section(".btram.bss")));
-static volatile uint8_t s_lmp_h, s_lmp_t, s_acl_h, s_acl_t;
+#define AQN 4096u                        /* the host's data to the link, in pieces: a length, an llid and the bytes. 140 ms of sound at 229 kbit/s */
+static uint8_t s_qacl[AQN] __attribute__((section(".btram.bss")));
+static volatile uint16_t s_acl_h __attribute__((section(".btram.bss"))), s_acl_t __attribute__((section(".btram.bss")));
+static volatile uint8_t s_lmp_h __attribute__((section(".btram.bss"))), s_lmp_t __attribute__((section(".btram.bss")));
 
 static void tx_fill(void *f)
 {
@@ -416,7 +419,6 @@ static void tx_fill(void *f)
 	for (unsigned k = 0; k < 2; k++) {
 		unsigned i = first ^ k;
 		Pkt_t *p;
-		int type;
 
 		if (!(F8(f, FR_TXBUF + i) & 1u)) {
 			if (k || first != (F8(f, FR_TXTOG) & 1u))
@@ -424,22 +426,25 @@ static void tx_fill(void *f)
 			continue;                    /* that one is still to be sent. The other goes after it: with it left empty a full queue moved at
 			                              * half speed, and a speaker's sound that fell behind never caught up */
 		}
-		if (s_lmp_h != s_lmp_t) {
-			p = &s_qlmp[s_lmp_t % QN];
-			type = 3;                    /* DM1 */
-		} else if (s_acl_h != s_acl_t) {
-			p = &s_qacl[s_acl_t % AQN];
-			type = 4;                    /* DH1 */
-		} else
+		if (s_lmp_h == s_lmp_t && s_acl_h != s_acl_t) {
+			uint16_t t = s_acl_t;
+			uint8_t len = s_qacl[t++ % AQN], llid = s_qacl[t++ % AQN];
+
+			for (unsigned j = 0; j < len; j++)
+				s_txb[i][j] = s_qacl[t++ % AQN];
+			__write_reg_txinfo(f, (int)i, s_txb[i], len, llid, 1, len > 27u ? 11 : 4);   /* DH3, DH1 */
+			__clean_reg_txempty(f, (int)i);
+			s_acl_t = t;
+			continue;
+		}
+		if (s_lmp_h == s_lmp_t)
 			return;
+		p = &s_qlmp[s_lmp_t % QN];
 		for (unsigned j = 0; j < p->len; j++)
 			s_txb[i][j] = p->d[j];
-		__write_reg_txinfo(f, (int)i, s_txb[i], p->len, p->llid, 1, type);
+		__write_reg_txinfo(f, (int)i, s_txb[i], p->len, p->llid, 1, 3);   /* DM1 */
 		__clean_reg_txempty(f, (int)i);
-		if (type == 3)
-			s_lmp_t++;
-		else
-			s_acl_t++;
+		s_lmp_t++;
 	}
 }
 
@@ -522,6 +527,7 @@ static void conn_start(void *f)
 	cn.r = pg.r;
 	cn.signed_bitoff = pg.last_signed;
 	cn.rx_count = 0;
+	cn.big = false;
 	s_rx_h = s_rx_t = s_lmp_h = s_lmp_t = s_acl_h = s_acl_t = 0;
 	for (int i = 0; i < 2; i++) {
 		__write_reg_lmprxptr(f, i, s_rxb[i]);
@@ -689,6 +695,8 @@ static void features_get(uint8_t f[8])
 {
 	for (int i = 0; i < 8; i++)
 		f[i] = FEATURES[i];
+	if (cn.master)
+		f[0] |= 1;                       /* packets of 3 slots, that we send (BTCTL_AclOut) */
 	if (s_ssp_host) {
 		f[6] |= 0x18;                    /* bit 51: secure simple pairing (controller), bit 52: encapsulated PDUs */
 		f[7] |= 0x80;                    /* bit 63: extended features */
@@ -746,6 +754,11 @@ static void check_up(void)
 	e[9] = 1;                            /* ACL */
 	e[10] = 0;                           /* not encrypted */
 	host_event(0x03, e, 11);
+	if (cn.master) {                     /* a speaker: packets of 3 slots, 183 bytes instead of 27, if it agrees */
+		uint8_t three = 3;
+
+		lmp_send(46, 0, &three, 1);
+	}
 }
 
 /* ------------------------------------------------------------------------------------------------- legacy pairing, authentication, encryption */
@@ -1502,6 +1515,8 @@ static void lmp_rx(const uint8_t *d, uint8_t n)
 	case 38:                             /* version response: nothing to do */
 	case 40:                             /* features response */
 	case 3:                              /* accepted: the master's host connection request, then setup complete */
+		if (n >= 2u && d[1] == 46u)          /* our request below */
+			cn.big = cn.master;
 		if (n >= 2u && (d[1] == 61u || d[1] == 62u))
 			ss_next();
 		if (n >= 2u && d[1] == 8u && sec.st == S_IIN) {          /* we started the PIN pairing: our half of the combination key */
@@ -1599,7 +1614,13 @@ static void lmp_rx(const uint8_t *d, uint8_t n)
 		conn_close(n > 1 ? d[1] : 0x13, true);
 		break;
 	}
-	case 45: case 46: case 55:           /* max slot, max slot request, supervision timeout: accepted as they are */
+	case 46:                             /* may it send longer packets? No: we receive packets of one slot */
+		lmp_not_accepted(tid, op, 0x20);
+		break;
+	case 45:                             /* max slot: how long ours may be */
+		cn.big = cn.master && n > 1u && d[1] >= 3u;
+		/* fall through */
+	case 55:                             /* supervision timeout: accepted as it is */
 		lmp_accepted(tid, op);
 		break;
 	case 8: case 9: case 11: case 12: case 15: case 16: case 17: case 18:
@@ -1669,27 +1690,28 @@ void BTCTL_Disconnect(uint8_t reason)
 int BTCTL_AclOut(const uint8_t *pk, uint16_t len)
 {
 	unsigned pb = (pk[1] >> 4) & 3u;
-	uint16_t dl = (uint16_t)(pk[2] | pk[3] << 8), off = 0;
-	unsigned need;
+	uint16_t dl = (uint16_t)(pk[2] | pk[3] << 8), off = 0, h;
+	unsigned most = cn.big ? BIG_MAX : 27u;
 
 	if (!lk.up || (uint16_t)(4u + dl) > len || (pk[0] | (pk[1] & 0x0Fu) << 8) != (int)HANDLE)
 		return -1;
-	need = (dl + 26u) / 27u;
-	local_irq_disable();
-	{
-		unsigned room = AQN - (uint8_t)(s_acl_h - s_acl_t);
-
-		local_irq_enable();
-		if (need > room)
-			return -1;
-	}
+	h = s_acl_h;                         /* only we move it: the interrupt sees the packet when all of it is there */
+	if (dl + 2u * ((dl + most - 1u) / most) > AQN - (uint16_t)(h - s_acl_t))
+		return -1;
 	while (off < dl) {
-		uint8_t n = (uint8_t)(dl - off > 27u ? 27u : dl - off);
+		uint8_t n = (uint8_t)(dl - off > most ? most : dl - off);
 
-		if (!pkt_push(s_qacl, AQN, &s_acl_h, &s_acl_t, (uint8_t)(off ? 1 : (pb == 1u ? 1 : 2)), pk + 4 + off, n))
-			return -1;
+		s_qacl[h++ % AQN] = n;
+		s_qacl[h++ % AQN] = off || pb == 1u ? 1 : 2;
+		for (unsigned i = 0; i < n; i++)
+			s_qacl[h++ % AQN] = pk[4u + off + i];
 		off = (uint16_t)(off + n);
 	}
+	local_irq_disable();
+	s_acl_h = h;
+	if (cn.up)
+		tx_fill(cn.f);
+	local_irq_enable();
 	return 0;
 }
 
