@@ -165,7 +165,7 @@ function showNews(n) {
 const kindOf = () => Object.keys(KINDS).find(k => KINDS[k].kind === have?.kind);
 
 // --- the shelf
-const BADGE = { installed: 'Installed', update: 'Update', available: '', old: 'Needs newer system', builtin: 'Part of the system', unknown: 'Installed' };
+const BADGE = { installed: 'Installed', update: 'Update', available: '', old: 'Needs newer system', classic: 'Needs classic Bluetooth', builtin: 'Part of the system', unknown: 'Installed' };
 
 function wanted(x) {
   const t = search.trim().toLowerCase();
@@ -187,6 +187,7 @@ function row(x) {
   if (x.bt) tags.append(el('i', null, 'BT'));
   if (hasPage(x.name)) tags.append(el('i', null, 'web page'));
   if (x.state === 'old') tags.append(el('i', 'w', 'needs newer system'));
+  if (x.state === 'classic') tags.append(el('i', 'w', 'needs classic Bluetooth'));
   if (x.state === 'builtin') tags.append(el('i', null, 'built in'));
   if (x.theirs) tags.append(el('i', null, 'from ' + x.label));
   const open = tracked(x) && countOf(counts, x.name).open;
@@ -267,6 +268,19 @@ function reports(x) {
   return p;
 }
 
+// an app that needs classic Bluetooth, and a radio without it: how to get it. The Features window does it, with no flashing
+function classicHelp() {
+  const d = el('div', 'app-warn'), l = el('ol'), go = el('button', 'primary', 'Turn on Classic Bluetooth'), p = el('p', 'small', 'Or tick Classic Bluetooth in '), a = el('a', null, 'Build and flash');
+  l.append(el('li', null, 'Press the button. The radio’s features open, with Classic Bluetooth ticked.'), el('li', null, 'Press Save and send, then MENU on the radio.'),
+    el('li', null, 'Wait for the restart and connect again. Install is here then.'));
+  go.type = 'button'; go.disabled = busy || !have || !!own;
+  go.onclick = () => { $('a-sheet').close(); openOptions('ENABLE_BT_CLASSIC'); };
+  a.href = 'flash.html#h-features';
+  p.append(a, ' and flash that build with the cable.');
+  d.append(el('p', null, 'This radio’s firmware has Classic Bluetooth switched off, and this app needs it. To turn it on:'), l, go, p);
+  return d;
+}
+
 function card(x) {
   const c = el('article', 'app-card' + (picked.has(x.id) ? ' picked' : '')), b = el('div', 'app-body');
   const head = el('div', 'app-head');
@@ -284,6 +298,7 @@ function card(x) {
   if (x.move) bits.push('moving it makes room in the main flash');
   if (x.moves) bits.push('the apps of the external flash run in its place');
   if (x.other) bits.push('built a little differently from the site\'s');
+  if (x.state === 'classic') b.append(classicHelp());
   if (x.bt) bits.push('needs a system built with Bluetooth');
   const meta = el('p', 'app-meta', bits.join(' · '));
   meta.append(...appAuthor(x.author));
@@ -695,7 +710,7 @@ const updateSystem = (chosen = null) => run(async () => {
 
 // --- Radio options: the version chosen under System, built with other switches, and what changed sent
 let opts = null;                         // while the window is open: {sw, list}
-async function openOptions() {
+async function openOptions(want = '') {       // want: a switch to turn on, already ticked
   if (busy || !have || own) return;
   try {
     const v = await loadVersion(BASE, index, $('a-sysver').value, log);
@@ -713,6 +728,9 @@ async function openOptions() {
       if (needs) needs.textContent = what;
     }
     $('a-optpop').showModal();
+    const box = want && $('ot-' + want);
+    if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); box.closest('[id^="od-"]')?.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); }
+    else if (want) $('a-optwarn').after(el('p', 'msg warn', 'This version has no such switch: choose a newer one under System.'));
   } catch (e) { msg('Radio options: ' + e.message, 'bad'); }
 }
 function sendOptions() {
@@ -851,7 +869,7 @@ $('a-sysver').addEventListener('change', e => {
   if (e.target.value.startsWith('branch:')) pickBranch(e.target.value.slice(7)); else render();
 });
 $('a-sys').addEventListener('click', () => updateSystem());
-$('a-opts').addEventListener('click', openOptions);
+$('a-opts').addEventListener('click', () => openOptions());
 $('a-optclose').addEventListener('click', () => $('a-optpop').close());
 $('a-optsend').addEventListener('click', sendOptions);
 $('a-fgn-ok').addEventListener('change', e => { $('a-fgn-erase').disabled = !e.target.checked; });
