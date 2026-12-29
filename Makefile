@@ -5,8 +5,7 @@
 #
 # Output: build/fw/firmware.elf and build/fw/firmware.bin (raw image for the app.bin slot at 0x01E00100).
 #
-# With JieLi's libraries in build/sdk/ (tools/sdk/fm_libs.sh) it has the FM radio and Bluetooth, without them neither;
-# see docs/BLUETOOTH.md.
+# JieLi's libraries (FM radio, Bluetooth) are in third_party/jieli/ and copied to build/sdk/ below; docs/BLUETOOTH.md.
 
 TOOLCHAIN ?=
 CC      := $(if $(TOOLCHAIN),$(TOOLCHAIN)/,)clang
@@ -17,6 +16,8 @@ SIZE    := $(if $(TOOLCHAIN),$(TOOLCHAIN)/,)llvm-size
 BUILD := build/fw
 TARGET := $(BUILD)/firmware
 
+# JieLi's libraries, before features.mk: it leaves FM and Bluetooth out when they are not in build/sdk/
+SDK_COPIED := $(shell test -f build/sdk/btctrler.a || sh tools/sdk/fm_libs.sh)
 # The sources, and which ones each feature switch leaves out: sources.mk, shared with the Bluetooth edition's build
 # inside JieLi's SDK (tools/sdk/open_uv5r.mk).
 include features.mk
