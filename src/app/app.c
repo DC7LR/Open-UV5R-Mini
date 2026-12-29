@@ -3576,6 +3576,20 @@ static bool home_open(void)
 	return s_app && HOME_Get() && MODULES_Id(s_app) == HOME_Get();
 }
 
+/* An app with RAM of its own takes it from the Bluetooth heap (loader.c, BTLE_Reserve): the controller stops, and a connected
+ * phone would be cut off. True: not now. */
+static bool cuts_phone(const AppDef_t *a)
+{
+#if BT_LE_ENABLE
+	const ModHead_t *h = MODULES_HeadOf(a);
+
+	return h && a != s_bg && h->data_start == MAP_RES_RAM && BT_IsConnected();
+#else
+	(void)a;
+	return false;
+#endif
+}
+
 static void app_open(const AppDef_t *a)
 {
 	ModRow_t r;
@@ -3591,6 +3605,13 @@ static void app_open(const AppDef_t *a)
 		UI_PrintPadded(TR_OPENING, 2, 118, COLOR_INFO, COLOR_BG, 21);
 	if (!(a = app_ready(a)))
 		return;
+	if (cuts_phone(a)) {
+		note(TR_PHONE_IS_CONNECTED, COLOR_WARN);
+		s_menu_say = TR_PHONE_IS_CONNECTED;
+		s_redraw = true;
+		RADIO_Beep(400, 120);
+		return;
+	}
 	s_paused = false;
 	find_free(a);
 	if (a == &APP_UPDATE)
@@ -3750,7 +3771,7 @@ static void bg_tick(void)
 
 		s_bg_again = 0;
 		s_boot_id = 0;
-		if (a && (a = app_ready(a)) != 0) {
+		if (a && (a = app_ready(a)) != 0 && !cuts_phone(a)) {
 			MODULES_Open(a);
 			APPDATA_Open(a);             /* its settings */
 			s_boot_app = boot ? a : 0;

@@ -596,6 +596,9 @@
 #ifndef TR_PAIR_YOUR_PHONE_NOW
 #define TR_PAIR_YOUR_PHONE_NOW "PAIR YOUR PHONE NOW" /* max 21 */
 #endif
+#ifndef TR_PHONE_IS_CONNECTED
+#define TR_PHONE_IS_CONNECTED "PHONE IS CONNECTED" /* max 21 */
+#endif
 #ifndef TR_CODE
 #define TR_CODE "CODE " /* max 8 */
 #endif
