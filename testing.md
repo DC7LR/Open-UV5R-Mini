@@ -16,8 +16,8 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
   After EXIT or a return to FM, key beeps and normal reception work. Check sleep and wake too.
 - [x] No wire: channels on the main screen are heard on the phone over Bluetooth (Sean, NRF, 2026-12-28; that system needed AUDIO LINK opened first)
 - [x] Listen right after the radio was switched on: it plays on the phone without opening AUDIO LINK (Sean, NRF without the wire, 2026-12-28)
-- [ ] Phone connected and listening, then AUDIO LINK is opened: the radio says PHONE IS CONNECTED, does not open it, and the sound goes on
-- [ ] AUDIO LINK 2.4 opened with no phone connected, left with EXIT: the phone can connect again without a restart
+- [ ] Phone connected and listening, then AUDIO LINK is opened: the radio says PHONE IS CONNECTED, does not open it, and the sound goes on (NRF, 2026-12-28, with a PC on the link: refused, the link stayed; the sound was not listened to)
+- [ ] AUDIO LINK 2.4 opened with no phone connected, left with EXIT: the phone can connect again without a restart (NRF, 2026-12-28: a PC could; no phone yet)
 - [ ] Remote > Listen with the squelch open plays analog audio. Stop and disconnect in separate tries.
   A decoder can then take the input. Check AUDIO LINK started on the radio can still wait for a phone.
 - [ ] On a radio with the PC6 wire, an upgrade goes on using the wire (RX AUDIO is AUTO). P25 plays a real call in the app and as a mode,
