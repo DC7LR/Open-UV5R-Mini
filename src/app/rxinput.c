@@ -1,4 +1,5 @@
 /* Open-UV5R-Mini: which input a receiver app listens on. See app/rxinput.h. */
+#include "bt/bt.h"
 #include "app/rxinput.h"
 #include "app/audiolink.h"
 #include "driver/bk4819.h"
@@ -137,7 +138,7 @@ bool RXIN_Open(const char *name, bool voice)
 	row(4, gWireFound == WIRE_THERE ? TR_WIRE_DETECTED : gWireFound == WIRE_NONE ? TR_WIRE_NOT_DETECTED : TR_WIRE_NOT_CHECKED,
 	    gWireFound == WIRE_THERE ? COLOR_RX : COLOR_WARN);
 	row(5, in ? TR_RX_USING_INTERNAL : TR_RX_USING_WIRE, COLOR_TEXT);
-	if (voice && !(in && AUDIO_On())) {  /* with Listen on, the voice goes to the phone */
+	if (voice && !(in && (AUDIO_On() || (gBtRaw.links && gBtRaw.spare[1])))) {  /* the voice goes to a phone (Listen) or to a Bluetooth speaker */
 		row(7, in ? TR_RX_INFO_ONLY : gWireFound == WIRE_NONE ? TR_RX_WIRE_FORCED : "", COLOR_WARN);
 		row(8, in ? TR_RX_NO_VOICE : "", COLOR_WARN);
 	}

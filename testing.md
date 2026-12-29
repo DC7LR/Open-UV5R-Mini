@@ -37,7 +37,11 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] PAGER as MODULATION POCSAG and FLEX: the bottom line says the page, FM afterwards sounds as before
 - [ ] Listen on the Remote page, no wire: a P25 or DMR call with MODULATION P25 or DMR is heard on the phone; the bottom line says VOICE TO THE PHONE
 - [ ] UPDATE screen: EXIT while an app is coming in cancels it, and the page can send again. (Cut off by the PC, the radio gave up after 20 seconds and took the app again: tried on an NRF radio, 2026-12-28)
-- [ ] AUDIO LINK 2.4 with a speaker that wants pairing at once (BTS220): it pairs, plays, and connects again after both were off
+- [x] A speaker that wants pairing at once (BTS220) pairs and plays (Sean, NRF, 2026-12-28, AUDIO LINK 2.4)
+- [ ] AUDIO LINK 2.5: a station on the main screen plays on the speaker without pops; try with dual watch on and off
+- [ ] AUDIO LINK 2.5: the FM radio on the speaker at BITRATE 118 KBPS is steadier than at 96, with no dropouts
+- [ ] Remote > Listen, then FM RADIO on the radio: the station is heard on the phone; leaving FM RADIO, the channels are again (NRF, 2026-12-28, over the cable: 5,987 samples a second leave the radio; not heard on a phone yet)
+- [ ] While Listen plays the radio's top bar shows a phone with sound waves; it goes when Listen is stopped or the phone disconnects (NRF, 2026-12-28: set and cleared, read over the cable)
 - [ ] AUDIO LINK 2.4 on a system with classic Bluetooth, no wire: a station is heard in the headphones, its first word whole; key beeps come back when it ends
 - [ ] No wire, Listen on (Remote page): P25 and DMR show TO PHONE, and a call is heard on the phone. (NRF, 2026-12-28: the screens change; no call yet.)
 - [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
@@ -1136,7 +1140,23 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [ ] AUDIO LINK 2.4: it keeps playing while other apps are open, with the headphones sign at the top left. Opening it again from the menu keeps the connection.
 - [ ] AUDIO LINK 2.4: FM radio into headphones without cut-outs, also while another app draws its screen.
 - [ ] AUDIO LINK 2.4: SOUND steps through All, FM radio and Test tune without the headphones dropping (All never starts the FM radio). Radio channels are heard only with the receive-audio wire.
-- [ ] AUDIO LINK 2.4: BITRATE 80, 96, 118 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times.
+- [ ] AUDIO LINK 2.4: BITRATE 80 to 229 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times.
+- [ ] AUDIO LINK 2.7: carry the speaker out of range and back, or open and close apps: the sound breaks up only for a moment and goes on by itself, without connecting again.
+- [ ] AUDIO LINK 2.7: a channel is about as loud as the FM radio, and its start makes no thump.
+- [ ] AUDIO LINK 2.7 at 229 kbps: ten minutes of the FM RADIO app without the pitch wandering.
+- [ ] AUDIO LINK 2.7 on a radio with the wire: a P25 or DMR call is heard on the radio's speaker and on the Bluetooth speaker.
+- [ ] AUDIO LINK 2.7 on a radio without the wire: the P25 app says TO BT with a speaker connected, and a real call is understood on it. DMR, NXDN and the -E apps too.
+- [ ] AUDIO LINK 2.7: turn and carry the radio while it plays. The sound gets duller instead of choppy, and comes back after a lost link by itself.
+- [x] `ENABLE_APP_FMTX=1` with a Bluetooth speaker connected: FM RADIO on an empty frequency, 0: an FM receiver beside the radio hears the tone, and the speaker stays connected after 0 again. (Sean, 2026-12-28: heard on 93.9; that the speaker stays connected was read over the cable.)
+- [ ] AUDIO LINK 2.7: other headphones and speakers connect and play at 96 and 229 kbps.
+- [ ] BT SPEAKER 0.1: a phone finds the radio, connects, and music plays on the radio's speaker for ten minutes without gaps. A PC too.
+- [ ] BT SPEAKER 0.1: pause and play on the phone; volume with UP and DOWN; disconnect and connect again without pairing again, also after EXIT.
+- [x] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: a phone's music is heard on an FM receiver beside the radio. (Sean, 2026-12-28, on 93.9, up to 4 cm away.)
+- [ ] BT SPEAKER 0.2: * and # change the FM frequency, 5 the power (LOW, HIGH). Pausing takes it off the air after 3 seconds.
+- [ ] BT SPEAKER 0.2: a phone paired with the radio for the Remote page also finds it as a speaker, without removing that pairing. (With the Remote page connected the app does not open: PHONE IS CONNECTED. Sean, 2026-12-29. Disconnect the page first.)
+- [ ] AUDIO LINK after this update: a speaker paired before is paired once more and plays.
+- [ ] BT SPEAKER 0.1: after EXIT the receiver, the key beeps and the FM radio work as before.
+- [ ] Listen on the Remote page with the FM RADIO app open: no holes in the sound.
 - [ ] A phone and headphones at the same time (TO PHONE on with headphones connected): say what works.
 
 ## VOX ends only its own transmissions

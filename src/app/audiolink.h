@@ -24,6 +24,7 @@ void AUDIO_Start(void);
 void AUDIO_Stop(void);
 bool AUDIO_On(void);
 void AUDIO_Pcm8k(const int16_t *x, uint32_t n);   /* a mode's decoded voice (from FMRX_PcmPut) */
+void AUDIO_Fm(const int16_t *x);          /* 32 frames of the FM radio's sound, from its interrupt (fmrx.c) */
 void AUDIO_Tick(bool may_wire);          /* the main loop: the wire for analog when the main screen has the receiver */
 void AUDIO_Release(void);                /* an app or a mode is about to take the wire */
 bool AUDIO_Line(char *out);              /* the next line (AUDIO_LINE characters and a 0), or false */

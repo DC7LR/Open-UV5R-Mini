@@ -871,6 +871,8 @@ static void status_fill(void)
 			v->fkey = gBtRaw.links ? UI_F_PHONES : UI_F_PHONES_WAITS;
 	}
 #endif
+	if (!s_fkey && AUDIO_On())           /* the sound goes to a phone or a computer (Listen) */
+		v->fkey = UI_F_LISTEN;
 	if (!s_fkey && s_news && (v->fkey == UI_F_NONE || (gAppsUptimeMs & 1024u)))   /* both: in turn */
 		v->fkey = UI_F_NEWS;
 	/* a bar for each quarter of the percentage begun, so it agrees with the learned full voltage (app/battery.h) */

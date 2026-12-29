@@ -12,4 +12,10 @@ if r.returncode or subprocess.run([exe]).returncode:
 exe = os.path.join(OUT, 'listen_host.exe' if os.name == 'nt' else 'listen_host')
 r = subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-I', os.path.join(ROOT, 'src'), os.path.join(ROOT, 'tests', 'listen_host.c'),
                     os.path.join(ROOT, 'src', 'app', 'audiolink.c'), '-o', exe])
+if r.returncode or subprocess.run([exe]).returncode:
+    sys.exit(1)
+# the FM radio's sound to the phone
+exe = os.path.join(OUT, 'listenfm_host.exe' if os.name == 'nt' else 'listenfm_host')
+r = subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-I', os.path.join(ROOT, 'src'), os.path.join(ROOT, 'tests', 'listenfm_host.c'),
+                    os.path.join(ROOT, 'src', 'app', 'audiolink.c'), '-o', exe, '-lm'])
 sys.exit(r.returncode or subprocess.run([exe]).returncode)

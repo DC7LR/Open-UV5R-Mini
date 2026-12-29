@@ -464,7 +464,8 @@ void MON_Pump(void)
 			return;
 		}
 	}
-	for (unsigned chunks = 0; chunks < 6u; chunks++) {
+	/* with the FM radio on a pass takes some 18 ms, and 6 pieces of 20 bytes a pass were 60 % of the sound: as many as the link takes */
+	for (unsigned chunks = 0; chunks < (AUDIO_On() ? 30u : 6u); chunks++) {
 		int k;
 		uint8_t w = way();
 

@@ -241,6 +241,9 @@ fn APP_AtBoot
 # one step of an FM station search (platform/jl_sdk/fmrx.h)
 fn FMRX_Seek
 
+# an app's own sound, pulled from it, for the speaker or the FM transmitter (platform/jl_sdk/fmrx.h)
+fn FMRX_Source
+
 # variables the modules may use, with the room kept for each (bytes)
 var gAppTickMs 4
 var gAppsUptimeMs 4

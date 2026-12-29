@@ -130,6 +130,10 @@ bool     FMRX_PcmStart(void);
 uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n);
 uint32_t FMRX_PcmQueued(void);
 void     FMRX_PcmStop(void);
+typedef void (*FmSource_t)(int16_t *out, uint32_t n);
+extern FmSource_t volatile gFmSource;
+bool     FMRX_Source(FmSource_t f, bool dac);   /* an app's own sound, 48 000 mono samples a second, pulled from it: on the speaker (dac), or for
+                                         * the FM transmitter (fmtx.h FMTX_APP), at its rate. In an interrupt. 0: the end */
 void     FMRX_PcmPump(void);                /* the system's: into the DAC */
 void     FMRX_Close(void);                  /* also takes the tap off */
 /* An app gets the raw samples (n = 512, about 600 000 a second: the demodulated FM signal) in the interrupt, instead of
@@ -138,9 +142,11 @@ typedef void (*FmrxTap_t)(const volatile int32_t *x, uint32_t n, int16_t *out);
 void     FMRX_Tap(FmrxTap_t f);
 /* A copy of the sound the radio makes, for an app that sends it elsewhere. src FMRX_MIRROR_FM: n stereo frames (left, right) of
  * the FM radio at 37 500 a second, called in the FM interrupt; src FMRX_MIRROR_BEEP: n mono samples of a key beep at 48 000 a
- * second, called from the main loop while a beep plays. 0: no copy. */
+ * second, called from the main loop while a beep plays; src FMRX_MIRROR_PCM: n mono samples of an app's voice at 8000 a second, as FMRX_PcmPut takes them (an interrupt
+ * or the main loop), only while gBtRaw.spare[1] says that the app takes them. 0: no copy. */
 #define FMRX_MIRROR_FM   0
 #define FMRX_MIRROR_BEEP 1
+#define FMRX_MIRROR_PCM  2
 typedef void (*FmrxMirror_t)(uint8_t src, const int16_t *x, uint32_t n);
 void     FMRX_Mirror(FmrxMirror_t f);
 bool     FMRX_IsOpen(void);
