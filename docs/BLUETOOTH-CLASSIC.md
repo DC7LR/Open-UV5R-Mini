@@ -286,4 +286,6 @@ Two causes: `tx_fill` left the chip's second transmit buffer empty while the fir
 | P25, a replayed call, internal input | keeps up, no send refused | none, all 50 voice frames a second decoded |
 | NXDN48, the same | keeps up, no send refused | none, the same |
 
-Not tried: a real call, a radio with the wire, another speaker or headphones.
+On an NRF radio with the wire (the same day, the same speaker, 229 kbit/s): the replayed P25 call went to the radio's own speaker and to the Bluetooth one at once, all 50 voice frames a second decoded, no send refused but one and no sample lost, main loop passes up to 181 ms. An open channel 344 to 348 frames a second; the FM RADIO app 344 to 376, 292 in one second of 13. Counters only.
+
+Not tried: a real call, another speaker or headphones.
