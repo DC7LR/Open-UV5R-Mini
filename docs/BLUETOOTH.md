@@ -82,6 +82,11 @@ half of the tunings did not lock). The controller is not told. An app has to put
 and must record only while bit 1 of `0x1C8038` is 0 (between two listening windows). A recording inside a window leaves that bit on for
 ever: the controller hears nothing more, and closing Bluetooth waits for the bit until the watchdog restarts the radio.
 
+Two apps use it (UV-5R-Mini-Apps): 2.4G SCOPE, the band as a picture, and 2.4G FINDER, the strength of one frequency to walk toward. A
+strength has to leave out the loudest 2 % of the recordings: Bluetooth devices nearby hop through every frequency for a moment, and the
+loudest recording alone jumped between 6 and 31 dB where nothing sends all the time. Without them it was 0 to 8 dB there, and a steady 11 dB
+on a Wi-Fi channel (NRF, 2026-12-29).
+
 The FM receiver in the same chip (64-108 MHz, RE-NOTES) hands out demodulated audio, not samples.
 
 ### Flipper Zero's Bluetooth features on this radio
