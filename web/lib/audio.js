@@ -66,13 +66,16 @@ export class Resampler {
   }
 }
 
-// plays the lines as they come, about 150 ms behind so that the link's bumps don't break it up
+// Plays the lines as they come, a little behind, so that the link's bumps don't break it up. It starts 150 ms behind;
+// each time the sound runs out in the middle it keeps 100 ms more in hand, up to half a second.
+const LEAD = 0.15, MORE = 0.1, MOST = 0.5;
 export class Player {
-  constructor(ctx = null) { this.ctx = ctx; this.at = 0; this.lines = 0; this.lost = 0; this.last = null; }
+  constructor(ctx = null) { this.ctx = ctx; this.at = 0; this.lead = LEAD; this.lines = 0; this.lost = 0; this.last = null; }
   start() {
     if (!this.ctx) this.ctx = new AudioContext();
     this.ctx.resume?.();
     this.at = 0;
+    this.lead = LEAD;
     this.up = null;
   }
   stop() { this.ctx?.close?.(); this.ctx = null; }
@@ -84,7 +87,11 @@ export class Player {
     this.last = d.seq;
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    if (this.at < now + 0.05 || this.at > now + 0.6) this.at = now + 0.15;   // started, a gap, or too far behind
+    if (this.at < now) {                                  // the start, or the sound ran out
+      if (this.at && now - this.at < 0.3) this.lead = Math.min(MOST, this.lead + MORE);   // a bump in the link
+      else this.lead = Math.max(LEAD, this.lead - MORE);                                  // a quiet channel before it
+      this.at = now + this.lead;
+    } else if (this.at > now + this.lead + 0.4) return;   // far behind: this one is left out, never laid over another
     const rate = this.ctx.sampleRate;
     const x = (this.up ??= new Resampler(rate)).push(d.samples);
     const b = this.ctx.createBuffer(1, x.length, rate);
