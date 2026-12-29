@@ -89,6 +89,16 @@ the RAM the apps share, so all of them fit, one at a time. An app that goes on i
 needs the slot, and started again when no app is open.
 
 - An update keeps the app's data sectors (the same number and name).
+- An app lies in one piece, and a big one is written beside its old copy. When there is room enough but in pieces, the radio
+  first moves apps out of the way (`make_room`), the fewest sectors it can. A copy is read back, its head goes in last, and only
+  then the old head goes, so a power cut loses no app and no data. Systems from before say `no room` instead.
+
+**Run once.** The Apps page can open an app without installing it (`!up once`, 2026-12-29). The image waits where a system patch
+would (`MAP_XSTAGE`), and runs from the cache like any other. It is in the menu until the radio is switched off, another one
+comes the same way or a system update does. It takes no room on the shelf and has no data sectors, so it saves nothing. The
+radio's screen asks `RUN, NOT INSTALLED?`, and that yes allows nothing else. The radio says that it can with bit `200` of
+`caps` in `@sys`.
+
 - The old copy of an app goes only after the new one is whole: with the power gone at any step one of them is there. The
   exception is an update that only fits over the old copy: the old one goes first. When there is no room even then, the
   update is refused and the old app stays.
@@ -238,6 +248,7 @@ On the remote's link (`src/app/monitor.c`), in builds with `ENABLE_REMOTE`. Ever
 | `!up end` | check it, and write it if it is an app |
 | `!up rm ADDR` | take an app out; it leaves the list only once the flash is seen to be empty there |
 | `!up xmod LEN CRC` / `!up xrm ID` | an app for the external flash comes / take one out of it |
+| `!up once LEN CRC` | after `ask` with a label `RUN: NAME` and MENU: an app to run without installing it comes; `done` opens it, no restart |
 | `!up xscan` | the apps area: `@xscan ours`, or `@xscan used=N` and `@xmap` (64 hex digits, a bit for each sector in use, the first sector in the top bit) |
 | `!up xread ADDR [LINES]` | the apps area only: up to 16 lines `@xr ADDR BASE64` of 96 bytes |
 | `!up xclear N` | after `ask` with a label `ERASE ...` and MENU on the radio: erase the N sectors in use, then write the mark |

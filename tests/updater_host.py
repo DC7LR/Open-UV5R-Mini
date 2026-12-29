@@ -334,7 +334,19 @@ def auto_test(new_radio, mods, old_sum):
     check(ask('ask 0 1 TEST') == '@up ask', 'PC INSTALL: Bluetooth is asked for')
     no(xmod, 'Bluetooth')
     U.cmd(r, 'bye')
+    once = 'once %X %X' % (len(a), zlib.crc32(a))
+    check(ask('ask 0 1 RUN: TOY') == '@up ask', 'running one over Bluetooth is asked for')
+    no(once, 'running one before that answer')
+    U.cmd(r, 'bye')
     r.raw('BT 0')
+    U.cmd(r, 'ask 0 1 TEST')
+    r.raw('TICK 50')
+    no(once, 'running one after a yes to installing')
+    U.cmd(r, 'ask 0 1 RUN: TOY')
+    r.raw('TICK 50')
+    for line, what in ((xmod, 'installing'), ('xrm 1E', 'deleting'), ('sys 100 1 %X 2 1 1 3' % old_sum, 'the system')):
+        no(line, what + ' after a yes to running one')
+    U.cmd(r, 'bye')
     U.cmd(r, 'ask 0 1 TEST')
     r.raw('TICK 50')
     check(state() == '@up go', 'PC INSTALL: the cable, an app: yes')
@@ -408,7 +420,7 @@ def main():
     src = lambda *p: os.path.join(ROOT, 'src', *p)
     subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Wno-int-to-pointer-cast', '-Wno-attributes', '-DSPLIT_IMAGE=1',
                     '-DUPD_HOST=1', '-DSETTINGS_ENABLE_SAVE=1', '-DREMOTE_ENABLE=1', '-DAPP_FM_ENABLE=0', '-DAPP_FMTX_ENABLE=0', '-I', os.path.join(ROOT, 'src'),
-                    os.path.join(ROOT, 'tests', 'updater_host.c'), src('app', 'updater.c'), src('app', 'scratch.c'),
+                    os.path.join(ROOT, 'tests', 'updater_host.c'), src('app', 'updater.c'), src('app', 'scratch.c'), src('app', 'launch.c'),
                     src('module', 'loader.c'), src('module', 'shelf.c'), src('patch', 'patch.c'), '-o', exe], check=True)
     image = open(a.image, 'rb').read()
     mods = P.modules_of(image)

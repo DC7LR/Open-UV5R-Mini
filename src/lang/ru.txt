@@ -440,6 +440,8 @@
 #define TR_APPS_2 " ПРИЛ."
 #define TR_MENU_DELETE "MENU УДАЛИТЬ"
 #define TR_MENU_INSTALL "MENU УСТАНОВ."
+#define TR_RUN_NO_INSTALL "ЗАПУСК БЕЗ УСТАНОВ.?"
+#define TR_MENU_RUN "MENU ПУСК"
 #define TR_EXIT_LATER "EXIT ПОЗЖЕ"
 #define TR_LINK_LOST "СВЯЗЬ ПОТЕРЯНА"
 #define TR_MENU_YES_EXIT_LATER_UP_DOWN "MENU    ДА\nEXIT    ПОЗЖЕ\nUP/DOWN ЧТО НОВОЕ\nPC ИЛИ ТЕЛЕФОН ШЛЕТ\nОБНОВЛЕНИЕ; РАДИО\nПЕРЕЗАПУСК В КОНЦЕ."

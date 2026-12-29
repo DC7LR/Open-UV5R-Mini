@@ -19,7 +19,7 @@ import { countInstall } from './lib/installs.js';
 import { loadCounts, countOf, issuesUrl, reportUrl } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
-import { GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
+import { canRun, runOnce, GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
 
 const $ = id => document.getElementById(id);
 const BASE = new URL('.', import.meta.url).href;
@@ -113,9 +113,10 @@ function apps() {
     : [...std.filter(x => !(x.state === 'unknown' && mine.some(o => o.name === x.name))), ...mine.filter(o => !std.some(x => x.name === o.name && x.state !== 'unknown'))];
 }
 // the chosen ones as they go to the radio, in order; gone: what is deleted first
-async function getApps(list, gone = []) {
+async function getApps(list, gone = [], once = false) {
   let now = { ...have, mods: have.mods.filter(m => !gone.includes(m)), ext: have.ext.filter(m => !gone.includes(m)), all: have.all.filter(m => !gone.includes(m)) };
   if (now.shelf) now.shelf = { ...now.shelf, free: now.shelf.of - now.ext.reduce((a, m) => a + m.sectors, 0) };
+  if (once) now.shelf = { ...now.shelf, free: now.shelf.of, max: 255 };   // it needs no room there
   const out = [];
   for (const x of list) {
     if (!x.ours) { out.push(x.app.id === 0 && await fmTx() ? modulesOf(await buildSystem(version.sha)).find(m => m.id === 0) : await fetchApp(BASE, version.sha, x.app)); continue; }
@@ -219,6 +220,16 @@ function actions(x) {
   };
   if (x.state === 'available') btn('Install', 'add');
   if (x.state === 'old' && !x.mod && !x.ours && canSystem()) btn('Install', 'add');
+  if (x.state === 'available' && canRun(have)) {   // without installing it
+    const e = el('button', '', 'Run once');
+    e.type = 'button'; e.disabled = busy; e.title = 'Without installing. Gone when the radio is switched off.';
+    e.setAttribute('aria-label', 'Run ' + x.title + ' once, without installing');
+    e.onclick = () => {
+      if (x.repo && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. Run it?`)) return;
+      $('a-sheet').close(); runNow(x);
+    };
+    out.push({ button: e, main: false });
+  }
   if (x.state === 'update') btn(x.moves || (x.move && x.mod.ver >= x.app.ver) ? 'Move' : 'Update', 'add');
   if (x.mod && have) {                     // start it on the radio; with a page of its own, that opens here too
     const e = el('button', '', 'Open');
@@ -518,6 +529,16 @@ const apply = () => run(async () => {
   await install(link, have, null, { system: false, mods, removes: gone, log, progress: bar });
   remember1(add);
   sent(false);
+});
+
+// opens an app on the radio without installing it: it takes no room and saves nothing
+const runNow = x => run(async () => {
+  msg('Getting the app…');
+  const [m] = await getApps([x], [], true);
+  await menu(false, 1, 'RUN: ' + x.name);
+  msg('Sending. Keep the radio on.');
+  await runOnce(link, m, { log, progress: bar });
+  msg(`${x.title} is open on the radio. It stays in the radio's menu until you switch it off.`, 'good');
 });
 
 // apps of people's own (make.js, sources.js): built for this radio already

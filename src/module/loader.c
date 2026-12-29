@@ -342,14 +342,22 @@ void MODULES_Reshelve(void)
 		if (!s_app[i].shelf)
 			s_app[n++] = s_app[i];
 	s_n = n;
-	for (int k = 0; SHELF_App(k); k++) {
+	for (int k = 0; ; k++) {
 		const ShelfApp_t *x = SHELF_App(k);
-		if (MODULES_Find(x->id) || s_n >= MODULES_MAX)   /* the main flash has it too: that one */
+		bool last = !x;                  /* after the shelf's, the one that is not installed */
+		if (last && !(x = SHELF_Once()))
+			break;
+		if (MODULES_Find(x->id) || s_n >= MODULES_MAX) {   /* the main flash has it too: that one */
+			if (last)
+				break;
 			continue;
+		}
 		add((const AppDef_t *)(const void *)x, 0, x->id, x->flags);
 		for (uint8_t i = 0; i < s_n; i++)
 			if (s_app[i].def == (const AppDef_t *)(const void *)x)
 				s_app[i].shelf = x;
+		if (last)
+			break;
 	}
 	match();
 }

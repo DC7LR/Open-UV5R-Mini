@@ -10,6 +10,17 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
 - [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
 
+## Room for big apps, and Run once
+
+- [ ] A radio with many apps and its free space in pieces: updating P25-P2 or NXDN no longer says `no room`. It waits a few
+      seconds first. All other apps still open, with their settings.
+- [ ] Apps page, an app that is not installed, **Run once**: the radio asks `RUN, NOT INSTALLED?`; MENU, and the app opens
+      without a restart. By cable, and by Bluetooth from a phone.
+- [ ] EXIT, then open it again from the radio's menu. After switching off and on it is gone.
+- [ ] A big one (P25-P2) the same way.
+- [ ] An app that uses Bluetooth itself, run from a phone: the radio says `PHONE IS CONNECTED`; it opens from the menu after the
+      phone has disconnected.
+
 ## 2.4G SCOPE (UV-5R-Mini-Apps, a test)
 
 - [ ] Open it near a Wi-Fi router: a hump over the router's channel. Start a big download: the hump gets brighter

@@ -213,6 +213,18 @@ async function put(link, have, c, { system, mods, removes = [], old = null, log 
   await cmd(link, 'done');
 }
 
+// After MENU on the radio's question with the label 'RUN: ' + name: the app comes and opens, no restart. It is in the radio's
+// menu until the power goes, takes no room and keeps no settings. canRun: the radio's system can (@sys caps).
+export const canRun = have => !!(have?.caps & 0x200) && !!have.shelf;
+export async function runOnce(link, m, { log = () => {}, progress = () => {} } = {}) {
+  await again(async () => {
+    await cmd(link, `once ${hex(m.size)} ${hex(m.crc)}`, 20000);
+    await sendData(link, m.data, progress);
+    await cmd(link, 'end', 15000);
+  }, log);
+  await cmd(link, 'done');
+}
+
 // The apps area of the external flash when it isn't Open's ("memory in use": module/shelf.h). -> {ours: true}, or
 // {ours: false, used, sectors: [addresses in use]}. Read only. A radio from before it: Refused.
 export const APPS_LO = 0x100000, AREA = 0x100000, SECTOR = 0x1000;
