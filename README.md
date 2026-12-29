@@ -5,7 +5,7 @@ tools. The idea is the same as the UV-K5's open firmware: a radio you can change
 
 ## Flash it from your browser
 
-**[Open the web flasher](https://megathelegend.github.io/Open-UV5R-Mini/flash.html)** in Chrome or Edge on a computer. Pick the apps
+**[Open the web flasher](https://megathelegend.github.io/Open-UV5R-Mini/flash.html)** in Firefox, Chrome or Edge on a computer. Pick the apps
 you want, plug in the K1 cable, and it builds the firmware and puts it on the radio. There is nothing to install. After that,
 [the Apps page](https://megathelegend.github.io/Open-UV5R-Mini/remote.html#apps) adds, updates and removes apps over the cable or
 Bluetooth, and you can [make your own](docs/MAKE-APPS.md) there too.
