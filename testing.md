@@ -10,6 +10,20 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
 - [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
 
+## 2.4G SCOPE (UV-5R-Mini-Apps, a test)
+
+- [ ] Open it near a Wi-Fi router: a hump over the router's channel. Start a big download: the hump gets brighter
+- [ ] Turn on a microwave oven, or move a wireless mouse: something new in the picture
+- [ ] EXIT: back to the main screen, the radio does not restart. Then connect the phone as usual
+- [ ] With a phone connected it says PHONE CONNECTED and draws nothing
+
+## 2.4G FINDER (UV-5R-Mini-Apps, a test)
+
+- [ ] Open it: after about three seconds it shows a frequency and a number. Walk toward the Wi-Fi router: the number goes up, and down when you walk away
+- [ ] Turn around slowly with the radio against your chest: the number drops when your body is between the radio and the router
+- [ ] `*` ticks, faster as the signal gets stronger. UP and DOWN change the frequency, MENU finds the strongest again
+- [ ] EXIT: back to the main screen, the radio does not restart
+
 ## RX AUDIO
 
 - [ ] On an unmodified radio, RX AUDIO on AUTO: P25 opens with STARTING P25, NO WIRE MOD DETECTED, USING INTERNAL INPUT. On a radio with the
