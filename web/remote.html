@@ -309,7 +309,7 @@
       <button id="cps-write" type="button" disabled>Write</button>
       <label class="ack" id="cps-backup-row"><input type="checkbox" id="cps-backup" checked> Back up first</label>
     </div>
-    <progress id="cps-prog" max="1" value="0" hidden></progress>
+    
     <p id="cps-msg" class="msg" aria-live="polite"></p>
     <p id="cps-link" class="msg">Connect at the top.</p>
     <p id="cps-noserial" class="note" hidden>This browser has neither Web Serial nor Web Bluetooth, so it cannot reach a radio here.
@@ -401,7 +401,6 @@
               <button id="bt-off" type="button" disabled>Clear</button>
               <button id="bt-dl" type="button" disabled>Download .bin</button>
             </div>
-            <progress id="bt-bar" max="1" value="0" hidden></progress>
             <p id="bmsg" class="msg" aria-live="polite"></p>
           </div>
         </div>
@@ -467,7 +466,6 @@
               <p class="small">Click or drag to turn pixels on, with Shift to turn them off. Upload sends the edited font.
                 Changing the size or the other controls above draws a font file again and drops the edits.</p>
             </div>
-            <progress id="ft-bar" max="1" value="0" hidden></progress>
             <p id="ftmsg" class="msg" aria-live="polite"></p>
             <p id="ft-slots" class="small"></p>
             <p class="small">A font whose letters would not fit the radio's line at 14 pixels is a limit of that font,

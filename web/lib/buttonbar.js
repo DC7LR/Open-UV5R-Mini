@@ -1,5 +1,6 @@
 // A button that becomes its own progress bar: it stretches across its row, fills as the work goes, and turns back into
 // the button. Nothing sits on the page while there is nothing to measure.
+// Work that can't be measured just shows the words. The button must hold plain text.
 //   const bar = buttonBar(btn, 'Reading'); bar.progress(0.4); await bar.done();
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stretch = (btn, from, to) => calm() ? Promise.resolve()
@@ -17,7 +18,7 @@ export function buttonBar(btn, label) {
     btn.style.setProperty('--p', n + '%');
     btn.textContent = `${label} ${n}%`;
   };
-  set(0);
+  btn.textContent = label + '…';                         // until there is something to measure
   btn.setAttribute('aria-live', 'polite');
   const grown = stretch(btn, from, full);
   return {

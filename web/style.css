@@ -500,7 +500,6 @@ label.add input { margin: 0; }
 .cps-side { border: 1px solid var(--rule); border-radius: 4px; padding: .3rem .6rem .6rem; margin: 0; display: grid; gap: .35rem; }
 .cps-side legend { font: 600 .82rem var(--f-label); letter-spacing: .06em; text-transform: uppercase; }
 .cps-side .actions { grid-column: 1 / -1; margin: .2rem 0 0; }
-#cps-prog { margin: .2rem 0 .4rem; }
 .cps-pane { min-width: 0; }
 
 /* the zone table: the zones on the left, the selected one's channels on the right */

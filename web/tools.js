@@ -1,6 +1,7 @@
 // The Radio tab of remote.html: the connected radio's settings, its power-on picture and fonts. The rows come from the radio
 // (lib/settings.js); the texts here only explain the ones we know. remote.js owns the link and calls connected(),
 // disconnected() and shown().
+import { buttonBar } from './lib/buttonbar.js';
 import { readConf, readSection, readOptions, putSetting, readBoot, writeBoot, readFonts, writeFont, useFont, readFontSlot, NoSettings } from './lib/settings.js';
 import { PIC_BYTES, pictureFrom, drawRgb565, BLANK_PICTURE } from './lib/radio.js';
 import { packFont, parseFont, bpcOf } from './lib/fontpack.js';
@@ -221,27 +222,30 @@ async function choose() {
 }
 $('bt-file').addEventListener('change', () => choose().catch(() => pmsg('That is not a picture this browser can open.', 'bad')));
 $('bt-fit').addEventListener('change', () => choose().catch(() => {}));
-async function picJob(what, fn) {
+// the button that was pressed becomes the progress bar
+let running = null;
+async function picJob(id, what, fn) {
   if (!link || job) return;
   if (updating()) return pmsg('Wait for the update.', 'bad');
   job = true; buttons();
-  pmsg(what + '…'); $('bt-bar').hidden = false; $('bt-bar').value = 0;
+  pmsg(''); running = buttonBar($(id), what);
   try { await fn(link); } catch (e) { pmsg(e.message, 'bad'); }
-  job = false; $('bt-bar').hidden = true; buttons();
+  await running.done(); running = null;
+  job = false; buttons();
 }
-const progress = p => { $('bt-bar').value = p; };
-$('bt-up').addEventListener('click', () => picJob('Uploading', async l => {
+const progress = p => running?.progress(p);
+$('bt-up').addEventListener('click', () => picJob('bt-up', 'Uploading', async l => {
   await writeBoot(l, pic, { progress });
   pmsg('Saved. Restart the radio to see it.', 'good');
 }));
-$('bt-read').addEventListener('click', () => picJob('Reading', async l => {
+$('bt-read').addEventListener('click', () => picJob('bt-read', 'Reading', async l => {
   pic = await readBoot(l, { progress });
   drawRgb565($('bt-pic'), pic);
   pmsg(pic.every(x => x === 0xFF) ? 'The radio has no picture.' : 'The radio\'s picture. Download it to keep it.', 'good');
 }));
 $('bt-off').addEventListener('click', () => {
   if (!confirm('Remove the power-on picture? Download it first to keep a copy.')) return;
-  picJob('Removing the picture', async l => {
+  picJob('bt-off', 'Removing', async l => {
     await writeBoot(l, BLANK_PICTURE(), { progress });
     pmsg('Removed. The radio starts on its main screen.', 'good');
   });
@@ -324,16 +328,17 @@ $('ft-file').addEventListener('change', async () => {
   await convert();
 });
 
-async function fontJob(what, fn) {
+async function fontJob(id, what, fn) {
   if (!link || job) return;
   if (updating()) return fontMsg('Wait for the update.', 'bad');
   job = true; buttons();
-  fontMsg(what + '…'); $('ft-bar').hidden = false; $('ft-bar').value = 0;
+  fontMsg(''); running = buttonBar($(id), what);
   try { await fn(link); } catch (e) { fontMsg(e.message, 'bad'); }
-  job = false; $('ft-bar').hidden = true; buttons();
+  await running.done(); running = null;
+  job = false; buttons();
   if (link) readSlots();
 }
-const fprogress = p => { $('ft-bar').value = p; };
+const fprogress = p => running?.progress(p);
 // A system from before the menu font answers 'font get' with two fields: no 'Menus and settings' then.
 function setSysChoice(ok) {
   for (const o of $('ft-for').options)
@@ -491,7 +496,7 @@ $('ft-edit').addEventListener('pointerdown', ev => { painting = !ev.shiftKey; $(
 $('ft-edit').addEventListener('pointermove', ev => { if (painting !== null) paint(ev, painting); });
 $('ft-edit').addEventListener('pointerup', () => { painting = null; });
 $('ft-char').addEventListener('change', () => { edChar = +$('ft-char').value; drawEditor(); });
-$('ft-pull').addEventListener('click', () => fontJob('Reading the slot', async l => {
+$('ft-pull').addEventListener('click', () => fontJob('ft-pull', 'Reading', async l => {
   const n = +$('ft-slot').value, p = parseFont(await readFontSlot(l, n));
   if (!p.ok) throw new Error(`Slot ${n} has no font (${p.why}).`);
   showSlotFont(p, `Read slot ${n}.`);
@@ -511,11 +516,11 @@ const pack = () => packFont({ width: ftFont.width, height: ftFont.height, name: 
 const keepFont = () => { try { rememberFont(pack()); } catch {} };   // the job says what is wrong
 $('ft-up').addEventListener('click', keepFont);
 $('ft-use').addEventListener('click', keepFont);
-$('ft-up').addEventListener('click', () => fontJob('Uploading', async l => {
+$('ft-up').addEventListener('click', () => fontJob('ft-up', 'Uploading', async l => {
   await writeFont(l, +$('ft-slot').value, pack(), { progress: fprogress });
   fontMsg(`Saved in slot ${$('ft-slot').value}. Pick it in THEME on the radio, or press Upload and use.`, 'good');
 }));
-$('ft-use').addEventListener('click', () => fontJob('Uploading', async l => {
+$('ft-use').addEventListener('click', () => fontJob('ft-use', 'Uploading', async l => {
   const slot = +$('ft-slot').value;
   await writeFont(l, slot, pack(), { progress: p => fprogress(p * 0.8) });
   const target = await applyFont(l, slot);
@@ -524,7 +529,7 @@ $('ft-use').addEventListener('click', () => fontJob('Uploading', async l => {
     : target === 'sys' ? 'Saved and in use: every screen draws its text in it.'
     : 'Saved and in use: the channel name and every screen draw it.', 'good');
 }));
-$('ft-builtin').addEventListener('click', () => fontJob('Choosing the built-in font', async l => {
+$('ft-builtin').addEventListener('click', () => fontJob('ft-builtin', 'Choosing', async l => {
   const target = await applyFont(l, 0);
   fontMsg(target === 'name' ? 'The built-in font is back on the main screen.'
     : target === 'sys' ? 'The built-in font is back on every screen.'
@@ -533,7 +538,7 @@ $('ft-builtin').addEventListener('click', () => fontJob('Choosing the built-in f
 $('ft-clear').addEventListener('click', () => {
   const slot = +$('ft-slot').value;
   if (!confirm(`Remove the font in slot ${slot}?`)) return;
-  fontJob('Removing the font', async l => {
+  fontJob('ft-clear', 'Removing', async l => {
     await l.cmd('font x ' + slot, 10000);
     fontMsg(`Slot ${slot} is empty.`, 'good');
   });
