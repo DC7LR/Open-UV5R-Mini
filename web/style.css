@@ -783,3 +783,13 @@ input[type="file"]::file-selector-button { border: 0; border-radius: 8px; backgr
 .add-apps { list-style: none; padding: 0; margin: .8rem 0; }
 .add-apps li { background: var(--fill); border-radius: 10px; padding: .6rem .8rem; margin-bottom: .4rem; }
 .add-apps b, .add-apps span { display: block; }
+
+/* the flash page: folded parts, and the step-by-step window (app.js) */
+.step .fold > summary { cursor: pointer; margin-block: .6rem; }
+#lang-box .group { margin: 0; }
+.ack.big { font-weight: 600; }
+dialog.working .howto li { font-size: 1.05rem; margin: .4rem 0; }
+.rescue .ack input { display: inline-block; width: auto; flex: none; margin-top: .3rem; }
+#lang-box h3, #lang-box .sw, #lang-box .help, #lang-box .needs { display: none; }
+#steps { max-height: calc(100dvh - 2rem); overflow: auto; }
+#steps .leaving-acts { position: sticky; bottom: -1.25rem; background: var(--surface); padding-block: .6rem; }

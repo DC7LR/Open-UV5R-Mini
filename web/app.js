@@ -31,7 +31,7 @@ function download(bytes, name, type = 'application/octet-stream') {
 // --- 1. radio and files
 // Browsers put back ticks from the last visit without telling the page. The radio kind and the risk ticks must be
 // chosen on each visit (never NRF by accident, AGENTS rule 4), so clear them all.
-for (const e of document.querySelectorAll('input[name=hw], input[name=fwv], input[name=rkind], #ack, #ack-nrfb, #confirm')) e.checked = false;
+for (const e of document.querySelectorAll('input[name=hw], input[name=fwv], input[name=rkind], #ack, #confirm')) e.checked = false;
 // The flasher can't read a radio's hardware version, so the person says it before Flash turns on. A radio that is not
 // V1.7 may be flashed, after being told that the stock file is V1.7's and the PTT buttons are swapped (issue 62).
 const hwOk = () => !!document.querySelector('input[name=hw]:checked');
@@ -93,7 +93,7 @@ function dropKind(v) {
   Object.assign(state, { variant: v, stock: null, patch: null, bin: null, img: null, checks: null, own: null, ownName: '', appCheck: null });
   for (const id of ['f-stock', 'f-patch', 'f-own']) $(id).value = '';
   for (const id of ['m-stock', 'm-patch', 'm-own', 'src-msg']) msg($(id), '');
-  $('ack').checked = $('confirm').checked = $('ack-nrfb').checked = false;
+  $('ack').checked = $('confirm').checked = false;
 }
 function clearVariant() {
   msg($('variant-msg'), '');
@@ -141,6 +141,7 @@ const buildsKind = v => kind()?.goal !== 'nrfb' || /^nrfb:/m.test(v.files.Makefi
 async function fetchBoth() {
   const v = state.variant, still = () => state.variant === v;   // the other kind may be picked meanwhile
   $('b-fetch').disabled = true;
+  state.fetching = true;
   const jobs = [];
   if (!state.stock && !SOURCES[v].stock) msg($('m-stock'), `Load your own ${KINDS[v].stockFile} below.`, 'warn');
   else if (!state.stock) jobs.push((async () => {
@@ -155,8 +156,11 @@ async function fetchBoth() {
     try { const p = await fetchPatch(v, BASE); if (still()) setPatch(p); } catch (e) { if (still()) msg($('m-patch'), 'Could not fetch it: ' + e.message + '. Load the file by hand below.', 'bad'); }
   })());
   await Promise.all(jobs);
+  if (still()) state.fetching = false;
   $('b-fetch').disabled = false;
-  await combine(); refresh();
+  await combine();
+  if (still() && !(state.stock && state.patch)) $('files-fold').open = true;   // something to do by hand
+  refresh();
 }
 $('b-fetch').addEventListener('click', () => { state.stock = null; state.patch = null; state.img = null; fetchBoth(); });
 
@@ -265,6 +269,10 @@ function renderFeatures() {
   const byName = Object.fromEntries(feats.map(f => [f.name, f]));
   renderApps(saved, byName);
   renderSwitches($('features'), feats, f => (f.name in saved ? saved[f.name] : pageDefault(f)), 'f');
+  // the screen language stays in sight, outside Advanced
+  $('lang-box').textContent = '';
+  const lang = $('fd-UI_LANGUAGE');
+  if (lang) $('lang-box').append(lang.closest('.group'));
 }
 // the apps: cards to pick from, in the order of the Apps page
 function renderApps(saved, byName) {
@@ -311,7 +319,7 @@ for (const [id, pick] of [['b-apps-all', () => 1], ['b-apps-none', () => 0], ['b
   if (id === 'b-apps-all' && $('ft-ENABLE_BT_LE')) $('ft-ENABLE_BT_LE').checked = true;
   saveFeatures(); state.bin = null; state.img = null; state.checks = null; showChecks(); refresh();
 });
-$('features').addEventListener('change', () => { saveFeatures(); state.bin = null; state.img = null; state.checks = null; showChecks(); refresh(); });
+for (const id of ['features', 'lang-box']) $(id).addEventListener('change', () => { saveFeatures(); state.bin = null; state.img = null; state.checks = null; showChecks(); refresh(); });
 // the switches set away from this version's defaults (what `make X=...` gets)
 function changed() {
   const f = features();
@@ -325,6 +333,12 @@ function featureHints() {
     if (needs) needs.textContent = blocked.length && f[x.name] ? 'Has no effect without ' + blocked.join(' and ') + '.' : '';
   }
   appRoom();
+  const set = feats.filter(x => x.name !== 'UI_LANGUAGE' && +f[x.name] !== +pageDefault(x)).length;
+  $('adv-sum').textContent = 'Advanced: version, apps and features' + (set ? ` (${set} changed by you or for your radio)` : '');
+  const rel = version && index.releases.find(r => r.sha === version.sha);
+  $('ver-line').textContent = !version ? 'No version loaded yet.'
+    : version.sha === defaultSha(index) ? `Version: ${rel ? rel.tag : short(version)}, the usual one.`
+    : `Version: ${rel ? rel.tag : short(version)}. This is not the usual one; change it under Advanced.`;
   $('make-cmd').textContent = (version ? `git checkout ${version.sha.slice(0, 7)} && ` : '') +
     [`make ${state.variant === 'nrfb05' ? 'ufw-nrfb05' : state.variant === 'nrfhw10' ? 'ufw-nrfhw10' : kind()?.goal === 'nrfb' ? 'ufw-nrfb' : 'ufw'} TOOLCHAIN=…`, ...Object.entries(changed()).map(([k, v]) => `${k}=${v}`)].join(' ');
 }
@@ -336,10 +350,9 @@ $('b-defaults').addEventListener('click', () => {
 });
 
 // --- 3. build and combine
-$('b-build').addEventListener('click', async () => {
+async function doBuild() {
   const log = logTo($('build-log'));
   $('build-log').textContent = '';
-  $('build-details').open = true;
   state.building = true; state.bin = null; state.img = null; showChecks(); refresh();
   try {
     if (!version) throw new Error('no version loaded');
@@ -357,9 +370,10 @@ $('b-build').addEventListener('click', async () => {
     log('FAILED: ' + e.message);
   }
   state.building = false; refresh();
-});
+}
+$('b-build').addEventListener('click', () => { $('build-details').open = true; doBuild(); });
 
-// What step 4 flashes (state.source): the page's build, the user's own .ufw or firmware.bin, or stock V0.27 with
+// What step 3 flashes (state.source): the page's build, the user's own .ufw or firmware.bin, or stock V0.27 with
 // the loader added (the to-stock patch alone). Each gets the same checks; every one needs the user's stock file,
 // which is what proves the radio kind and that only the app window differs.
 async function combine(log = logTo($('build-log'))) {
@@ -451,21 +465,97 @@ $('b-dl-bin').addEventListener('click', () => download(state.bin, `firmware${suf
 $('b-dl-ufw').addEventListener('click', () => download(state.img, `open-uv5r-mini${suffix()}-${state.build}.ufw`));
 
 // --- 4. flash
-function flashAllowed() {
+function flashAllowed(rescueLater = false) {
   if (!state.img || !state.variant || !hwOk() || state.flashing || !('serial' in navigator)) return false;
   if (!state.checks.every(c => c[1]) || !state.crcs.ok || !ufwcheck(state.img, state.appCheck).ok) return false;
-  if (needsRescueWarning(state.checks) && !$('confirm').checked) return false;
-  if (kind().label !== 'NRF' && !$('ack-nrfb').checked) return false;   // the box is only shown for NRFB
+  if (!rescueLater && needsRescueWarning(state.checks) && !$('confirm').checked) return false;
   return $('ack').checked;
 }
-$('ack-nrfb').addEventListener('change', refresh);
 $('ack').addEventListener('change', refresh);
 $('confirm').addEventListener('change', refresh);
 
 function canRecover() {
   return picked('hw') === '17' && state.variant === 'nrfb05' && state.source !== 'stock' && needsRescueWarning(state.checks || []);
 }
-$('b-flash').addEventListener('click', () => startFlash(false));
+$('b-flash').addEventListener('click', openSteps);
+
+// Begin flash: the window that takes the person through it, one step at a time. The firmware is built meanwhile; the
+// port is asked for on the last step's own click, which the browser needs.
+const STEPS = [['cable', 'Connect the cable'], ['mode', 'Put the radio in update mode'], ['port', 'Flash']];
+let step = 0, buildFailed = false;
+// Begin flash may be pressed before there is a build: it makes one. The rescue tick is asked for on the last step.
+function canBegin() {
+  if (state.source !== 'build' || state.img) return flashAllowed(true);
+  return !!(state.stock && state.patch && state.variant && version && hwOk() && !state.building && !state.flashing
+    && 'serial' in navigator && $('ack').checked);
+}
+function showStep() {
+  STEPS.forEach(([id], i) => { $('steps-' + id).hidden = i !== step; });
+  $('steps-n').textContent = `Step ${step + 1} of ${STEPS.length}`;
+  $('steps-h').textContent = STEPS[step][1];
+  $('steps-back').hidden = step === 0;
+  const last = step === STEPS.length - 1, ready = flashAllowed();
+  const rescue = !!state.img && needsRescueWarning(state.checks);
+  $('steps-rescue').hidden = !rescue;
+  $('steps-rescue-text').textContent = RESCUE_WARNING;
+  $('steps-confirm').checked = $('confirm').checked;
+  $('steps-next').textContent = last ? 'Choose port and flash' : step === 1 ? 'It says UPDATE...' : 'Next';
+  $('steps-next').disabled = last && !ready;
+  if (state.building) msg($('steps-msg'), 'Building the firmware meanwhile...');
+  else if (buildFailed) msg($('steps-msg'), 'The build failed. Nothing was sent. The log is under Advanced in step 3.', 'bad');
+  else if (rescue && !$('confirm').checked && flashAllowed(true))
+    msg($('steps-msg'), last ? 'Read the warning and tick the box to go on.' : 'The firmware is built and checked.', last ? 'warn' : 'good');
+  else if (ready) msg($('steps-msg'), 'The firmware is built and checked.', 'good');
+  else msg($('steps-msg'), 'This file cannot be flashed. Press Cancel and see the checks on the page.', 'bad');
+}
+// The window grows out of the Begin flash button, and Cancel shrinks it back into it. The button's color goes with it
+// and the words fade in once there is room. No motion for those who asked for none (prefers-reduced-motion).
+function grow(back = false) {
+  const box = $('steps'), btn = $('b-flash');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const b = btn.getBoundingClientRect(), d = box.getBoundingClientRect();
+  if (!b.width || !d.width) return null;
+  const small = { transformOrigin: '0 0', transform: `translate(${b.left - d.left}px, ${b.top - d.top}px) scale(${b.width / d.width}, ${b.height / d.height})`,
+    backgroundColor: getComputedStyle(btn).getPropertyValue('--accent') };
+  const full = { transformOrigin: '0 0', transform: 'none', backgroundColor: getComputedStyle(box).backgroundColor };
+  const how = { duration: back ? 220 : 380, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: back ? 'forwards' : 'none' };
+  for (const e of box.children)
+    e.animate(back ? [{ opacity: 1 }, { opacity: 0, offset: .4 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], how);
+  btn.style.visibility = 'hidden';                      // it has become the window
+  const move = box.animate(back ? [full, small] : [small, full], how);
+  move.finished.finally(() => { if (back || !box.open) btn.style.visibility = ''; });
+  return move;
+}
+async function shrinkSteps() {
+  const move = grow(true);
+  if (move) await move.finished.catch(() => {});
+  $('steps').close();
+  for (const a of $('steps').getAnimations({ subtree: true })) a.cancel();
+}
+async function openSteps() {
+  if (!canBegin()) return;
+  step = 0; buildFailed = false;
+  const need = state.source === 'build' && !state.img;
+  const job = need ? doBuild() : null;
+  showStep();
+  $('steps').showModal();
+  grow();
+  if (!job) return;
+  await job;
+  buildFailed = !state.img;
+  if (buildFailed) $('build-fold').open = $('build-details').open = true;
+  if ($('steps').open) showStep();
+}
+$('steps-confirm').addEventListener('change', e => { $('confirm').checked = e.target.checked; refresh(); showStep(); });
+$('steps-close').addEventListener('click', shrinkSteps);
+$('steps').addEventListener('cancel', e => { e.preventDefault(); shrinkSteps(); });   // Esc
+$('steps').addEventListener('close', () => { $('b-flash').style.visibility = ''; });
+$('steps-back').addEventListener('click', () => { step--; showStep(); });
+$('steps-next').addEventListener('click', () => {
+  if (step < STEPS.length - 1) { step++; showStep(); return; }
+  $('steps').close();
+  startFlash(false);
+});
 $('b-recovery').addEventListener('click', () => startFlash(true));
 $('ack-recovery').addEventListener('change', refresh);
 // Only offer a second write for the exact session that just failed verification.
@@ -632,16 +722,21 @@ function refresh() {
   $('check-cable').disabled = state.flashing || !$('ack-recovery').checked;
   if ($('check-cable').disabled) $('check-cable').checked = false;
   state.confirmedImage = state.img;
-  $('b-flash').disabled = !flashAllowed() || $('ack-recovery').checked;
+  $('b-flash').disabled = !canBegin() || $('ack-recovery').checked;
   $('b-recovery').disabled = !flashAllowed() || !canRecover() || !$('ack-recovery').checked;
   $('b-cancel').disabled = !state.flashing;
   $('b-dl-trace').disabled = !state.trace.length;
   const s = $('serial-msg');
   if (!('serial' in navigator)) msg(s, 'This browser has no Web Serial: flashing needs Chrome or Edge on a desktop computer. You can still build and download the .ufw.', 'bad');
-  else if (!state.img) msg(s, state.source === 'build' ? 'Flash unlocks once there is a build combined with your stock files (steps 1 and 3).'
-    : 'Flash unlocks once your stock files (step 1) and the file to flash are loaded and pass every check.');
-  else if (!state.checks.every(c => c[1])) msg(s, 'A check failed: this image will not be flashed.', 'bad');
+  else if (state.img && !state.checks.every(c => c[1])) msg(s, 'A check failed: this image will not be flashed.', 'bad');
+  else if (!canBegin() && !state.flashing) msg(s, !state.variant || !hwOk() ? 'Begin flash unlocks once step 1 is answered.'
+    : !(state.stock && state.patch) ? 'Begin flash unlocks once both files in step 1 are loaded.'
+    : state.source !== 'build' && !state.img ? 'Begin flash unlocks once your file is loaded and passes every check.'
+    : 'Tick the box above to unlock Begin flash.');
   else msg(s, '');
+  $('files-msg').className = 'msg ' + (state.stock && state.patch ? 'good' : state.fetching ? '' : 'warn');
+  $('files-msg').textContent = state.stock && state.patch ? 'The two files the page needs are loaded and checked.'
+    : state.fetching ? 'Downloading the two files the page needs...' : 'A file is missing. See Advanced below.';
   status();
 }
 
@@ -676,4 +771,5 @@ function status() {
 })();
 
 $('phone-note').hidden = 'serial' in navigator;
-if (matchMedia('(max-width: 44rem)').matches) $('feat-fold').open = false;   // a long list: folded on a phone
+if (new URLSearchParams(location.search).get('version')) $('adv-fold').open = true;
+if (!('serial' in navigator)) $('build-fold').open = true;   // building and downloading is what this device can do
