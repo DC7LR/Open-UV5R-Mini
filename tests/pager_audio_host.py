@@ -133,6 +133,12 @@ long_ = [0x1234, 0x1FFFFF - 5]
 got = hear(on_air(flex(1600, 2, [[(long_, 5, falpha('A LONG ADDRESS')), (long_, 7, fnum('911', 10)), ([0x8000 + 99], 2, 4 << 9 | 0 << 13 | 9 << 17)], [], [], []]), 25), 1)
 cap = str(0x1234 + 5 * 32768 + 2068480)
 check(got == [(cap, '1', '1600', '0', 'A LONG ADDRESS'), (cap, '1', '1600', '1', '911'), ('99', '1', '1600', '1', '409')], 'a long address, a numbered page, a short one: %s' % got)
+if 'PAGER_TEXT  253' in open(os.path.join(SRC, 'pager-decoder.hpp'), encoding='utf8').read():   # PAGER 1.1
+    t = ' '.join('WORD%03d' % i for i in range(40))[:230].strip()
+    check([g[4] for g in hear(on_air([(pocsag(7654, 3, t), 1200)], 20), 1)] == [t], 'POCSAG: a page of %d letters, whole' % len(t))
+    check([g[4] for g in hear(on_air(flex(1600, 2, [[([0x8000 + 77], 5, falpha(t[:200].strip()))], [], [], []]), 25), 1)] == [t[:200].strip()], 'FLEX: a page of %d letters, whole' % len(t[:200].strip()))
+    u = 'X' * 300
+    check([g[4] for g in hear(on_air([(pocsag(7654, 3, u), 1200)], 20), 1)] == [u[:252]], 'one that is too long: its first 252 letters')
 two = on_air([(pocsag(1234567, 3, 'FIRST'), 1200)], 15), on_air(flex(3200, 4, [[([0x8000 + 77], 5, falpha('SECOND'))], [], [], []]), 22), on_air([(pocsag(7654, 3, 'THIRD'), 512)], 15)
 check([g[4] for g in hear(np.concatenate(two), 1)] == ['FIRST', 'SECOND', 'THIRD'], 'POCSAG 1200, FLEX 6400 and POCSAG 512 after one another, nothing set')
 noise = [len(hear(rng.normal(size=24000 * 600) * 3000, i)) for i in (0, 1)]     # noise makes a sync word every minute or two
