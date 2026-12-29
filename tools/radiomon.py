@@ -14,6 +14,7 @@ tools/radio_mcp.py offers the same as MCP tools for an AI agent. CHIRP still wor
 only if this is stopped first (one program per serial port).
 """
 import argparse
+import re
 import os
 import queue
 import socket
@@ -25,6 +26,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.join(ROOT, 'build', 'radiomon.log')
 HOST, TCP_PORT = '127.0.0.1', 8765
+STUCK = 3.0                  # seconds for one write; a driver can keep it for ever, and pyserial then waits as long (write_timeout does not help)
 QUIET = 2                    # commands without an answer before the port is opened afresh
 
 
@@ -59,6 +61,15 @@ class Radio:
                 self.note('--- port error: %s' % e)
                 time.sleep(2)
 
+    def unstick(self):           # the write has not come back: ends it, and the reader opens the port again
+        self.note('--- the write is stuck: cancelled')
+        self.renew = True
+        for f in ('cancel_write', 'cancel_read'):
+            try:
+                getattr(self.ser, f)()
+            except (self.serial_mod.SerialException, OSError, AttributeError):
+                pass
+
     def reader(self):
         buf = b''
         while True:
@@ -82,7 +93,7 @@ class Radio:
             buf += b
             while b'\n' in buf:
                 line, buf = buf.split(b'\n', 1)
-                text = line.decode('latin-1').rstrip('\r')
+                text = re.sub(r'^[^ -~]+', '', line.decode('latin-1').rstrip('\r'))   # a radio that starts puts a stray byte on the line first
                 if not text:
                     continue
                 self.note(text)
@@ -99,11 +110,18 @@ class Radio:
             if self.ser is None:
                 return ['@err port not open']
             self.note('> ' + cmd)
+            watch = threading.Timer(STUCK, self.unstick)
+            watch.daemon = True
+            watch.start()
             try:
                 self.ser.write(b'\r\n' + cmd.encode('latin-1') + b'\r\n')
             except (self.serial_mod.SerialException, OSError) as e:
                 self.renew = True
                 return ['@err write: %s' % e]
+            finally:
+                watch.cancel()
+            if self.renew:
+                return ['@err write: stuck']
             out, end = [], time.time() + timeout
             while time.time() < end:
                 try:
