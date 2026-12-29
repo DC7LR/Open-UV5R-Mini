@@ -199,7 +199,7 @@ static void info(void)
 {
 	const SysHead_t *sys = (const SysHead_t *)(uintptr_t)MAP_SYSTEM;
 	const ModHead_t *h;
-	char b[160], *o;                     /* the @sys line: up to 106 characters and a build name of up to 39 */
+	char b[160], *o;                     /* the @sys line: up to 107 characters and a build name of up to 39 */
 
 	o = phex(put(b, "@sys kind="), sys->kind, 2);
 	o = phex(put(o, " layout="), MAP_LAYOUT, 2);
@@ -209,7 +209,7 @@ static void info(void)
 	o = phex(put(o, " stage="), MAP_STAGE_LEN, 6);
 	o = APPS_PutInt(put(o, " batt="), BATTERY_Raw() ? BATTERY_Percent() : -1);
 	o = put(put(o, " ahead="), UPD_AHEAD);
-	o = phex(put(o, " caps="), BT_Caps(), 2);   /* what its Bluetooth can do (bt/bt.h): the Apps page asks for classic */
+	o = phex(put(o, " caps="), BT_Caps() | (APP_FMTX_ENABLE ? 0x100u : 0u), 3);   /* what its Bluetooth can do (bt/bt.h), and FM broadcast transmit: for the Apps page */
 	put(put(o, " build="), VERSION_Build());
 	MON_Line(b);
 	for (int i = 0; (h = MODULES_Head(i)) != 0; i++) {

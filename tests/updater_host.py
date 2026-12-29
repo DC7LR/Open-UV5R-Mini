@@ -407,7 +407,7 @@ def main():
     exe = os.path.join(d, 'u.exe')
     src = lambda *p: os.path.join(ROOT, 'src', *p)
     subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Wno-int-to-pointer-cast', '-Wno-attributes', '-DSPLIT_IMAGE=1',
-                    '-DUPD_HOST=1', '-DSETTINGS_ENABLE_SAVE=1', '-DREMOTE_ENABLE=1', '-DAPP_FM_ENABLE=0', '-I', os.path.join(ROOT, 'src'),
+                    '-DUPD_HOST=1', '-DSETTINGS_ENABLE_SAVE=1', '-DREMOTE_ENABLE=1', '-DAPP_FM_ENABLE=0', '-DAPP_FMTX_ENABLE=0', '-I', os.path.join(ROOT, 'src'),
                     os.path.join(ROOT, 'tests', 'updater_host.c'), src('app', 'updater.c'), src('app', 'scratch.c'),
                     src('module', 'loader.c'), src('module', 'shelf.c'), src('patch', 'patch.c'), '-o', exe], check=True)
     image = open(a.image, 'rb').read()

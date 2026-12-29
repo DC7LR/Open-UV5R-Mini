@@ -268,16 +268,12 @@ function reports(x) {
   return p;
 }
 
-// an app that needs classic Bluetooth, and a radio without it: how to get it. The Features window does it, with no flashing
-function classicHelp() {
-  const d = el('div', 'app-warn'), l = el('ol'), go = el('button', 'primary', 'Turn on Classic Bluetooth'), p = el('p', 'small', 'Or tick Classic Bluetooth in '), a = el('a', null, 'Build and flash');
-  l.append(el('li', null, 'Press the button. The radio’s features open, with Classic Bluetooth ticked.'), el('li', null, 'Press Save and send, then MENU on the radio.'),
-    el('li', null, 'Wait for the restart and connect again. Install is here then.'));
+// a feature the app uses and the radio's firmware has switched off: one line, and a button that opens the Features window with it ticked
+function featureHelp(text, name) {
+  const d = el('div', 'app-warn app-need'), go = el('button', 'primary', 'Turn it on');
   go.type = 'button'; go.disabled = busy || !have || !!own;
-  go.onclick = () => { $('a-sheet').close(); openOptions('ENABLE_BT_CLASSIC'); };
-  a.href = 'flash.html#h-features';
-  p.append(a, ' and flash that build with the cable.');
-  d.append(el('p', null, 'This radio’s firmware has Classic Bluetooth switched off, and this app needs it. To turn it on:'), l, go, p);
+  go.onclick = () => { $('a-sheet').close(); openOptions(name); };
+  d.append(el('span', null, text), go);
   return d;
 }
 
@@ -298,7 +294,8 @@ function card(x) {
   if (x.move) bits.push('moving it makes room in the main flash');
   if (x.moves) bits.push('the apps of the external flash run in its place');
   if (x.other) bits.push('built a little differently from the site\'s');
-  if (x.state === 'classic') b.append(classicHelp());
+  if (x.state === 'classic') b.append(featureHelp('Needs Classic Bluetooth. It is off on this radio.', 'ENABLE_BT_CLASSIC'));
+  else if (x.noFmtx && x.state !== 'old') b.append(featureHelp('FM broadcast is off on this radio.', 'ENABLE_APP_FMTX'));
   if (x.bt) bits.push('needs a system built with Bluetooth');
   const meta = el('p', 'app-meta', bits.join(' · '));
   meta.append(...appAuthor(x.author));
@@ -567,6 +564,10 @@ async function radioSwitches(v) {
   if (!sw) sw = (await recall(have.sum))?.switches;     // or this browser built it
   const known = !!sw;
   sw = { ...(sw || {}) };
+  if ('caps' in have) for (const [k, bit] of [['ENABLE_BT_CLASSIC', 0x20], ['ENABLE_APP_FMTX', 0x100]]) {     // these two the radio says itself
+    const f = v.features.find(x => x.name === k), on = have.caps & bit ? 1 : 0;
+    if (f && on === +f.default) delete sw[k]; else sw[k] = on;
+  }
   for (const k of Object.keys(sw)) if (!v.features.some(f => f.name === k)) delete sw[k];
   return { sw, known };
 }
@@ -713,6 +714,11 @@ let opts = null;                         // while the window is open: {sw, list}
 async function openOptions(want = '') {       // want: a switch to turn on, already ticked
   if (busy || !have || own) return;
   try {
+    if (want) {                          // for an app: not with a system older than the radio's, which may not run it
+      const m = market?.versions.filter(o => (o.api & 0xFFFF) >= (have.api & 0xFFFF)).pop();
+      const at = market?.versions.find(o => $('a-sysver').value === o.sha);
+      if (m && (!at || (at.api & 0xFFFF) < (have.api & 0xFFFF)) && [...$('a-sysver').options].some(o => o.value === m.sha)) $('a-sysver').value = m.sha;
+    }
     const v = await loadVersion(BASE, index, $('a-sysver').value, log);
     if (!split(v)) throw new Error('that version is from before updates in parts: it needs a full cable update');
     const { sw, known } = await radioSwitches(v), list = v.features.filter(f => !isApp(f));
@@ -729,7 +735,7 @@ async function openOptions(want = '') {       // want: a switch to turn on, alre
     }
     $('a-optpop').showModal();
     const box = want && $('ot-' + want);
-    if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); box.closest('[id^="od-"]')?.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); }
+    if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); if (known) box.closest('[id^="od-"]')?.scrollIntoView({ block: 'center' }); else $('a-optver').scrollIntoView(); }   // not known: the warning at the top has to be read
     else if (want) $('a-optwarn').after(el('p', 'msg warn', 'This version has no such switch: choose a newer one under System.'));
   } catch (e) { msg('Radio options: ' + e.message, 'bad'); }
 }

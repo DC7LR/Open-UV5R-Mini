@@ -36,6 +36,7 @@ export function applyManifest(code, man) {
   if (m.id) out.push(['ID', String(+m.id)]);
   if (m.quiet) out.push(['QUIET', '1']);
   if (m.classic) out.push(['CLASSIC', '1']);
+  if (m.fmtx) out.push(['FM_TX', '1']);
   const add = '\n/* from manifest.json */\n' + out.map(([w, v]) => `#define APP_${w} ${v}\n`).join(''), files = splitFiles(code), main = mainOf(files);
   return joinFiles(files.map(f => f === main ? { name: f.name, text: f.text.replace(/\s*$/, '\n') + add } : f));
 }

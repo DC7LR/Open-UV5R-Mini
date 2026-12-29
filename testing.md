@@ -1154,7 +1154,7 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [x] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: a phone's music is heard on an FM receiver beside the radio. (Sean, 2026-12-28, on 93.9, up to 4 cm away.)
 - [ ] BT SPEAKER 0.2: * and # change the FM frequency, 5 the power (LOW, HIGH). Pausing takes it off the air after 3 seconds.
 - [ ] BT SPEAKER 0.2: a phone paired with the radio for the Remote page also finds it as a speaker, without removing that pairing. (With the Remote page connected the app does not open: PHONE IS CONNECTED. Sean, 2026-12-29. Disconnect the page first.)
-- [ ] Apps page, BT SPEAKER: a radio without classic Bluetooth in its system shows "needs classic Bluetooth" and no Install; after flashing a build with it, Install is there.
+- [ ] Apps page, BT SPEAKER: a radio without classic Bluetooth in its system shows "needs classic Bluetooth" and no Install; "Turn on Classic Bluetooth", Save and send, MENU on the radio: after the restart Install is there. The same for FM broadcast transmit, which is only a notice.
 - [ ] AUDIO LINK after this update: a speaker paired before is paired once more and plays.
 - [ ] BT SPEAKER 0.1: after EXIT the receiver, the key beeps and the FM radio work as before.
 - [ ] Listen on the Remote page with the FM RADIO app open: no holes in the sound.
