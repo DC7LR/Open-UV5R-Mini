@@ -1,5 +1,5 @@
 // Web pages of apps: shown under the link bar while their app is open on the radio (docs/WEB-APPS.md).
-import { openApp, radioName, sendable } from './lib/webapp.js';
+import { keepKey, keepable, openApp, radioName, sendable } from './lib/webapp.js';
 
 const $ = id => document.getElementById(id);
 let link = null, list = {}, shown = '', closed = '', timer = null, busy = () => false, asking = false, seen = 0;
@@ -56,7 +56,17 @@ export async function openOnRadio(name) {
 
 addEventListener('message', async e => {
   const f = $('web-frame'), m = e.data;
-  if (e.source !== f.contentWindow || !shown || !link || m?.radio !== 'send') return;
+  if (e.source !== f.contentWindow || !shown) return;
+  if (m?.radio === 'save') {
+    if (keepable(m.text)) try { localStorage.setItem(keepKey(shown), m.text); } catch { /* full, or a private window */ }
+    return;
+  }
+  if (m?.radio === 'load') {
+    let text = '';
+    try { text = localStorage.getItem(keepKey(shown)) || ''; } catch { /* a private window */ }
+    return f.contentWindow.postMessage({ radio: 'reply', id: m.id, lines: [text] }, '*');
+  }
+  if (!link || m?.radio !== 'send') return;
   const reply = o => f.contentWindow?.postMessage({ radio: 'reply', id: m.id, ...o }, '*');
   if (busy()) return reply({ error: 'the radio is busy' });
   if (!sendable(m.text)) return reply({ error: 'one line of up to 180 plain characters' });

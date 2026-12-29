@@ -80,6 +80,15 @@ r.hear(page(77, 3, 'A SECOND ONE'));
 await r.wait(3000);
 s = await count();
 check(/ syn 2 .* pages 2$/.test(s), 'and another one: ' + s);
+// the web page's question (pager-decoder/web/main.ts): the list's number and how many, then the pages after the one it had
+let w = await r.cmd('app w 0 0');
+const list1 = /^w (\d+) 2 1 \d+ 0 CHIP$/.exec(w[0])?.[1];
+check(list1 && /^g 1 \d+ 0 1200 3 0 1234567$/.test(w[1]) && w[2] === 't |TEST PAGE FROM THE EMULATOR|' && /^g 2 \d+ 0 1200 3 0 77$/.test(w[3]) && w[4] === 't |A SECOND ONE|', 'the web page gets both: ' + w.join(' / '));
+w = await r.cmd(`app w ${list1} 1`);
+check(w.length === 3 && /^g 2 /.test(w[1]), 'only the new one when it has the first');
+await r.key('#'); await r.key('UP'); await r.wait(500);   // # is the radio's F key: F and UP is # in an app
+w = await r.cmd(`app w ${list1} 2`);
+check(w.length === 1 && / 0 1 /.test(w[0]) && !w[0].startsWith('w ' + list1 + ' '), 'cleared: another list, empty: ' + w.join(' / '));
 await r.key('EXIT'); await r.key('EXIT'); await r.wait(800);
 check(/screen MAIN/.test(await r.state()) && await bk('58') === '0000', 'EXIT leaves, the modem off');
 const row = await r.row('MODULATION'), list = await readOptions(r, row);

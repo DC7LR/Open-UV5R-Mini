@@ -24,7 +24,7 @@ person tried it on one; everything else is tested on the PC or in the emulator o
 | Screen languages and accented letters | | Spanish, German, Polish, Czech, Russian, Italian, French and Turkish (`UI_LANGUAGE`); Western European, Polish, Czech, Russian and Turkish letters in the built-in fonts in every build. Host and emulator checks only ([LANGUAGES](LANGUAGES.md)) |
 | Safe mode and apps at power-on | | Hold EXIT at power-on for a safe start with receive and transmit off; `APP_AtBoot` starts one app in the background at power-on. Emulator and host tests only |
 | Classic Bluetooth | | Off by default behind `ENABLE_BT_CLASSIC`; seen by the assistant with a PC and an ESP32 sink, no person confirmed it, not with a phone ([BLUETOOTH-CLASSIC](BLUETOOTH-CLASSIC.md)) |
-| Apps' web pages and Radio options | | An app's own page with Open, `!open` and Full screen (DECK, WEB DEMO); Radio options on the Apps page. PC and emulator tested only ([WEB-APPS](WEB-APPS.md)) |
+| Apps' web pages and Radio options | | An app's own page with Open, `!open` and Full screen (PAGER's message list, DECK, WEB DEMO); a page can keep one text in the browser; Radio options on the Apps page. PC and emulator tested only ([WEB-APPS](WEB-APPS.md)) |
 | FM broadcast | FM RADIO (3.9), RDS, weakly (3.10), broadcast FM in the VFO (3.13), FM transmit into a dummy load (3.11, off by default); the SEEK fix is reported working on one NRFB V0.05 radio (2026-12-25), not yet tried on NRF | |
 | Apps | SPECTRUM, SIGNAL METER, CHANNELS, SNAKE, SYSTEM INFO, BREAKOUT, BITCHAT; SUB-GHZ sees remotes but can't decode them (3.15) | APRS (3.14), FREQ COPY (3.16), MORSE (3.18), TEXT (3.19), most others |
 | Bluetooth | BLE SCAN, BT BEACON, BT INFO; with a PC: pairing, the remote control, app installs; BITCHAT's public chat with a phone | the remote with a phone, BT CHIRP, FIND HUB, BITCHAT's private chats |
@@ -122,7 +122,7 @@ A radio running an app without these cannot be flashed again without opening the
 | 4.14 | Accented letters in all screen text | **done, PC only** | Western European (Latin-1), Polish and Czech letters and Russian capitals in the built-in fonts in every build; an accented letter is two bytes and one column. ([LANGUAGES](LANGUAGES.md)) |
 | 4.15 | Safe mode (EXIT held at power-on) | **done, emulator and host only** | Receive and transmit off, FM radio off, default colors, no home or boot app, no app mode; settings and BLUETOOTH changes apply at the next normal start. It is the way out of a mode that restarts the radio (issue 186) |
 | 4.16 | An app started at power-on (`APP_AtBoot`) | **written, not tried on a radio** | One app starts in the background at power-on; waits while another app, including a home app, is open; safe start and safe mode skip it |
-| 4.17 | Apps with their own web page | **done, PC and emulator only** | Open button on the Apps page, `!open NAME`, full screen pages, DECK and WEB DEMO in the apps repository ([WEB-APPS](WEB-APPS.md)) |
+| 4.17 | Apps with their own web page | **done, PC and emulator only** | Open button on the Apps page, `!open NAME`, full screen pages, a text kept in the browser, PAGER, DECK and WEB DEMO in the apps repository ([WEB-APPS](WEB-APPS.md)) |
 
 ## 5. Data and compatibility
 

@@ -382,6 +382,8 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [x] SIMPLE HOME: a broadcast station (93.9 MHz) in VFO mode sounds right. (Sean, 2026-12-29, one NRF radio.)
 - [ ] LOCKEE and SIMPLE HOME: the same with a station stored in a channel; the next channel, a two-way one, is heard after it
 - [ ] CW BEACON 1.4: the text, the speed and the interval are still there after the radio was off
+- [ ] Apps page: every one of our apps shows the issues sign, also with 0 open
+- [ ] PAGER 1.1, web page: with the radio connected, a message shows within a few seconds with the right time; the list is there again after closing the app and connecting once more
 - [ ] PAGER 1.1: a long message, key 0 shows its next part; key 8 changes the sound; a new page while reading leaves the page on the screen
 - [ ] SIMPLE HOME 1.1: V/M KEY OFF, ONE LETTER SIZE with a long name, FREQ AND SIGNAL (the bar follows a signal)
 - [ ] APRS 1.9: region and a received message are still there after the radio was off
