@@ -10,6 +10,7 @@ import { cfgCode } from './lib/cfg.js';
 import { remember } from './lib/buildcache.js';
 import { roomOfVersion, appBySwitch, appPicture, appText, modulesOfVersion } from './lib/appinfo.js';
 import { working } from './lib/working.js';
+import { buttonBar } from './lib/buttonbar.js';
 import { flashRadio, WebSerialLink, APP_BAUD } from './lib/flasher.js';
 import { makeRecovery } from './lib/recovery.js';
 
@@ -604,6 +605,7 @@ async function startFlash(recovery, retry = null) {
     state.trace = [];
   }
   state.cancel = false; state.flashing = true; refresh();
+  $('progress').hidden = false;
   working.begin(recovery ? 'Experimental recovery' : 'Flashing the radio', 'Starting. Keep the radio connected and switched on.');
   const log0 = log, show = t => { log0(t); working.line(t); };
   let link, last = ['Stopped.', 'bad'], offer = null, failedVerification = false;
@@ -677,20 +679,28 @@ async function showPic() {
 }
 $('f-pic').addEventListener('change', () => showPic().catch(e => msg($('pic-msg'), 'Not a picture: ' + e.message, 'bad')));
 $('pic-fit').addEventListener('change', () => showPic().catch(() => {}));
-async function picJob(what, job, writing = false) {
-  for (const b of ['b-pic-up', 'b-pic-read', 'b-pic-off']) $(b).disabled = true;
-  msg($('pic-msg'), what + '...');
-  if (writing) working.begin(/picture/.test(what) ? what : what + ' the picture', 'The radio is receiving it.');
-  try { await withProgLink(job); if (writing) working.end($('pic-msg').textContent, 'good'); }
-  catch (e) { msg($('pic-msg'), e.message, 'bad'); if (writing) working.end('Not done: ' + e.message, 'bad'); }
+// the button that was pressed becomes the bar while the radio is busy with it
+let picBar = null;
+const stay = e => { e.preventDefault(); e.returnValue = ''; };
+async function picJob(id, what, job, writing = false) {
+  const btns = ['b-pic-up', 'b-pic-read', 'b-pic-off'];
+  for (const b of btns) $(b).disabled = true;
+  msg($('pic-msg'), writing ? 'Keep the radio connected and this page open.' : '');
+  if (writing) addEventListener('beforeunload', stay);
+  picBar = buttonBar($(id), what);
+  try { await withProgLink(job); }
+  catch (e) { msg($('pic-msg'), e.message, 'bad'); }
+  await picBar.done();
+  picBar = null;
+  removeEventListener('beforeunload', stay);
   $('b-pic-up').disabled = !pic; $('b-pic-read').disabled = false; $('b-pic-off').disabled = false;
 }
-const picProgress = p => { $('pic-progress').value = p; working.progress(p, 1); };
-$('b-pic-up').addEventListener('click', () => picJob('Uploading', async link => {
+const picProgress = p => picBar?.progress(p);
+$('b-pic-up').addEventListener('click', () => picJob('b-pic-up', 'Uploading', async link => {
   await writePicture(link, pic, { progress: picProgress });
   msg($('pic-msg'), 'Done and read back. Switch the radio off and on to see it.', 'good');
 }, true));
-$('b-pic-off').addEventListener('click', () => picJob('Removing the picture', async link => {
+$('b-pic-off').addEventListener('click', () => picJob('b-pic-off', 'Removing', async link => {
   if (!confirm('Remove the power-on picture from the radio? Its own boot picture is gone after this unless you have a copy (Read from radio first).')) {
     msg($('pic-msg'), 'Nothing removed.');
     return;
@@ -698,7 +708,7 @@ $('b-pic-off').addEventListener('click', () => picJob('Removing the picture', as
   await writePicture(link, BLANK_PICTURE(), { progress: picProgress });
   msg($('pic-msg'), 'Removed: the radio starts straight on its main screen.', 'good');
 }, true));
-$('b-pic-read').addEventListener('click', () => picJob('Reading', async link => {
+$('b-pic-read').addEventListener('click', () => picJob('b-pic-read', 'Reading', async link => {
   pic = await readPicture(link, { progress: picProgress });
   drawRgb565($('pic'), pic);
   $('b-pic-dl').disabled = false; $('b-pic-up').disabled = false;
