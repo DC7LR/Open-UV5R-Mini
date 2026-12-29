@@ -27,7 +27,8 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] PAGER as MODULATION POCSAG and FLEX: the bottom line says the page, FM afterwards sounds as before
 - [ ] Listen on the Remote page, no wire: a P25 or DMR call with MODULATION P25 or DMR is heard on the phone; the bottom line says VOICE TO THE PHONE
 - [ ] UPDATE screen: EXIT while an app is coming in cancels it, and the page can send again. (Cut off by the PC, the radio gave up after 20 seconds and took the app again: tried on an NRF radio, 2026-12-28)
-- [ ] AUDIO LINK 2.1 on a system with classic Bluetooth, no wire: a station is heard in the headphones, its first word whole; key beeps come back when it ends
+- [ ] AUDIO LINK 2.2 with a speaker that wants pairing at once (BTS220): it pairs, plays, and connects again after both were off
+- [ ] AUDIO LINK 2.2 on a system with classic Bluetooth, no wire: a station is heard in the headphones, its first word whole; key beeps come back when it ends
 - [ ] No wire, Listen on (Remote page): P25 and DMR show TO PHONE, and a call is heard on the phone. (NRF, 2026-12-28: the screens change; no call yet.)
 - [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
 - [ ] Pull the cable during an app transfer: EXIT on the radio leaves RECEIVING, and the page can send again without a restart.
@@ -1118,14 +1119,14 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 
 - [ ] A build with classic on starts and the radio still works: menu, receive, a BLE app such as BT SERIAL or BITCHAT. If it does not start, say at which step.
 - [ ] NRFB: the same, then pair headphones.
-- [ ] The web builder's "Classic Bluetooth (headphones)" switch: off by default, the build works and AUDIO LINK 2.1 says headphones are unavailable, with TO PHONE still there. On: headphones too.
+- [ ] The web builder's "Classic Bluetooth (headphones)" switch: off by default, the build works and AUDIO LINK 2.2 says headphones are unavailable, with TO PHONE still there. On: headphones too.
 - [x] The earlier app (BT AUDIO 0.3) found a FiiO BTR3 in pairing mode, connected, and the test tune was heard on it (Sean, 2026-12-23; how clean it sounds was not said).
-- [ ] AUDIO LINK 2.1: My devices, Pair new device (headphones in pairing mode are listed by name), `*` forgets. Opening the app does not connect: MENU on the device does.
-- [ ] AUDIO LINK 2.1: CONNECT ON BOOT on, switch the radio off and on with the headphones ready: they connect without opening the app. Off: nothing connects.
-- [ ] AUDIO LINK 2.1: it keeps playing while other apps are open, with the headphones sign at the top left. Opening it again from the menu keeps the connection.
-- [ ] AUDIO LINK 2.1: FM radio into headphones without cut-outs, also while another app draws its screen.
-- [ ] AUDIO LINK 2.1: SOUND steps through All, FM radio and Test tune without the headphones dropping (All never starts the FM radio). Radio channels are heard only with the receive-audio wire.
-- [ ] AUDIO LINK 2.1: BITRATE 80, 96, 118 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times.
+- [ ] AUDIO LINK 2.2: My devices, Pair new device (headphones in pairing mode are listed by name), `*` forgets. Opening the app does not connect: MENU on the device does.
+- [ ] AUDIO LINK 2.2: CONNECT ON BOOT on, switch the radio off and on with the headphones ready: they connect without opening the app. Off: nothing connects.
+- [ ] AUDIO LINK 2.2: it keeps playing while other apps are open, with the headphones sign at the top left. Opening it again from the menu keeps the connection.
+- [ ] AUDIO LINK 2.2: FM radio into headphones without cut-outs, also while another app draws its screen.
+- [ ] AUDIO LINK 2.2: SOUND steps through All, FM radio and Test tune without the headphones dropping (All never starts the FM radio). Radio channels are heard only with the receive-audio wire.
+- [ ] AUDIO LINK 2.2: BITRATE 80, 96, 118 kbps: each connects again by itself and plays. Disconnect and connect again from the list, several times.
 - [ ] A phone and headphones at the same time (TO PHONE on with headphones connected): say what works.
 
 ## VOX ends only its own transmissions
