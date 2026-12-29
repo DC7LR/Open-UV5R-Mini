@@ -375,6 +375,11 @@ Erasing an apps area another firmware left data in (a radio that says `memory in
 - [ ] WATERFALL: colours match what is on the air; the marker and MENU tune there; it keeps up
 - [ ] FREQ LIST: MENU tunes the VFO
 - [ ] MARINE: a channel is heard; `=` ship / coast; UP and DOWN skip to the next valid one
+- [ ] MARINE 1.3: silent on an empty channel, opens on a signal; `=` held 1 s opens the squelch until it is let go
+- [ ] RAILROAD 1.0: scans 001 to 097 in silence, stops on a signal, goes on about 3 s after it ends; `*` goes on at once
+- [ ] SSTV 1.6 on an NRF radio without the wire: a whole Robot 36 picture
+- [ ] SOFT TNC 0.92: a packet is received; over Bluetooth it sends only after key 0 was pressed on the radio
+- [ ] APRS 1.9: region and a received message are still there after the radio was off
 - [ ] ANTENNA: typing a frequency, `*` the factor
 - [ ] TIMER: both keep counting while closed; the beep at zero is heard; `#` starts again by itself; PTT leaves it open
 - [ ] HAM REF: all four sections scroll to the end

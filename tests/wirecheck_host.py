@@ -11,7 +11,8 @@ have = {os.path.basename(os.path.dirname(f)): open(f, 'rb').read().replace(b'\r\
 if not have:
     print('wirecheck_host: skipped (no apps checkout with wirecheck.h)')
     sys.exit(0)
-miss = [d for d in uses if d not in have]
+OWN = {'sstv', 'softtnc'}    # these read the DAC's output themselves on systems before RX AUDIO, and show their input and its level
+miss = [d for d in uses if d not in have and d not in OWN]
 print('apps that read the wire:', ' '.join(uses))
 assert not miss, 'without the check: %s' % miss
 assert len(set(have.values())) == 1, 'the copies of wirecheck.h differ'
