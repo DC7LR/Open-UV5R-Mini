@@ -405,6 +405,8 @@ __attribute__((section(".ramfunc.fm"))) void fm_sample_output_handler(int16_t *b
 		s_per_ok = true;
 	}
 	s_st.frames += frames;
+	if (frames == 32u)
+		AUDIO_Fm(buf);                                       /* Listen on the Remote page, whichever interrupt brought it */
 	for (uint32_t f = 0; f < frames; f++) {
 		int32_t x = ((int32_t)buf[2 * f] + (int32_t)buf[2 * f + 1]) / 2;
 		uint16_t a = (uint16_t)(x < 0 ? -x : x);
@@ -751,7 +753,6 @@ __attribute__((section(".ramfunc.fm"))) static IRQ_HANDLER void fm_isr_rds(void)
 	}
 	if (s_mirror)
 		s_mirror(FMRX_MIRROR_FM, (const int16_t *)(uintptr_t)s_fi_out, 32u);
-	AUDIO_Fm((const int16_t *)(uintptr_t)s_fi_out);   /* Listen on the Remote page */
 	fm_sample_output_handler((int16_t *)(uintptr_t)s_fi_out, 128);
 }
 

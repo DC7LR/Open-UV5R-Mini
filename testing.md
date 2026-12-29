@@ -1329,3 +1329,7 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] A phone on the Remote page over Bluetooth, Listen on a busy channel: no steady half-second holes, and the page does not say part of the sound is missing.
 - [ ] The picture of the radio's screen still updates while listening, and Stop answers at once.
 - [ ] An older page or an older radio still plays Listen.
+
+## Listen with the FM radio
+
+- [ ] FM RADIO open and playing, Listen on the Remote page: the station is heard on the phone.
