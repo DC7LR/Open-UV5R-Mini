@@ -179,6 +179,12 @@ const canUpdate = x => x.state === 'update' || (x.state === 'old' && x.mod && !x
 // the one line under an app's name in the list: the first sentence of what it says, without a leading "Experimental"
 const summary = x => (x.text.replace(/^Experimental[^.:]*[.:]\s*/i, '').split(/(?<=[.!?])\s|[:;]\s/)[0] || '').replace(/[.:;]$/, '');
 
+// a link to one app: remote.html#apps/simple-home. The address follows the open sheet, and an address with a name opens it
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const linkedApp = () => { const [tab, name] = location.hash.slice(1).split('/'); return tab === 'apps' && name ? name.toLowerCase() : null; };
+let linked = linkedApp();                // asked for by the address, and not shown yet (the list may still be loading)
+const address = hash => history.replaceState(null, '', hash);
+
 // an app in the list: one row. A tap on it opens the sheet with everything (card)
 function row(x) {
   const r = el('div', 'app-row' + (picked.has(x.id) ? ' picked' : '')), b = el('button', 'app-line'), t = el('span', 'app-lines');
@@ -196,7 +202,7 @@ function row(x) {
   t.append(el('span', 'app-name', x.title), el('span', 'app-sum', summary(x)), tags);
   b.type = 'button';
   b.append(appPicture(x), t);
-  b.onclick = () => { opened = x.id; render(); $('a-sheet').showModal(); };
+  b.onclick = () => { opened = x.id; address('#apps/' + slug(x.name)); render(); $('a-sheet').showModal(); };
   r.append(b);
   const main = actions(x).find(a => a.main);
   if (main) r.append(main.button);
@@ -388,9 +394,12 @@ function render() {
   }
   for (const e of $('p-apps').querySelectorAll('[data-view]')) e.classList.toggle('away', !e.dataset.view.split(' ').includes(show));
   // the sheet shows the app as it is now
+  const asked = linked && list.find(a => slug(a.name) === linked);
+  if (asked) { opened = asked.id; linked = null; }
   const x = opened != null && list.find(a => a.id === opened);
   $('a-sheet-body').textContent = '';
   if (x) $('a-sheet-body').append(card(x)); else if ($('a-sheet').open) $('a-sheet').close();
+  if (asked && !$('a-sheet').open) $('a-sheet').showModal();
   // the radio
   $('a-off').hidden = !!have; $('a-on').hidden = !have;
   if (have) {
@@ -901,7 +910,11 @@ export function disconnected() { fresh = false; link = have = foreign = opts = n
 for (const id of ['all', 'in', 'up']) $('f-' + id).addEventListener('click', () => { show = id; if (id === 'all') cat = ''; render(); scrollTo(0, 0); });
 $('a-sheet-close').addEventListener('click', () => $('a-sheet').close());
 $('a-sheet').addEventListener('click', e => { if (e.target === $('a-sheet')) $('a-sheet').close(); });   // a tap beside it
-$('a-sheet').addEventListener('close', () => { opened = null; });
+$('a-sheet').addEventListener('close', () => { opened = null; if (linkedApp()) address('#apps'); });
+addEventListener('hashchange', () => {
+  linked = linkedApp();
+  if (linked) render(); else if ($('a-sheet').open) $('a-sheet').close();
+});
 $('a-search').addEventListener('input', e => { search = e.target.value; render(); });
 $('a-apply').addEventListener('click', apply);
 $('a-clear').addEventListener('click', () => { picked.clear(); render(); });
