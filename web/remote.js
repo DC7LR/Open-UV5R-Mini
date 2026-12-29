@@ -283,7 +283,9 @@ $('b-listen').addEventListener('click', async () => {
   };
   $('b-listen').textContent = 'Stop';
   try {
-    let r = await link.cmd('audio 2');                // as bytes over Bluetooth, which fits better
+    // as bytes over Bluetooth, which fits better. Not with an older lib/remote.js left in the browser's cache: it reads
+    // those as text, and nothing plays
+    let r = await link.cmd(link.takesBytes ? 'audio 2' : 'audio 1');
     if (!/1/.test(r.join(' '))) r = await link.cmd('audio 1');   // a radio from before that
     if (!/1/.test(r.join(' '))) throw new Error('the firmware in the radio is too old for it, or was built without it');
   } catch (e) { listenOff(); msg('Listen: ' + e.message, 'bad'); }
