@@ -155,6 +155,12 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] Flash page: Begin flash builds, walks through cable and update mode, and flashes a radio
 - [ ] Flash page on a computer: a changed language or feature is in the build that Begin flash makes
 
+## The page's colors from the radio's theme
+
+- [ ] Set a theme with THEME, connect the Remote page by cable: the accent color follows, and goes back on Disconnect
+- [ ] The same over Bluetooth
+- [ ] A radio with the default colors leaves the page as it was
+
 ## Optional 16-character names
 
 See [CHANNEL-NAMES.md](docs/CHANNEL-NAMES.md) for storage and compatibility details.

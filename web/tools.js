@@ -2,6 +2,7 @@
 // (lib/settings.js); the texts here only explain the ones we know. remote.js owns the link and calls connected(),
 // disconnected() and shown().
 import { buttonBar } from './lib/buttonbar.js';
+import { readRadioTheme, clearRadioTheme } from './lib/radiotheme.js';
 import { readConf, readSection, readOptions, putSetting, readBoot, writeBoot, readFonts, writeFont, useFont, readFontSlot, NoSettings } from './lib/settings.js';
 import { PIC_BYTES, pictureFrom, drawRgb565, BLANK_PICTURE } from './lib/radio.js';
 import { packFont, parseFont, bpcOf } from './lib/fontpack.js';
@@ -560,12 +561,14 @@ $('fh-form').addEventListener('submit', async e => {
 });
 
 $('s-again').addEventListener('click', load);
+addEventListener('focus', () => { const l = link; if (l && !job) readRadioTheme(l, () => link === l); });
 
 // --- remote.js
 export const busy = () => job;
-export function connected(l) { link = l; conf = null; load(); }
+export function connected(l) { link = l; conf = null; load(); readRadioTheme(l, () => link === l); }
 export function disconnected() {
   link = conf = null;
+  clearRadioTheme();
   opts.clear();
   renderSettings();
   $('boot').hidden = $('fonts').hidden = $('fh').hidden = $('s-old').hidden = $('s-nosave').hidden = true;

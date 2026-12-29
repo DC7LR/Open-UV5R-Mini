@@ -2,6 +2,7 @@
 // the radio, at most 60 characters (the radio shows 21 a row). Newest first. at: UTC, when it was written; it counts as
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
+  { at: '2026-12-29T21:00:00Z', text: 'The web page takes its accent color from your theme' },
   { at: '2026-12-29T20:10:00Z', text: 'Run once: try an app without installing it' },
   { at: '2026-12-29T20:05:00Z', text: 'Fixed: no room for a big app when there was enough' },
   { at: '2026-12-28T23:30:00Z', text: 'Listen plays P25 and DMR voice without the wire mod' },
