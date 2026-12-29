@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "bt/bt.h"
 #include "platform/jl_sdk/bt_ctl.h"
 #include "bt/ssp.h"
 
@@ -136,8 +137,7 @@ uint32_t bredr_link_v[26] __attribute__((aligned(4), section(".btram.bss")));
 void link_conn_super_timeout(void) { }
 
 /* the pairing math (authentication.c.o) takes its work memory from these */
-extern void *malloc(unsigned n);
-extern void  free(void *p);
+extern void *malloc(__SIZE_TYPE__ n);
 void *lmp_malloc(unsigned n) { return malloc(n); }
 void  lmp_free(void *p) { free(p); }
 
@@ -412,6 +412,14 @@ static uint8_t s_qacl[AQN] __attribute__((section(".btram.bss")));
 static volatile uint16_t s_acl_h __attribute__((section(".btram.bss"))), s_acl_t __attribute__((section(".btram.bss")));
 static volatile uint8_t s_lmp_h __attribute__((section(".btram.bss"))), s_lmp_t __attribute__((section(".btram.bss")));
 
+/* how much waits, for the app that sends (bt.h): it lowers its bitrate before the sound is late */
+static void acl_level(void)
+{
+	unsigned n = (uint16_t)(s_acl_h - s_acl_t) / 16u;
+
+	gBtRaw.spare[2] = (uint8_t)(n > 255u ? 255u : n);
+}
+
 static void tx_fill(void *f)
 {
 	unsigned first = F8(f, FR_TXTOG) & 1u;
@@ -435,6 +443,7 @@ static void tx_fill(void *f)
 			__write_reg_txinfo(f, (int)i, s_txb[i], len, llid, 1, len > 27u ? 11 : 4);   /* DH3, DH1 */
 			__clean_reg_txempty(f, (int)i);
 			s_acl_t = t;
+			acl_level();
 			continue;
 		}
 		if (s_lmp_h == s_lmp_t)
@@ -1709,6 +1718,7 @@ int BTCTL_AclOut(const uint8_t *pk, uint16_t len)
 	}
 	local_irq_disable();
 	s_acl_h = h;
+	acl_level();
 	if (cn.up)
 		tx_fill(cn.f);
 	local_irq_enable();

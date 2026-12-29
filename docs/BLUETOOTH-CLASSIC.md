@@ -288,4 +288,22 @@ Two causes: `tx_fill` left the chip's second transmit buffer empty while the fir
 
 On an NRF radio with the wire (the same day, the same speaker, 229 kbit/s): the replayed P25 call went to the radio's own speaker and to the Bluetooth one at once, all 50 voice frames a second decoded, no send refused but one and no sample lost, main loop passes up to 181 ms. An open channel 344 to 348 frames a second; the FM RADIO app 344 to 376, 292 in one second of 13. Counters only.
 
+### A weak link (2026-12-28)
+
+Sean heard drop-outs when the radio with the wire was moved, and once the speaker disconnected. The transmit power is at its top already: `bt_max_pwr_set(7, ...)` is cut to step 4 of 0 to 4, and the live frame carries `TXSET` `0x00FFFFC2`, all 8 output bits on. JieLi's test tables (fcc, dut, pro) do not go higher.
+
+- The system says in `gBtRaw.spare[2]` how much waits to be sent (in 16 bytes). AUDIO LINK 2.7 lowers the bitpool at once when that grows, down to 80 kbit/s, and raises it slowly.
+- A link that drops is called again after 1.5 s, before after 8 s.
+
+A weak link is made on the bench by writing fewer output bits into the live frame (word 116). Set to 229 kbit/s, frames a second of 344.5:
+
+| `TXSET` | Before | After |
+| --- | --- | --- |
+| `00FFFFC2` (normal) | 336 to 348 | 342 to 350 |
+| `00F03FC2` | not measured | 343 to 348 |
+| `00F01FC2` | not measured | 344 |
+| `00F00FC2` | 28 to 264 | 160 to 224: too weak for 80 kbit/s |
+
+The frequency error against the speaker was about 11 kHz (`0x1CFC18`, low 16 bits). Correcting it as the library does (`PLL_COMP`) changed nothing in these numbers, so it is left out. Packets with error correction (DM3, 121 bytes) carried no more on a weak link than DH3 did, nor did packets of 1 slot (DH1).
+
 Not tried: a real call, another speaker or headphones.
