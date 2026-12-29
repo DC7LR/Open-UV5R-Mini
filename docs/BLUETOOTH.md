@@ -1,8 +1,8 @@
 # Bluetooth
 
 The UV-5R Mini's Bluetooth (stock uses it for **Wireless CPS**) is the AC695N's own. JieLi's controller is a closed library,
-`btctrler.a`, Apache-2.0, from their public [fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK). `tools/sdk/fm_libs.sh` copies it
-from your clone into `build/sdk/`; it is never in this repository ([THIRD-PARTY.md](THIRD-PARTY.md)). Everything on top (GATT, pairing,
+`btctrler.a`, Apache-2.0, from their public [fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK). It is in `third_party/jieli/`
+and `make` copies it into `build/sdk/` ([THIRD-PARTY.md](THIRD-PARTY.md)). Everything on top (GATT, pairing,
 the apps) is our own.
 
 | Build | Bluetooth |

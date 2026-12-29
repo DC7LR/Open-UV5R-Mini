@@ -73,8 +73,8 @@ every feature that is on by default left on. Layout 4 (2026-12-07) gives the sys
 `system-nrfb.bin` is 238,184 bytes (NRF 238,500) out of 311,296, 73,112 free (NRF 72,796). The debug build
 has the same size as release.
 
-- The JieLi libraries must be in `build/sdk/` (`tools/sdk/`). Without them FM and Bluetooth are left out, and a build
-  that is too big appears to fit. A new git worktree does not have them.
+- `make` copies the JieLi libraries from `third_party/jieli/` into `build/sdk/`. Without them there (an older commit)
+  FM and Bluetooth are left out, and a build that is too big appears to fit.
 - The size is that of `build/fw/system-nrfb.bin`, out of 311,296 bytes (`0x4C000`, the assert in `src/module/image.ld`).
   The free space is also `0x01E52000 - __image_end` (`llvm-nm build/fw/firmware-nrfb.elf`). New features belong in apps
   unless they cannot; say in a pull request how many bytes it adds.
@@ -99,7 +99,7 @@ then `tools/lift/lift.py --variant nrfb`.
 | `tools/lift/` | Lifter (stock → C), `insn_test.py`, `func_test.py` (checks against the stock code), `local_rewrite.py` (readable C with a local model) |
 | `emu/` | CPU and hardware emulator running the real stock app |
 | `tests/` | PC tests, e.g. `update_host.py` runs our update mode against the real flasher host |
-| `docs/` | Read [ROADMAP](docs/ROADMAP.md) first, then [RE-NOTES](docs/RE-NOTES.md) (pins, chips, findings), [LIFTER](docs/LIFTER.md), [EMULATOR](docs/EMULATOR.md), [UPDATE-MODE](docs/UPDATE-MODE.md), [PATCH-UPDATE](docs/PATCH-UPDATE.md), [TESTING](docs/TESTING.md), [FIRMWARE](docs/FIRMWARE.md) |
+| `docs/` | Read [ROADMAP](docs/ROADMAP.md) first, then [RE-NOTES](docs/RE-NOTES.md) (pins, chips, findings), [LIFTER](docs/LIFTER.md), [EMULATOR](docs/EMULATOR.md), [UPDATE-MODE](docs/UPDATE-MODE.md), [PATCH-UPDATE](docs/PATCH-UPDATE.md), [TESTING](docs/TESTING.md), [FIRMWARE](docs/FIRMWARE.md), [DEPENDENCIES](docs/DEPENDENCIES.md) (what a build needs and our copies) |
 
 ## Key facts you'll need
 
