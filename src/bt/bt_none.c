@@ -3,6 +3,7 @@
 #include "driver/system.h"
 
 uint8_t     BT_Caps(void) { return 0; }
+bool        BTLE_ClassicSerial(void) { return false; }
 void        BT_ClassicLink(int (*send)(const uint8_t *, uint16_t), void (*tick)(void)) { (void)send; (void)tick; }
 int         BT_HciSend(uint8_t type, const uint8_t *packet, uint16_t len) { (void)type; (void)packet; (void)len; return -1; }
 const char *BT_Backend(void) { return "NONE"; }

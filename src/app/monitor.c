@@ -18,6 +18,11 @@ static Link_t  s_cable, s_bt;
 static const char *s_why;                 /* what a refused command answers, if it says */
 static bool    s_on_bt;                  /* the command being run came over Bluetooth: its replies go back there */
 static bool    s_events = true;
+/* From an app's serial port (BT_ClassicLink): it hands them over inside its own tick, and a command may close the app (!open). They wait
+ * here for the main loop. The bytes are in Bluetooth's RAM, which is there while such an app is. */
+#define CQ 256u
+static uint8_t  s_cq[CQ] __attribute__((section(".btram.bss")));
+static uint16_t s_cq_w, s_cq_r;
 static uint32_t s_pic_ms;                /* when !pic last came */
 uint8_t        gMonBt;
 static uint8_t  s_stream;                /* the picture goes out by itself (!pic s): 1 cable, 2 Bluetooth */
@@ -204,8 +209,13 @@ static bool run(const char *s)
 	uint32_t a, v = 0, n;
 	(void)v;                             /* only the DEBUGGING writes use it */
 
-	if (is(s, "up"))                     /* updates (app/updater.h) */
+	if (is(s, "up")) {                   /* updates (app/updater.h) */
+		if (s_on_bt && BTLE_ClassicSerial() && is(after(s), "ask")) {   /* its screen would close the app that carries this link */
+			s_why = "close the Bluetooth app first";
+			return false;
+		}
 		return UPD_Command(after(s));
+	}
 	if (is(s, "set")) {                  /* settings (app/remset.h) */
 		s_why = REMSET_Command(after(s));
 		return !s_why;
@@ -445,10 +455,31 @@ void MON_Feed(const uint8_t *in, int got)
 	}
 }
 
+/* what waited from an app's serial port, a piece at a time */
+static void classic_run(void)
+{
+	uint8_t b[32];
+
+	while (s_cq_r != s_cq_w) {
+		int n = 0;
+
+		if (!BTLE_ClassicSerial()) {     /* the app is gone, or the phone: what it still asked for with it */
+			s_cq_r = s_cq_w;
+			s_bt.n = 0;
+			return;
+		}
+		while (n < (int)sizeof b && s_cq_r != s_cq_w)
+			b[n++] = s_cq[s_cq_r++ % CQ];
+		feed(&s_bt, true, b, n);
+	}
+}
+
 void MON_Pump(void)
 {
-	bool pic = s_stream && gPicOn;
+	bool pic;
 
+	classic_run();
+	pic = s_stream && gPicOn;
 	if (!(pic || AUDIO_On()) || UPD_Busy() || REMSET_Busy())
 		return;
 	if (way() == 1u && AUDIO_On() && s_out_i >= s_out_n) {
@@ -517,6 +548,11 @@ void MON_Pump(void)
  * the radio for it. While a session runs its bytes are not command lines. */
 void MON_BtReceive(const uint8_t *in, uint16_t got)
 {
+	if (BTLE_ClassicSerial()) {
+		for (uint16_t i = 0; i < got && (uint16_t)(s_cq_w - s_cq_r) < CQ; i++)
+			s_cq[s_cq_w++ % CQ] = in[i];
+		return;
+	}
 #if PROGRAM_BT
 	PROGRAM_BtReceive(in, got);
 	if (PROGRAM_Busy()) {

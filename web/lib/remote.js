@@ -1,7 +1,8 @@
 // The radio's remote-control monitor (src/app/monitor.c) from the browser: the same text protocol as
 // tools/radiomon.py and tools/radio_mcp.py. Commands are "!..." lines; replies are "@..." lines ending with "@ok" or
-// "@err ..."; unasked "#..." lines are events. Two links: the K1 cable (Web Serial, 115200) and Bluetooth LE (Web
-// Bluetooth, the radio's Nordic UART Service, while BT SERIAL is open or BLUETOOTH is on in its menu).
+// "@err ..."; unasked "#..." lines are events. Three links: the K1 cable (Web Serial, 115200), Bluetooth LE (Web
+// Bluetooth, the radio's Nordic UART Service, while BT SERIAL is open or BLUETOOTH is on in its menu), and the serial port that
+// BT SPEAKER has beside the sound (Web Serial over classic Bluetooth: Chrome 117 on a computer, 138 on Android).
 
 export const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // we write
@@ -114,9 +115,17 @@ export class RawLink {
   }
 }
 
+export const SPP = 0x1101;            // the serial port service of classic Bluetooth
+const isBt = p => !!p.getInfo?.().bluetoothServiceClassId;
+
 export class SerialRemote extends LineLink {
-  async open(port = null) {
-    this.port = port || await navigator.serial.requestPort();
+  // a radio's Bluetooth serial port that this page may already use
+  static async known() {
+    try { return (await navigator.serial.getPorts()).find(isBt) || null; } catch { return null; }
+  }
+  async open(port = null, btOnly = false) {
+    this.port = port || await navigator.serial.requestPort(btOnly ? { filters: [{ bluetoothServiceClassId: SPP }] } : {});
+    this.bt = this.ble = isBt(this.port);          // ble: as slow as the other Bluetooth link, for who sends much
     await this.port.open({ baudRate: 115200 });
     try { await this.port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch { /* */ }
     this.writer = this.port.writable.getWriter();
@@ -132,8 +141,13 @@ export class SerialRemote extends LineLink {
         try { this.reader.releaseLock(); } catch { /* */ }
         this.reader = null;
       }
+      if (this.bt && !this.closed) {     // there is no event for it on every system: the stream's end says it
+        this.closed = this.gone = true;
+        if (this.waiting) { clearTimeout(this.waiting.t); this.waiting.rej(new Error('the radio closed the link')); this.waiting = null; }
+        this.onClosed?.();
+      }
     })();
-    this.name = 'cable';
+    this.name = this.bt ? 'Bluetooth' : 'cable';
   }
   async write(b) {
     if (this.closed) throw new Error('the link was closed');

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs the BT SPEAKER app's sink.c and sbcdec.c on the PC against a pretend phone (tests/sink_host.c): the search for the service, the
-channels, AVDTP, and sound that ffmpeg encoded, in several qualities. The result is compared with ffmpeg's own decoder.
+channels, AVDTP, the serial port for the remote control beside it, and sound that ffmpeg encoded, in several qualities. The result is compared with ffmpeg's own decoder.
 
     python tests/sink_host.py
 
@@ -22,7 +22,7 @@ def main():
     at = lambda n: os.path.join(out, n)
     exe = at('sink_host' + ('.exe' if os.name == 'nt' else ''))
     subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', '-I', d, '-o', exe, os.path.join(ROOT, 'tests', 'sink_host.c'),
-                    os.path.join(d, 'sink.c'), os.path.join(d, 'sbcdec.c')], check=True)
+                    os.path.join(d, 'sink.c'), os.path.join(d, 'rfcomm.c'), os.path.join(d, 'sbcdec.c')], check=True)
     ff = ['ffmpeg', '-y', '-loglevel', 'error']
     bad = 0
     for rate, ch, kbit in ((44100, 2, 229), (48000, 2, 200), (44100, 1, 96)):
