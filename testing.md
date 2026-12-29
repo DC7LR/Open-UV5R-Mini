@@ -4,6 +4,12 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## Issue counts, thumbs and the install count
+
+- [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version
+- [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
+- [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
+
 ## RX AUDIO
 
 - [ ] On an unmodified radio, RX AUDIO on AUTO: P25 opens with STARTING P25, NO WIRE MOD DETECTED, USING INTERNAL INPUT. On a radio with the

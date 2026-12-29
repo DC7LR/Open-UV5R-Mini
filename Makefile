@@ -316,6 +316,8 @@ check:
 	$(PYTHON) tools/mklang.py --check
 	$(PYTHON) tests/channel_names_host.py
 	node tests/cps_host.mjs
+	node tests/issues_host.mjs
+	node tests/installs_host.mjs
 	node tests/fontpack_host.mjs
 	$(PYTHON) tests/fontpack_c_host.py
 	$(PYTHON) tests/pin_host.py
