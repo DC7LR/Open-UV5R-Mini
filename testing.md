@@ -1317,3 +1317,9 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] MODULATION at POCSAG: the main screen says a page; FM again: voice is heard as before.
 - [ ] The bit rate set in the app is still there after a restart, in the app and as the mode.
 - [ ] FLEX with the receive-audio wire: SYNC counts up on a FLEX frequency, and pages come.
+
+## Locked keys in menus, the home screen, the pairing note
+
+- [ ] Lock the keys, switch off, switch on with = held: the menu takes keys. Outside it they are locked as before.
+- [ ] A home app set: MENU, then hold EXIT: the menu stays until EXIT is let go, then the home app. The plain main screen does not show.
+- [ ] BLUETOOTH on for over 2 minutes, then pair a phone: the radio shows TO PAIR: BT OFF, ON. After switching it off and on, the pairing works.

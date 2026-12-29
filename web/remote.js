@@ -172,7 +172,9 @@ async function connect(kind, port = null) {       // port: one this page had ope
   } catch (e) {
     if (l) await l.close();
     link = null;
-    if (!port) msg('Not connected: ' + (e.message === 'no reply' ? 'no answer. Turn the radio on and check the cable.' : e.message), 'bad');
+    const pair = kind === 'ble' && /authenticat|authoriz|pair|encrypt/i.test(e.message)
+      ? ' To pair again: remove the radio from this phone’s or computer’s Bluetooth list, then on the radio switch MENU, BLUETOOTH off and on, and connect within 2 minutes.' : '';
+    if (!port) msg('Not connected: ' + (e.message === 'no reply' ? 'no answer. Turn the radio on and check the cable.' : e.message) + pair, 'bad');
   }
   connecting = false;
   $('b-cable').disabled = $('b-ble').disabled = false;

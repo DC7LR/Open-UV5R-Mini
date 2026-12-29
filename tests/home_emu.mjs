@@ -13,9 +13,9 @@ let bad = 0;
 const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
 
 class Emu extends LineLink {
-  constructor(ext) {
+  constructor(ext, more = []) {
     super();
-    this.p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--serve', '--calib', '--ext', ext], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--serve', '--calib', '--ext', ext, ...more], { stdio: ['pipe', 'pipe', 'inherit'] });
     createInterface({ input: this.p.stdout }).on('line', l => {
       if (/OUTSIDE/.test(l)) check(false, l);
       else if (l !== '.' && l[0] !== '#') this.gotText(l + '\n');
@@ -109,6 +109,19 @@ await r.wait(800);
 await on(r, 'HOME APP NORMAL: the normal screen stays', 'screen ');
 await r.set('HOME APP', 'SIMPLE HOME');
 await r.dump('build/tmp/home_2.bin');
+r.end();
+
+// a locked radio: the menu that = at power-on opens still takes keys (issue 298)
+r = await boot('build/tmp/home_2.bin');
+await r.key('*', 1500);
+await r.wait(9000);                                     // saved
+await r.dump('build/tmp/home_locked.bin');
+r.end();
+r = new Emu('build/tmp/home_locked.bin', ['--equals']);
+await r.state(); await r.wait(3000);
+await on(r, 'locked, = at power-on: the menu', 'screen MENU');
+await r.key('EXIT'); await r.key('EXIT');
+await on(r, 'EXIT leaves it', 'app SIMPLE_HOME');
 r.end();
 
 const flash = readFileSync('build/tmp/home_2.bin');     // the app taken off the shelf

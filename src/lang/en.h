@@ -602,6 +602,9 @@
 #ifndef TR_CODE
 #define TR_CODE "CODE " /* max 8 */
 #endif
+#ifndef TR_TO_PAIR_BT_OFF_ON
+#define TR_TO_PAIR_BT_OFF_ON "TO PAIR: BT OFF, ON" /* max 21 */
+#endif
 #ifndef TR_PHONE_PAIRED
 #define TR_PHONE_PAIRED "PHONE PAIRED" /* max 21 */
 #endif
