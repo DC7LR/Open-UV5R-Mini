@@ -165,7 +165,7 @@ function showNews(n) {
 const kindOf = () => Object.keys(KINDS).find(k => KINDS[k].kind === have?.kind);
 
 // --- the shelf
-const BADGE = { installed: 'Installed', update: 'Update', available: '', old: 'Needs newer system', builtin: 'Part of the system', unknown: 'Installed' };
+const BADGE = { installed: 'Installed', update: 'Update', available: '', old: 'Needs newer system', classic: 'Needs classic Bluetooth', builtin: 'Part of the system', unknown: 'Installed' };
 
 function wanted(x) {
   const t = search.trim().toLowerCase();
@@ -187,6 +187,7 @@ function row(x) {
   if (x.bt) tags.append(el('i', null, 'BT'));
   if (hasPage(x.name)) tags.append(el('i', null, 'web page'));
   if (x.state === 'old') tags.append(el('i', 'w', 'needs newer system'));
+  if (x.state === 'classic') tags.append(el('i', 'w', 'needs classic Bluetooth'));
   if (x.state === 'builtin') tags.append(el('i', null, 'built in'));
   if (x.theirs) tags.append(el('i', null, 'from ' + x.label));
   const open = tracked(x) && countOf(counts, x.name).open;
@@ -267,6 +268,15 @@ function reports(x) {
   return p;
 }
 
+// a feature the app uses and the radio's firmware has switched off: one line, and a button that opens the Features window with it ticked
+function featureHelp(text, name) {
+  const d = el('div', 'app-warn app-need'), go = el('button', 'primary', 'Turn it on');
+  go.type = 'button'; go.disabled = busy || !have || !!own;
+  go.onclick = () => { $('a-sheet').close(); openOptions(name); };
+  d.append(el('span', null, text), go);
+  return d;
+}
+
 function card(x) {
   const c = el('article', 'app-card' + (picked.has(x.id) ? ' picked' : '')), b = el('div', 'app-body');
   const head = el('div', 'app-head');
@@ -284,6 +294,8 @@ function card(x) {
   if (x.move) bits.push('moving it makes room in the main flash');
   if (x.moves) bits.push('the apps of the external flash run in its place');
   if (x.other) bits.push('built a little differently from the site\'s');
+  if (x.state === 'classic') b.append(featureHelp('Needs Classic Bluetooth. It is off on this radio.', 'ENABLE_BT_CLASSIC'));
+  else if (x.noFmtx && x.state !== 'old') b.append(featureHelp('FM broadcast is off on this radio.', 'ENABLE_APP_FMTX'));
   if (x.bt) bits.push('needs a system built with Bluetooth');
   const meta = el('p', 'app-meta', bits.join(' · '));
   meta.append(...appAuthor(x.author));
@@ -552,6 +564,10 @@ async function radioSwitches(v) {
   if (!sw) sw = (await recall(have.sum))?.switches;     // or this browser built it
   const known = !!sw;
   sw = { ...(sw || {}) };
+  if ('caps' in have) for (const [k, bit] of [['ENABLE_BT_CLASSIC', 0x20], ['ENABLE_APP_FMTX', 0x100]]) {     // these two the radio says itself
+    const f = v.features.find(x => x.name === k), on = have.caps & bit ? 1 : 0;
+    if (f && on === +f.default) delete sw[k]; else sw[k] = on;
+  }
   for (const k of Object.keys(sw)) if (!v.features.some(f => f.name === k)) delete sw[k];
   return { sw, known };
 }
@@ -695,9 +711,14 @@ const updateSystem = (chosen = null) => run(async () => {
 
 // --- Radio options: the version chosen under System, built with other switches, and what changed sent
 let opts = null;                         // while the window is open: {sw, list}
-async function openOptions() {
+async function openOptions(want = '') {       // want: a switch to turn on, already ticked
   if (busy || !have || own) return;
   try {
+    if (want) {                          // for an app: not with a system older than the radio's, which may not run it
+      const m = market?.versions.filter(o => (o.api & 0xFFFF) >= (have.api & 0xFFFF)).pop();
+      const at = market?.versions.find(o => $('a-sysver').value === o.sha);
+      if (m && (!at || (at.api & 0xFFFF) < (have.api & 0xFFFF)) && [...$('a-sysver').options].some(o => o.value === m.sha)) $('a-sysver').value = m.sha;
+    }
     const v = await loadVersion(BASE, index, $('a-sysver').value, log);
     if (!split(v)) throw new Error('that version is from before updates in parts: it needs a full cable update');
     const { sw, known } = await radioSwitches(v), list = v.features.filter(f => !isApp(f));
@@ -713,6 +734,9 @@ async function openOptions() {
       if (needs) needs.textContent = what;
     }
     $('a-optpop').showModal();
+    const box = want && $('ot-' + want);
+    if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); if (known) box.closest('[id^="od-"]')?.scrollIntoView({ block: 'center' }); else $('a-optver').scrollIntoView(); }   // not known: the warning at the top has to be read
+    else if (want) $('a-optwarn').after(el('p', 'msg warn', 'This version has no such switch: choose a newer one under System.'));
   } catch (e) { msg('Radio options: ' + e.message, 'bad'); }
 }
 function sendOptions() {
@@ -851,7 +875,7 @@ $('a-sysver').addEventListener('change', e => {
   if (e.target.value.startsWith('branch:')) pickBranch(e.target.value.slice(7)); else render();
 });
 $('a-sys').addEventListener('click', () => updateSystem());
-$('a-opts').addEventListener('click', openOptions);
+$('a-opts').addEventListener('click', () => openOptions());
 $('a-optclose').addEventListener('click', () => $('a-optpop').close());
 $('a-optsend').addEventListener('click', sendOptions);
 $('a-fgn-ok').addEventListener('change', e => { $('a-fgn-erase').disabled = !e.target.checked; });

@@ -714,6 +714,8 @@ input[type="text"], input[type="search"], select, .filters input, .feat select, 
 .badge, .exp, .app-tags i { border: 0; background: var(--fill); border-radius: 5px; }
 .badge.update { background: var(--accent); }
 .app-warn { border: 0; background: var(--warn-bg); border-radius: 8px; }
+.app-need { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.app-need button { flex: none; }
 .top { border-bottom: 0; }
 .tabs, .cps-tabs { border-bottom-color: var(--rule); }
 .seg { background: var(--surface); border-radius: 10px; padding: 3px; gap: 2px; }
