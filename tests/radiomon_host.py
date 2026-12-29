@@ -15,14 +15,16 @@ class Port:
         if Port.stuck == 'write':
             assert self.wt, 'a write without a time-out never comes back'
             raise SerialException('Write timeout')
-        if Port.stuck == 'forever': assert self.ended.wait(5), 'nobody ended the write'; return
+        if Port.stuck == 'forever': self.busy = True; ok = self.ended.wait(5); time.sleep(.1); self.busy = False; assert ok, 'nobody ended the write'; return
         if Port.stuck is None and b'!ping' in b: self.out += b'@pong x\r\n@ok\r\n'
     def read(self, n):
         time.sleep(.005); b, self.out = self.out, b''; return b
     def cancel_write(self): self.ended.set()
-    def close(self): pass
+    busy = False
+    def close(self): Port.cut = Port.cut or self.busy
+    cut = False                               # closed under a write: the real driver crashed the program (2026-12-29)
 sys.modules['serial'] = types.SimpleNamespace(SerialException=SerialException, serial_for_url=lambda port, baud, timeout, write_timeout=None: Port(write_timeout))
-d = tempfile.mkdtemp(); radiomon.LOG = os.path.join(d, 'log'); radiomon.STUCK = .3
+d = tempfile.mkdtemp(); radiomon.LOG = os.path.join(d, 'log'); radiomon.STUCK = .3; radiomon.REST = .3
 r = radiomon.Radio('X', 115200); time.sleep(.1)
 assert r.command('ping', 1)[-1] == '@ok' and Port.opens == 1
 for how in ('write', 'read', 'forever'):
@@ -33,4 +35,4 @@ for how in ('write', 'read', 'forever'):
     print('ok    the port stops (%s): back after %d commands' % (how, tries))
 r.ser.out = b'\x00\xf8@up go\r\n\x00'; time.sleep(.1); t = time.time(); assert r.command('ping', 1)[-1] == '@ok' and time.time() - t < .9; print('ok    a stray byte before an answer')
 for _ in range(5): assert r.command('ping', 1)[-1] == '@ok'
-assert Port.opens == 4; print('radiomon_host: all passed')
+assert Port.opens == 4 and not Port.cut; print('radiomon_host: all passed')
