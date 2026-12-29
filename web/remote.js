@@ -272,7 +272,15 @@ $('b-listen').addEventListener('click', async () => {
   player = new Player();
   player.start();
   const p = player;
-  link.onAudio = l => p.feed(l);
+  let said = 0;
+  link.onAudio = l => {
+    p.feed(l);
+    const part = p.arriving(), now = performance.now();
+    if (part === null || now - said < 2000) return;
+    said = now;
+    if (part < 0.9) msg(`Listening. Only ${Math.round(part * 100)} % of the sound is getting through, so it has holes.`, 'bad');
+    else msg('Listening.', 'good');
+  };
   $('b-listen').textContent = 'Stop';
   try {
     const r = await link.cmd('audio 1');
