@@ -3718,9 +3718,21 @@ static void bt_pair_tick(void)
 	bool theirs = s_app && (s_app == MODULES_Find(MOD_BTSERIAL) || s_app == MODULES_Find(MOD_BTCHIRP));
 	int32_t pk = theirs ? -1 : BT_Passkey();
 
+	static bool refused;
+	bool failed;
+
 	BT_Private(gMonBt && !theirs);
 	if (theirs)
 		return;
+	/* pairing is taken for two minutes after BLUETOOTH is switched on; a phone that asks later is told no, and
+	 * calls it a wrong code (issue 305) */
+	failed = !BT_Pairable() && BT_PairState() == BT_PAIR_FAILED;
+	if (failed && !refused) {
+		note(TR_TO_PAIR_BT_OFF_ON, COLOR_WARN);
+		sleep_wake();
+		light_wake();
+	}
+	refused = failed;
 	if (BT_Pairable() && BT_PairState() == BT_PAIR_PAIRED) {
 		note(TR_PHONE_PAIRED, COLOR_ACCENT);
 		BT_SetPairable(false);
@@ -5968,6 +5980,16 @@ static void find_tick(void)
 		f->busy();
 }
 
+/* A whole main screen is due and the home app will take its place when the key that left the menu is let go: what is
+ * on the panel stays until then (issue 296: the main screen showed for as long as EXIT was held). */
+static bool home_waits(bool ptt)
+{
+	uint8_t id = HOME_Get();
+
+	return s_screen == SCREEN_MAIN && s_redraw && s_key_held != KEY_INVALID && !ptt && id && !s_home_skip
+	       && RADIO_State() != RADIO_TX && !SCAN_Active() && !s_tscan && MODULES_Find(id);
+}
+
 /* The home app takes the main screen's place, as soon as the radio is not in the middle of something there. */
 static void home_tick(bool ptt)
 {
@@ -6496,10 +6518,12 @@ void APP_Tick(void)
 	if (k == KEY_ACT_LOCK) {
 		APP_KeyLock(!gStock.raw[SET_KEY_LOCK]);
 		k = KEY_INVALID;
-	} else if (k != KEY_INVALID && gStock.raw[SET_KEY_LOCK] && !(k == KEY_ACT_LAMP && s_key_act[K_LAMP] == KA_LAMP)
+	} else if (k != KEY_INVALID && gStock.raw[SET_KEY_LOCK]
+	           && !(s_screen == SCREEN_MENU && s_menu_hidden) && !UPD_WantsScreen() && !s_home_ask && !(k == KEY_ACT_LAMP && s_key_act[K_LAMP] == KA_LAMP)
 	           && k != KEY_LONG(KEY_ACT_LAMP)
 	           && !(s_screen == SCREEN_HELP && k == KEY_ACT_EXIT)) {
-		/* the flashlight and its help still work while locked */
+		/* the flashlight and its help still work while locked; so do the menu a power-on key opens, an update's
+		 * question and "set as home?", which would else be left with no way to answer (issue 298) */
 		if (k != KEY_STAR)
 			note(TR_LOCKED_HOLD, COLOR_WARN);
 		k = KEY_INVALID;
@@ -6689,6 +6713,8 @@ void APP_Tick(void)
 		return;
 	} else if (s_asleep)
 		;                                  /* the panel is off: nothing drawn */
+	else if (home_waits(ptt))
+		return;                            /* s_redraw stays: the whole screen is still due */
 	else if (s_screen == SCREEN_MAIN && (!RF_SessionActive() || RF_ServiceDue(RF_SERVICE_DISPLAY))) {
 		if (main_draw_due())
 			draw_main();

@@ -200,6 +200,7 @@
 #define TR_PAIR_YOUR_PHONE_NOW "СВЯЖИ ТЕЛЕФОН"
 #define TR_PHONE_IS_CONNECTED "ТЕЛЕФОН ПОДКЛЮЧЕН"
 #define TR_CODE "КОД "
+#define TR_TO_PAIR_BT_OFF_ON "ПАРА: BT ВЫКЛ, ВКЛ"
 #define TR_PHONE_PAIRED "ТЕЛЕФОН СВЯЗАН"
 #define TR_SAVE_FAILED "ОШИБКА ЗАПИСИ"
 #define TR_NAME_SAVED "ИМЯ СОХРАНЕНО"
