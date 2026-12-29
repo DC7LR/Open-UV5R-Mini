@@ -44,6 +44,7 @@ void MON_Line(const char *s);
 bool (*gMonApp)(const char *s);
 uint32_t gAppMode, gAppsUptimeMs;
 __typeof__(gVfo) gVfo;
+BtRaw_t gBtRaw;
 static uint32_t T, tuned, nchan, chans[8], nsig; static uint16_t regs[128];
 static struct { uint32_t f; const int16_t *x; uint32_t n; } sig[8];
 static WireTap_t wtap; uint32_t pcm_samples; char rows[10][48];
@@ -205,6 +206,16 @@ rng = np.random.default_rng(22)
 ctrl = timeline(14, {1.0: [g] * 40}, {}, rng)
 log, st = run([CTRL, EMPTY], [(CTRL, ctrl)], CTRL, 8)
 check(st[1] == 0 and st[0] == CTRL and st[2] == 0 and st[4] == 0, 'a call found nowhere: back on the control channel, nothing played', log)
+L.sim_close()
+# channels stored before the control channel are not tried first: the hunt goes up from the channel followed from
+rng = np.random.default_rng(20)
+ctrl = timeline(10, {1.0: [g] * 66}, {}, rng)
+talk, _ = call(3141592, 91, 1, 8, rng)
+voice = timeline(10, {}, {1.0: talk}, rng)
+before = [46000000, 46010000, 46020000]
+log, st = run(before + [CTRL, VOICE], [(CTRL, ctrl), (VOICE, voice)], CTRL, 4)
+check(any(e[1] == VOICE and e[2] == 2 for e in log) and not any(e[1] in before for e in log),
+      'the hunt starts above the control channel: the three channels before it are not tried', log)
 L.sim_close()
 print('dmr_follow_host: ' + ('all passed' if not bad else '%d failed' % bad))
 sys.exit(bool(bad))
