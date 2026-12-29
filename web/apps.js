@@ -208,7 +208,9 @@ function actions(x) {
     const on = picked.get(x.id) === what, e = el('button', on ? '' : what === 'add' && text !== 'Reinstall' ? 'primary' : '', on ? 'Undo' : text);
     e.type = 'button'; e.disabled = busy || !have;
     if (!have) e.title = 'Connect a radio first';
-    e.setAttribute('aria-label', (on ? 'Undo: ' : '') + text + ' ' + x.title);
+    const size = !on && what === 'add' && x.app.size ? kb(x.app.size) : '';
+    if (size) e.append(el('small', null, size));
+    e.setAttribute('aria-label', (on ? 'Undo: ' : '') + text + ' ' + x.title + (size && ', ' + size));
     e.onclick = () => {
       if (!on && x.repo && what === 'add' && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. ${text} it?`)) return;
       on ? picked.delete(x.id) : picked.set(x.id, what); $('a-sheet').close(); render();
