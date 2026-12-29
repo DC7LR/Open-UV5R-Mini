@@ -1332,4 +1332,4 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 
 ## Listen with the FM radio
 
-- [ ] FM RADIO open and playing, Listen on the Remote page: the station is heard on the phone.
+- [x] FM RADIO open and playing, Listen on the Remote page: the station is heard on the phone.
