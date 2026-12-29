@@ -335,18 +335,5 @@ sends SBC. The app plays it on the radio's speaker, which works without the rece
   Speakers paired before that must be paired once more. The BLE link goes on beside the app: a PC heard its advertising as often with BT SPEAKER open
   as without (26 and 27 times in 9 s). The app cannot be opened while a phone is
   connected over BLE (PHONE IS CONNECTED, seen by Sean, 2026-12-29): the link uses the RAM the app needs. Disconnect the Remote page first.
-- **Remote control over the same pairing** (0.3, 2026-12-29). Beside the sound the app has a serial port: a second SDP record (0x1101, RFCOMM channel 2)
-  and `rfcomm.c`, 64 bytes a frame and 4 frames of credit. It opens only on an encrypted link. The app lends it to the system
-  with `BT_ClassicLink`; commands wait in a 256-byte queue for the main loop, as `!open` closes the app that carries them. `BT_SendStart` (the
-  live screen) uses it with `BT_CLASSIC_NOW`: send now or say there is no room.
-  - **Who may use it.** Pairing has no code, so the radio asks before a new device gets control: MENU yes, EXIT or 30 seconds no. The
-    answer is kept with the pairing and dropped when that device pairs again, as anybody can take its address. After a no it cannot ask again
-    for 30 seconds.
-  - **Limits.** Only while BT SPEAKER is open. An app opened, or EXIT pressed, from the page ends the link. No channel programming over it, and
-    `!up ask` is refused, as its screen would close the app.
-  - **The page.** Web Serial over Bluetooth: Chrome 117 on a computer, 138 on Android, paired devices only. A phone that paired before 0.3 may have to
-    forget the radio and pair again to see the port.
-  - **Tested on the PC:** `tests/sink_host.py` (both records, a 128-bit UUID as Android sends it, the wait for encryption, data both ways, credits when the
-    controller is full, hang up, the sound beside it) and the page against a pretend port at phone and PC size. Not tried on a radio.
 - **FM range:** about 4 cm at full power. The pin has no antenna, only its trace. The library has nothing stronger, sends mono already, and a full-scale
   sample already swings the carrier about 75 kHz. The app doubles the sound with its peaks rounded off, so that it stands out more from the hiss.

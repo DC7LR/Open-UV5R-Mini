@@ -1153,7 +1153,6 @@ void BT_Private(bool on)
 }
 
 bool BT_IsConnected(void) { return s_conn && GATT_NotifyOn(); }
-bool BTLE_ClassicSerial(void) { return s_on && s_cl_send; }
 
 void BT_ClassicLink(int (*send)(const uint8_t *, uint16_t), void (*tick)(void))
 {
@@ -1196,11 +1195,6 @@ int BT_SendStart(const uint8_t *data, uint16_t len)
 	uint8_t att[GATT_MTU];
 	int k = len > GATT_CHUNK ? GATT_CHUNK : len;
 
-	if (s_cl_send) {                         /* an app's serial port (BT_ClassicLink) */
-		k = len > BT_CLASSIC_CHUNK ? BT_CLASSIC_CHUNK : len;
-		int r = k ? s_cl_send(data, (uint16_t)(k | BT_CLASSIC_NOW)) : 0;
-		return r == 0 ? k : r < 0 ? -1 : 0;
-	}
 	if (!s_conn || !GATT_NotifyOn())
 		return -1;
 	return k && l2cap_send(L2CAP_CID_ATT, att, GATT_Notify(data, k, att)) ? k : 0;

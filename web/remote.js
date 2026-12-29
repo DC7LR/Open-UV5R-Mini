@@ -131,36 +131,30 @@ async function cpsRelease() {
   if (link && !timer) { timer = setInterval(poll, link.ble ? 1000 : 200); poll(); }
 }
 // what cps.js asks of the page; it has no link of its own
-cps.usePort({ state: () => (!link ? 'none' : link.ble ? 'bluetooth' : 'cable'), borrow: cpsBorrow, release: cpsRelease,
+cps.usePort({ state: () => (!link ? 'none' : link instanceof SerialRemote ? 'cable' : 'bluetooth'), borrow: cpsBorrow, release: cpsRelease,
   modes: () => ({ apps: radioHave()?.all.map(({ id, name }) => ({ id, name })) || null, known: modeApps() }) });
 
-// kind: 'cable', 'ble', or 'bts': the serial port of BT SPEAKER. refused: the radio's owner said no, so it is not asked again by itself
-let refused = false;
 async function connect(kind, port = null) {       // port: one this page had open before, or its Bluetooth radio (no picker, no complaints)
   if (connecting) return false;               // a second click while the first still waits for the radio
   connecting = true;
   $('b-cable').disabled = $('b-ble').disabled = true;
   let l = null;
-  refused = false;
   try {
     if (link || (want && !port)) await disconnect();
     if (kind === 'ble' && !navigator.bluetooth) throw new Error('this browser has no Web Bluetooth');
-    if (kind !== 'ble' && !navigator.serial) throw new Error('this browser has no Web Serial');
+    if (kind === 'cable' && !navigator.serial) throw new Error('this browser has no Web Serial');
     l = kind === 'ble' ? new BleRemote() : new SerialRemote();
-    await l.open(port, kind === 'bts');
-    if (l.bt) kind = 'bts';                   // a computer lists it beside the cables
+    await l.open(port);
     l.onEvent = e => log('# ' + e);
     l.onPic = gotPic;
-    if (kind === 'bts') msg('Waiting. The radio may ask: MENU lets this phone or computer in.');
-    else if (!port) msg(kind === 'ble' ? 'Waiting. The code is on the radio’s screen.' : 'Waiting…');
-    const pong = await l.cmd('ping', kind === 'bts' || (kind === 'ble' && !port) ? 30000 : 3000);   // the first time there is a code to type, or a question
+    if (!port) msg(kind === 'ble' ? 'Waiting. The code is on the radio’s screen.' : 'Waiting…');
+    const pong = await l.cmd('ping', kind === 'ble' && !port ? 30000 : 3000);   // the first time there is a code to type
     link = l;
-    if (kind !== 'cable') {
-      l.onClosed = () => { if (link === l) lost(kind, kind === 'ble' ? l.dev : l.port); };
-      if (l.gone) l.onClosed();
+    if (kind === 'ble') {
+      l.onClosed = () => { if (link === l) lost(l.dev); };
       keepAwake();
     }
-    set('last', JSON.stringify(kind === 'ble' ? { kind, id: l.dev.id } : kind === 'bts' ? { kind } : { kind, usb: l.port.getInfo?.() }));
+    set('last', JSON.stringify(kind === 'ble' ? { kind, id: l.dev.id } : { kind, usb: l.port.getInfo?.() }));
     msg('Connected: ' + (pong[0] || 'radio'), 'good');
     log('> ping  ' + pong.join(' '));
     $('b-off').disabled = false;
@@ -168,21 +162,16 @@ async function connect(kind, port = null) {       // port: one this page had ope
     document.body.classList.add('linked');
     document.documentElement.classList.add('linked-app');
     pic = null; noPic = noStream = stream = false; stateAt = 0;
-    timer = setInterval(poll, l.ble ? 1000 : 200);
+    timer = setInterval(poll, kind === 'ble' ? 1000 : 200);
     poll();
     connected(l, restarted).finally(() => { make.linkChanged(); sources.render(); cps.appsChanged(); });
     tools.connected(l);
     webapps.connected(l, () => updating() || !!cpsRaw);
     cps.linkChanged();
   } catch (e) {
-    refused = !!l?.gone;
     if (l) await l.close();
     link = null;
-    if (kind === 'bts' && (refused || !port)) msg('Not connected: ' + (refused ? 'the radio did not let this one in. Press Connect to ask again.'
-      : e.name === 'NetworkError' ? 'open BT SPEAKER on the radio, and pair with it as a speaker first.' : e.message), 'bad');
-    else if (kind === 'ble' && !port && l?.dev) msg('Not connected. A new phone or computer is let in for two minutes after you set MENU, BLUETOOTH, BLUETOOTH to ON on the radio. '
-      + 'Do that and press Connect again.' + (navigator.serial ? ' With BT SPEAKER open on the radio, choose ' + $('b-cable').textContent + ' instead.' : ''), 'bad');
-    else if (!port) msg('Not connected: ' + (e.message === 'no reply' ? 'no answer. Turn the radio on and check the cable.' : e.message), 'bad');
+    if (!port) msg('Not connected: ' + (e.message === 'no reply' ? 'no answer. Turn the radio on and check the cable.' : e.message), 'bad');
   }
   connecting = false;
   $('b-cable').disabled = $('b-ble').disabled = false;
@@ -191,7 +180,7 @@ async function connect(kind, port = null) {       // port: one this page had ope
 // The radio went away (out of reach, switched off): it is looked for until it is back or Disconnect is pressed. A page in
 // the background gets to try once a minute at most; coming back to it tries at once.
 let want = null, wake = null;
-async function lost(kind, dev, why = kind === 'bts' ? 'The link to BT SPEAKER closed. Looking for it…' : 'The radio is out of reach. Looking for it…') {
+async function lost(dev, why = 'The radio is out of reach. Looking for it…') {
   await disconnect(true);
   if (want) return;
   want = dev;
@@ -200,9 +189,7 @@ async function lost(kind, dev, why = kind === 'bts' ? 'The link to BT SPEAKER cl
   for (let wait = 500; want === dev; wait = Math.min(wait * 2, 8000)) {
     await new Promise(r => { wake = r; setTimeout(r, wait); });
     if (want !== dev || link) break;
-    if (kind === 'bts' && document.hidden) continue;     // the music goes on without the page
-    if (!connecting && await connect(kind, dev)) break;
-    if (refused) { want = null; $('b-off').disabled = true; return; }
+    if (!connecting && await connect('ble', dev)) break;
   }
   if (want === dev) want = null;
 }
@@ -240,7 +227,7 @@ narrow.addEventListener?.('change', placeListen);
 async function restarted(system) {
   const old = link;
   await disconnect();
-  if (old.ble) { lost(old.bt ? 'bts' : 'ble', old.bt ? old.port : old.dev); msg('The radio is restarting…'); return; }
+  if (!(old instanceof SerialRemote)) { lost(old.dev); msg('The radio is restarting…'); return; }
   msg('Waiting for the radio…');
   for (const end = performance.now() + (system ? 120000 : 30000); performance.now() < end && !link && !connecting;) {
     await new Promise(r => setTimeout(r, 3000));
@@ -291,7 +278,7 @@ $('b-listen').addEventListener('click', async () => {
     if (!/1/.test(r.join(' '))) throw new Error('the firmware in the radio is too old for it, or was built without it');
   } catch (e) { listenOff(); msg('Listen: ' + e.message, 'bad'); }
 });
-$('b-cable').addEventListener('click', () => { document.body.classList.remove('choosing'); connect(phone ? 'bts' : 'cable'); });
+$('b-cable').addEventListener('click', () => { document.body.classList.remove('choosing'); connect('cable'); });
 $('b-ble').addEventListener('click', () => { document.body.classList.remove('choosing'); connect('ble'); });
 // the top bar's one button: Disconnect while linked; Connect asks which kind if there are two, else it just connects
 $('b-one').addEventListener('click', () => {
@@ -346,7 +333,6 @@ if (!navigator.serial || phone) {       // a phone: Bluetooth first
   $('b-ble').classList.add('primary');
   $('b-cable').classList.remove('primary');
   $('b-ble').after($('b-cable'));
-  $('b-cable').textContent = 'Use BT SPEAKER';   // a phone's browser has no cables, but the serial port beside the sound
 }
 
 // the tabs, by the address: remote.html#apps (the default, #remote on a phone), #remote, #channels, #radio (and its pages,
@@ -423,17 +409,14 @@ async function again() {
   if (!last || link || connecting) return;
   if (last.kind === 'cable' && navigator.serial) {
     await cableAgain(last.usb);
-  } else if (last.kind === 'bts' && navigator.serial) {
-    const p = await SerialRemote.known();
-    if (p && !link && !connecting) lost('bts', p, 'Looking for BT SPEAKER on the radio from last time…');
   } else if (last.kind === 'ble' && navigator.bluetooth) {
     const d = await BleRemote.known(last.id);
-    if (d && !link && !connecting) lost('ble', d, 'Looking for the radio from last time…');
+    if (d && !link && !connecting) lost(d, 'Looking for the radio from last time…');
     else if (!d) msg('Press Connect to get your radio back. This browser does not let a page do that by itself after a refresh.');
   }
 }
 again().catch(() => {});
 navigator.serial?.addEventListener('disconnect', async e => {    // the cable is pulled out of the PC, and put back
-  if (link instanceof SerialRemote && !link.bt && e.target === link.port) { await disconnect(true); msg('The cable is gone. Plug it in again.'); }
+  if (link instanceof SerialRemote && e.target === link.port) { await disconnect(true); msg('The cable is gone. Plug it in again.'); }
 });
 navigator.serial?.addEventListener('connect', () => { if (!link && !connecting && /"cable"/.test(get('last') || '')) again().catch(() => {}); });
