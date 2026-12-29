@@ -2,6 +2,7 @@
 #include "app/audiolink.h"
 #include "app/rxinput.h"
 #include "platform/jl_sdk/fmrx.h"
+#include "platform/jl_sdk/bt_ctl.h"
 #include "bt/bt.h"
 #include "app/apps.h"
 #include "bsp/ac695n.h"
@@ -1378,7 +1379,8 @@ static uint32_t phone_queued(void)
 	IRQ_Restore(irq);
 	return n;
 }
-static volatile bool     s_pcm_on;
+enum { PCM_PUT = 1, PCM_SOURCE };       /* what plays: FMRX_PcmPut's ring, FMRX_Source's function */
+static volatile uint8_t  s_pcm_on;
 static int16_t           s_pprev;
 
 static uint32_t beep_step(uint16_t hz)
@@ -1448,6 +1450,8 @@ bool FMRX_Tone2(uint16_t hz1, uint16_t hz2, uint16_t ms)
 	return beep_start(hz1, hz2, ms);
 }
 
+FmSource_t volatile gFmSource __attribute__((section(".ram2.pcm")));   /* an app's sound (FMRX_Source) */
+
 void FMRX_BeepTick(uint16_t dt_ms)
 {
 	if (!s_beep || !s_open)
@@ -1486,7 +1490,11 @@ __attribute__((section(".ramfunc.fm"))) void FMRX_PcmPump(void)
 	if (!s_pcm_on || !s_open || !s_beep || s_pumping)
 		return;
 	s_pumping = true;
-	while ((DAC_SWN & 0xFFFFu) >= 48u) {
+	while (s_pcm_on == PCM_SOURCE && gFmSource && (DAC_SWN & 0xFFFFu) >= 48u) {
+		gFmSource(b, 48);
+		dac_put(b, 48);
+	}
+	while (s_pcm_on == PCM_PUT && (DAC_SWN & 0xFFFFu) >= 48u) {
 		for (unsigned k = 0; k < 8u; k++) {          /* 8 samples in, 48 out */
 			int32_t a = s_pprev, z = s_pin != s_pout ? s_pcm[s_pout++ & (PCM_LEN - 1u)] : 0;
 			for (unsigned j = 0; j < 6u; j++)
@@ -1515,7 +1523,7 @@ bool FMRX_PcmStart(void)
 	s_pprev = 0;
 	s_bleft = 0;
 	s_pumping = false;
-	s_pcm_on = true;
+	s_pcm_on = PCM_PUT;
 	gWireAfter = FMRX_PcmPump;           /* fed from the wire's interrupt too, while that runs */
 	IO_Amp(AUDIO_PCM, true);
 	FMRX_PcmPump();
@@ -1531,6 +1539,34 @@ static void pcm_mirror(const int16_t *x, uint32_t n)
 		m(FMRX_MIRROR_PCM, x, n);
 }
 
+/* An app's sound of full quality: f fills out n mono samples, in an interrupt or the main loop. dac: they play on the speaker at
+ * 48 000 a second. Without it they wait for the FM transmitter, which asks at its own rate (FMTX_SetAudio(FMTX_APP, 0)). f 0: the end. */
+bool FMRX_Source(FmSource_t f, bool dac)
+{
+	if (s_pcm_on == PCM_SOURCE) {
+#if BT_CLASSIC_ENABLE
+		gBtAfter = 0;
+#endif
+		s_pcm_on = 0;
+		IO_Amp(AUDIO_PCM, false);
+	}
+	gFmSource = f;
+	if (!f || !dac)
+		return true;
+	if (s_rx_drive || s_pcm_on || (s_open && !s_beep) || !FMRX_BeepPrepare()) {
+		gFmSource = 0;
+		return false;                    /* the DAC is in use */
+	}
+	s_bleft = 0;
+	s_pumping = false;
+	s_pcm_on = PCM_SOURCE;
+	IO_Amp(AUDIO_PCM, true);
+#if BT_CLASSIC_ENABLE
+	gBtAfter = FMRX_PcmPump;             /* the DAC holds 21 ms: a turn of the main loop can take longer */
+#endif
+	return true;
+}
+
 uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n)
 {
 	uint32_t k = 0;
@@ -1543,7 +1579,7 @@ uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n)
 		s_pin += k;
 		return k;
 	}
-	if (!s_pcm_on)
+	if (s_pcm_on != PCM_PUT)
 		return 0;
 	AUDIO_Pcm8k(x, n);                   /* the voice to the phone too, while AUDIO LINK is on (app/audiolink.h) */
 	while (k < n && s_pin - s_pout < PCM_LEN) {
@@ -1561,9 +1597,9 @@ void FMRX_PcmStop(void)
 	if (s_pcm_phone)
 		s_pin = s_pout = 0;
 	s_pcm_phone = false;
-	if (!s_pcm_on)
+	if (s_pcm_on != PCM_PUT)
 		return;
-	s_pcm_on = false;
+	s_pcm_on = 0;
 	gWireAfter = 0;
 	s_pin = s_pout = 0;
 	IO_Amp(AUDIO_PCM, false);

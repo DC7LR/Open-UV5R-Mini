@@ -1147,8 +1147,12 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [ ] AUDIO LINK 2.7 on a radio with the wire: a P25 or DMR call is heard on the radio's speaker and on the Bluetooth speaker.
 - [ ] AUDIO LINK 2.7 on a radio without the wire: the P25 app says TO BT with a speaker connected, and a real call is understood on it. DMR, NXDN and the -E apps too.
 - [ ] AUDIO LINK 2.7: turn and carry the radio while it plays. The sound gets duller instead of choppy, and comes back after a lost link by itself.
-- [ ] `ENABLE_APP_FMTX=1` with a Bluetooth speaker connected: FM RADIO on an empty frequency, 0: an FM receiver beside the radio hears the tone, and the speaker stays connected after 0 again.
+- [x] `ENABLE_APP_FMTX=1` with a Bluetooth speaker connected: FM RADIO on an empty frequency, 0: an FM receiver beside the radio hears the tone, and the speaker stays connected after 0 again. (Sean, 2026-12-28: heard on 93.9; that the speaker stays connected was read over the cable.)
 - [ ] AUDIO LINK 2.7: other headphones and speakers connect and play at 96 and 229 kbps.
+- [ ] BT SPEAKER 0.1: a phone finds the radio, connects, and music plays on the radio's speaker for ten minutes without gaps. A PC too.
+- [ ] BT SPEAKER 0.1: pause and play on the phone; volume with UP and DOWN; disconnect and connect again without pairing again, also after EXIT.
+- [ ] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: MENU sends the music to an FM receiver beside the radio, * and # change the frequency, 5 the power. Pausing takes it off the air after 3 seconds.
+- [ ] BT SPEAKER 0.1: after EXIT the receiver, the key beeps and the FM radio work as before.
 - [ ] Listen on the Remote page with the FM RADIO app open: no holes in the sound.
 - [ ] A phone and headphones at the same time (TO PHONE on with headphones connected): say what works.
 

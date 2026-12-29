@@ -264,6 +264,7 @@ round those checks, so don't. You are the one who is on the air.
 | `BT_ClassicLink(port, pump)` | an app's classic serial link for `BT_Send` and the programming over it, and a function the system's main loop calls on every pass (`bt/bt.h`); `BT_ClassicLink(0, 0)` ends it. Only in a system built with `ENABLE_BT_CLASSIC` | `BT_ClassicLink(0, pump);` |
 | `APP_AtBoot(set)` | start this app in the background at power-on (one app at a time): 1 on, 0 off, -1 only ask. Returns bit 0: on for this app; bit 1: this is that start, with no screen (`app/apps.h`). Waits while another app, including a home app, is open; a safe start or safe mode skips it |
 | `FMRX_Mirror(f)` | a copy of the sound the radio makes, for an app that sends it elsewhere (`platform/jl_sdk/fmrx.h`): the function gets `src`, `x` and `n`: the FM radio's sound as `n` left and right pairs at 37 500 a second (`FMRX_MIRROR_FM`, in the FM interrupt) and the key beeps as `n` samples at 48 000 a second (`FMRX_MIRROR_BEEP`, from the main loop), and, only while the app sets `gBtRaw.spare[1]`, a decoder's voice as `n` samples at 8000 a second (`FMRX_MIRROR_PCM`, in an interrupt or the main loop). `FMRX_Mirror(0)` ends it, and an app must do that when it leaves | `FMRX_Mirror(mirror_cb);` |
+| `FMRX_Source(f, dac)` | an app's own sound in full quality (`platform/jl_sdk/fmrx.h`): the system calls your function with `out` and `n` for `n` mono samples whenever it needs them, in an interrupt. `dac` true: they play on the speaker, 48 000 a second. False: they wait for the FM transmitter, which takes them at its own rate, about 41 700 a second (`FMTX_SetAudio(FMTX_APP, 0)`, then `FMTX_Open`). False comes back when the speaker's converter is in use. `FMRX_Source(0, false)` ends it | `FMRX_Source(source, true);` |
 | `malloc(n)` | a block from the app's own heap (`APP_Malloc`), given back when the app closes; the declaration is in `bt/bt.h` | `char *p = malloc(64);` |
 | `free(p)` | gives it back | `if (p) free(p);` |
 
@@ -858,7 +859,7 @@ The jump table is append-only. To add one:
 ## Frozen calls
 
 These can be used by any app. What they do not have is a promise: their arguments or behaviour may change in a
-later major version of the interface. The 180 names below are frozen; the other 37 exports, named above, are kept
+later major version of the interface. The 180 names below are frozen; the other 38 exports, named above, are kept
 as they are. No function is removed, and API_MAJOR is still 1.
 
 - `APPS_PutInt`, `APP_AprsConf`, `APP_Channel`, `APP_ChannelMode`, `APP_ChannelName`, `APP_CopySave`

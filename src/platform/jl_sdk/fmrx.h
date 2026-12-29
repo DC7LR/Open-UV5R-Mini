@@ -130,6 +130,10 @@ bool     FMRX_PcmStart(void);
 uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n);
 uint32_t FMRX_PcmQueued(void);
 void     FMRX_PcmStop(void);
+typedef void (*FmSource_t)(int16_t *out, uint32_t n);
+extern FmSource_t volatile gFmSource;
+bool     FMRX_Source(FmSource_t f, bool dac);   /* an app's own sound, 48 000 mono samples a second, pulled from it: on the speaker (dac), or for
+                                         * the FM transmitter (fmtx.h FMTX_APP), at its rate. In an interrupt. 0: the end */
 void     FMRX_PcmPump(void);                /* the system's: into the DAC */
 void     FMRX_Close(void);                  /* also takes the tap off */
 /* An app gets the raw samples (n = 512, about 600 000 a second: the demodulated FM signal) in the interrupt, instead of

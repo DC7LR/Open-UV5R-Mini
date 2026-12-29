@@ -15,7 +15,7 @@ typedef void (*FmrxMirror_t)(uint8_t src, const int16_t *x, uint32_t n); enum { 
 enum { FMRX_MIRROR_PCM = 2 }; static struct { uint8_t spare[4]; } gBtRaw = { { 1, 1 } };
 static uint32_t nmir; static int32_t mlast; static bool mjump;
 static void mir(uint8_t src, const int16_t *x, uint32_t n) { assert(src == FMRX_MIRROR_PCM); while (n--) { if (*x - mlast > 10 || mlast - *x > 10) mjump = true; mlast = *x++; nmir++; } }
-static uint32_t now, s_rx_drive, s_bleft; static bool listen_, s_open, s_beep = true, s_pcm_on, s_pumping; static int16_t s_pprev; static void (*gWireAfter)(void);
+static uint32_t now, s_rx_drive, s_bleft; static bool listen_, s_open, s_beep = true, s_pumping; enum { PCM_PUT = 1, PCM_SOURCE }; static uint8_t s_pcm_on; static int16_t s_pprev; static void (*gWireAfter)(void);
 static uint32_t SYSTEM_Ms(void) { return now; } static uint32_t IRQ_Save(void) { return 0; } static void IRQ_Restore(uint32_t i) { (void)i; } static bool AUDIO_On(void) { return listen_; }
 static int16_t got[1 << 16]; static uint32_t ngot;
 static void AUDIO_Pcm8k(const int16_t *x, uint32_t n) { while (n--) got[ngot++] = *x++; }

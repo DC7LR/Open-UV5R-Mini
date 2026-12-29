@@ -25,7 +25,7 @@
 #define FMTX_MAX_KHZ 108000u
 #define FMTX_POWER_MAX 3u
 
-enum { FMTX_CARRIER, FMTX_TONE, FMTX_MORSE };
+enum { FMTX_CARRIER, FMTX_TONE, FMTX_MORSE, FMTX_APP };   /* FMTX_APP: the sound of FMRX_Source */
 
 bool     FMTX_Open(uint32_t khz, uint8_t power);   /* the FM receiver and key beeps must be closed first */
 void     FMTX_Close(void);

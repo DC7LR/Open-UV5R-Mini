@@ -472,6 +472,8 @@ bool     FMRX_PcmStart(void);   /* frozen */
 uint32_t FMRX_PcmPut(const int16_t *x, uint32_t n);   /* frozen */
 uint32_t FMRX_PcmQueued(void);   /* frozen */
 void     FMRX_PcmStop(void);   /* frozen */
+bool     FMRX_Source(FmSource_t f, bool dac);   /* an app's own sound, 48 000 mono samples a second, pulled from it: on the speaker (dac), or for
+                                         * the FM transmitter (fmtx.h FMTX_APP), at its rate. In an interrupt. 0: the end */
 void     FMRX_Close(void);                  /* also takes the tap off */   /* frozen */
 void     FMRX_Tap(FmrxTap_t f);   /* frozen */
 void     FMRX_Mirror(FmrxMirror_t f);

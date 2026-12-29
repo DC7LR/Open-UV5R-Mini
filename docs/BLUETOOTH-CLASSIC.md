@@ -311,3 +311,21 @@ The frequency error against the speaker was about 11 kHz (`0x1CFC18`, low 16 bit
 `make ENABLE_BT_CLASSIC=1 ENABLE_APP_FMTX=1` links: the system image is 269,916 bytes of 311,296 (NRF debug build). `FMTX_Close` took the chip back to its slow clock also while Bluetooth was on, which drops its links; it leaves the clock alone now. On the NRF radio with the wire, FM RADIO transmitted a 1 kHz tone on 97.3 MHz at power 0 for 9 s, twice, with AUDIO LINK streaming at up to 229 kbit/s: 340 to 352 frames a second, no send refused, no sample lost, and the speaker was still connected afterwards. The transmitter asked for 41,700 frames a second, as in November. An RTL-SDR on the PC did not hear the tone, so a signal on the air is not confirmed for this build.
 
 Not tried: a real call, another speaker or headphones.
+
+## The radio as a Bluetooth speaker (BT SPEAKER 0.1, 2026-12-28)
+
+The other direction of AUDIO LINK: a phone or PC finds the radio as a loudspeaker (class of device 0x240414, service 0x110B), connects and
+sends SBC. The app plays it on the radio's speaker, which works without the receive wire too, or on the FM broadcast band
+(`ENABLE_APP_FMTX=1`).
+
+- **Receiving.** The controller now takes packets of 3 slots in both roles (up to 183 bytes; before, 27). It tells the other side with
+  LMP_max_slot (45) and accepts its request (46) up to 3 slots. Received packets wait in a ring: 256 bytes when the radio called, 2048 bytes, half of
+  the send ring, when it was called. When the ring is full the packet stays in the chip's buffer, so the other side sends again and
+  nothing is lost. An acknowledged packet was dropped there before.
+- **The app.** `sink.c`: SDP, L2CAP and AVDTP as the side that is called. It offers SBC at 44.1 and 48 kHz, all channel modes, 8 subbands, bitpool up
+  to 35. AVRCP (play and pause keys) is refused. `sbcdec.c`: the decoder, both channels mixed to one before the filter.
+- **Clocks.** The phone's clock, the converter's and the FM transmitter's (about 41.7 kHz, not in the library's documents) differ. The app measures what it
+  is asked for, and plays up to 1 % faster or slower to keep about 170 ms waiting.
+- **Tested on the PC:** `tests/sink_host.py`, a pretend phone, and the decoder against ffmpeg's (71 dB apart). On a radio with the wire, a test copy of the app fed itself
+  encoded sound: 344 frames a second on the speaker (8 s) and on 93.9 MHz (13 s), none bad, no gaps, 27 % of the processor, the transmitter
+  asking for 41 700 samples a second. AUDIO LINK still sent 343 to 353 frames a second to its speaker with the new receiver. **No phone or PC has played through it yet.**
