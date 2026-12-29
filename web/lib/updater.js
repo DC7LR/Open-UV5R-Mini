@@ -129,7 +129,12 @@ async function again(fn, log) {
 }
 
 async function putModule(link, m, progress) {
-  await cmd(link, m.ext ? `xmod ${hex(m.size)} ${hex(m.crc)}` : `mod ${hex(m.at)} ${hex(m.size)} ${hex(m.crc)}`);
+  try {                                  // the radio may move other apps first, to make room in one piece: seconds
+    await cmd(link, m.ext ? `xmod ${hex(m.size)} ${hex(m.crc)}` : `mod ${hex(m.at)} ${hex(m.size)} ${hex(m.crc)}`, m.ext ? 20000 : 5000);
+  } catch (e) {
+    if (m.ext && /no room/.test(e.message)) throw new Refused(`no room for ${m.name} in one piece: delete an app, or update the system, which can make room`);
+    throw e;
+  }
   await sendData(link, m.data, progress);
   await cmd(link, 'end', 15000);
 }

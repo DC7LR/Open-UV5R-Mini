@@ -313,6 +313,105 @@ static void drop_heads(uint8_t id)
 	}
 }
 
+/* ---- making room: free sectors enough, but in pieces (2026-12-29: 54 free on a radio, the longest run 11, P25-P2 wanted 13).
+ * Apps in the way move to holes elsewhere, whole. A copy is read back and its head goes in last, then the old head goes: the
+ * power may go at any time, and the app is there with its data (two of the same at worst; SHELF_Init takes one). */
+static const char *shift(ShelfApp_t *a, uint32_t to)
+{
+	uint8_t back[32];                    /* the main stack is small */
+	uint32_t from = a->sector, len = a->sectors * MAP_SECTOR;
+
+	for (uint32_t i = 0; i < a->sectors; i++) {
+		SYSTEM_WatchdogClear();
+		if (EXTFLASH_Erase4K(at(to + i)))
+			return "memory erase";
+	}
+	for (uint32_t k = PAGE; k <= len; k += PAGE) {
+		uint32_t o = k < len ? k : 0;    /* the head's page last */
+
+		SYSTEM_WatchdogClear();
+		EXTFLASH_Read(at(from) + o, s_page, PAGE);
+		if (EXTFLASH_Program(at(to) + o, s_page, PAGE))
+			return "memory write";
+		for (uint32_t i = 0; i < PAGE; i += sizeof back) {
+			EXTFLASH_Read(at(to) + o + i, back, sizeof back);
+			if (!same(back, s_page + i, sizeof back))
+				return "memory write";
+		}
+	}
+	if (EXTFLASH_Erase4K(at(from)))
+		return "memory erase";
+	a->sector = (uint8_t)to;
+	drop_heads(a->id);
+	return 0;
+}
+
+static bool in_way(const ShelfApp_t *a, uint32_t w, uint32_t n) { return a->sector < w + n && w < (uint32_t)a->sector + a->sectors; }
+
+/* Can the apps in sectors w to w + n - 1 all go elsewhere (the biggest first, each to the smallest hole it fits)? go: they do. */
+#define SET(s) (used[(s) >> 3] |= (uint8_t)(1u << ((s) & 7u)))
+static bool clear_run(uint32_t w, uint32_t n, bool go, const char **why)
+{
+	uint8_t used[(SHELF_SECTORS + 1u) / 8u + 1u] = { 0 };   /* a bit a sector, and the end */
+
+	SET(0u);
+	SET(SHELF_SECTORS + 1u);
+	for (uint32_t s = w; s < w + n; s++)
+		SET(s);
+	for (unsigned i = 0; i < s_n; i++)
+		for (uint32_t k = 0; k < app(i)->sectors; k++)
+			SET((uint32_t)app(i)->sector + k);
+	for (uint32_t size = MAP_BIG_LEN / MAP_SECTOR + 1u + SHELF_DATA; size; size--)
+		for (unsigned i = 0; i < s_n; i++) {
+			uint32_t to = 0, best = ~0u, run = 0;
+
+			if (app(i)->sectors != size || !in_way(app(i), w, n))
+				continue;
+			for (uint32_t s = 1; s <= SHELF_SECTORS + 1u; s++)
+				if (!(used[s >> 3] >> (s & 7u) & 1u))
+					run++;
+				else {
+					if (run >= size && run < best) {
+						best = run;
+						to = s - run;
+					}
+					run = 0;
+				}
+			if (!to)
+				return false;
+			for (uint32_t k = 0; k < size; k++)
+				SET(to + k);
+			if (go && (*why = shift(app(i), to)) != 0)
+				return false;
+		}
+	return true;
+}
+#undef SET
+
+/* n free sectors in one piece, the fewest moved for them: the first, or 0 and *why */
+static uint32_t make_room(uint32_t n, const char **why)
+{
+	uint32_t at_ = 0, least = ~0u;
+
+	*why = "no room";
+	if (SHELF_Free() < n)
+		return 0;
+	for (uint32_t w = 1; w + n <= SHELF_SECTORS + 1u; w++) {
+		uint32_t moved = 0;
+
+		for (unsigned i = 0; i < s_n; i++)
+			moved += in_way(app(i), w, n) ? app(i)->sectors : 0u;
+		if (moved >= least)
+			continue;
+		SYSTEM_WatchdogClear();
+		if (clear_run(w, n, false, why)) {
+			least = moved;
+			at_ = w;
+		}
+	}
+	return at_ && clear_run(at_, n, true, why) ? at_ : 0;
+}
+
 /* The entry an update of h keeps the data of: the same number and name, with data sectors. 0: none. */
 static const ShelfApp_t *data_of(const ShelfHead_t *h)
 {
@@ -433,10 +532,12 @@ static const char *put(const uint8_t *image, uint32_t size, uint32_t crc)
 	s = s_n < SHELF_MAX ? room(n, -1) : 0;
 	if (!s && there) {                   /* over the old one, if there is a place then: asked before anything goes */
 		s = room(n, h.id);
-		reuse = true;
+		reuse = s != 0;
 	}
+	if (!s && s_n < SHELF_MAX)
+		s = make_room(n, &why);
 	if (!s)
-		return "no room";
+		return why ? why : "no room";
 	if ((old = data_of(&h)) != 0)
 		data = (uint32_t)old->sector + (old->size + PAGE + MAP_SECTOR - 1u) / MAP_SECTOR;
 	if (reuse) {                         /* the old head goes first: its image is about to be written over */
@@ -498,8 +599,13 @@ const char *SHELF_Begin(uint32_t size)
 		return "no memory";
 	if ((why = claim()) != 0)
 		return why;
-	if ((s_from = room(n, -1)) == 0)         /* beside the one it replaces, if any: that goes only once this is whole */
-		return "no room";
+	if ((s_from = room(n, -1)) == 0) {       /* beside the one it replaces, if any: that goes only once this is whole */
+		MODULES_Evict();
+		s_from = make_room(n, &why);
+		MODULES_Reshelve();
+	}
+	if (!s_from)
+		return why;
 	for (uint32_t i = 0; i < n; i++) {
 		SYSTEM_WatchdogClear();
 		if (EXTFLASH_Erase4K(at(s_from + i)))
