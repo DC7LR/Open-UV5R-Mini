@@ -15,7 +15,7 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
   Check for missed calls or a restart. Repeat with Bluetooth on.
   After EXIT or a return to FM, key beeps and normal reception work. Check sleep and wake too.
 - [x] No wire: channels on the main screen are heard on the phone over Bluetooth (Sean, NRF, 2026-12-28; that system needed AUDIO LINK opened first)
-- [ ] Listen right after the radio was switched on, with a station already on: it plays without opening AUDIO LINK
+- [ ] Listen right after the radio was switched on, with a station already on: it plays without opening AUDIO LINK (NRF without the wire, 2026-12-28: with the squelch held open the sound reached a PC over Bluetooth 0.7 s after Listen; not listened to on a phone)
 - [ ] Phone connected and listening, then AUDIO LINK 2.3 is opened: the phone stays connected; only picking or searching headphones takes Bluetooth
 - [ ] Remote > Listen with the squelch open plays analog audio. Stop and disconnect in separate tries.
   A decoder can then take the input. Check AUDIO LINK started on the radio can still wait for a phone.
