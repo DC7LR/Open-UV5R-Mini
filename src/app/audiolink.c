@@ -110,8 +110,8 @@ void AUDIO_Release(void) { wire(false); }
 
 void AUDIO_Tick(bool may_wire)
 {
-	if (s_on && may_wire && RADIO_State() == RADIO_RX)
-		RXIN_Need();
+	if (s_on && may_wire && (RADIO_State() == RADIO_RX || RADIO_State() == RADIO_RX_OPEN))
+		RXIN_Need();                     /* with a station on too: a constant one never closes the squelch, and Listen heard an absent wire */
 	wire(s_on && may_wire && RADIO_State() == RADIO_RX_OPEN && (s_wire || !WIRE_On()));
 }
 

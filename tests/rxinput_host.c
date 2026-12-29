@@ -85,6 +85,8 @@ int main(void)
 	gWireFound = WIRE_NOT_LOOKED; level = 0; hum = noise = 0; looks = 0; reg[0x30] = 0xBFF1;
 	RXIN_Need(); ok(looks == 2 && gWireFound == WIRE_NONE, "AUTO without an answer looks once");
 	RXIN_Need(); ok(looks == 2, "and not again");
+	gWireFound = WIRE_NOT_LOOKED; probing = true; for (int i = 0; i < 20; i++) RXIN_Need();
+	probing = false; reg[0x30] = 0xBFF1; RXIN_Need(); ok(gWireFound == WIRE_NONE, "refused for a while, then it looks"); looks = 2;
 	gRxAudio = RX_AUDIO_WIRE; gWireFound = WIRE_NOT_LOOKED; RXIN_Need(); ok(looks == 2, "WIRE by hand: no look on the main screen");
 	gRxAudio = RX_AUDIO_AUTO;
 	level = 12.8; shown[0] = 0; ok(!RXIN_Open("P25", true) && strstr(shown, "STARTING P25|") && strstr(shown, "|WIRE MOD DETECTED|") && !strstr(shown, "NO VOICE"), "P25 opens with the wire");
