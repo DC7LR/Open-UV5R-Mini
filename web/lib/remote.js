@@ -9,6 +9,7 @@ const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // the radio notifies
 const enc = new TextEncoder(), dec = new TextDecoder();
 
 export class LineLink {
+  get takesBytes() { return true; }   // the sound as bytes ('&' lines, onBytes)
   constructor() { this.buf = ''; this.waiting = null; this.closed = false; this.onEvent = () => {}; this.onLine = () => {}; this.onReply = () => {}; this.onPic = null; this.onAudio = null; this.busy = Promise.resolve(); this.lent = null; }
   // The bytes as they come off the link. While the CPS has them lent (lend) they go to it instead of becoming lines.
   onBytes(b) {
