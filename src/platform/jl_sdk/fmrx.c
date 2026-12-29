@@ -749,6 +749,7 @@ __attribute__((section(".ramfunc.fm"))) static IRQ_HANDLER void fm_isr_rds(void)
 	}
 	if (s_mirror)
 		s_mirror(FMRX_MIRROR_FM, (const int16_t *)(uintptr_t)s_fi_out, 32u);
+	AUDIO_Fm((const int16_t *)(uintptr_t)s_fi_out);   /* Listen on the Remote page */
 	fm_sample_output_handler((int16_t *)(uintptr_t)s_fi_out, 128);
 }
 

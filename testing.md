@@ -37,7 +37,11 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] PAGER as MODULATION POCSAG and FLEX: the bottom line says the page, FM afterwards sounds as before
 - [ ] Listen on the Remote page, no wire: a P25 or DMR call with MODULATION P25 or DMR is heard on the phone; the bottom line says VOICE TO THE PHONE
 - [ ] UPDATE screen: EXIT while an app is coming in cancels it, and the page can send again. (Cut off by the PC, the radio gave up after 20 seconds and took the app again: tried on an NRF radio, 2026-12-28)
-- [ ] AUDIO LINK 2.4 with a speaker that wants pairing at once (BTS220): it pairs, plays, and connects again after both were off
+- [x] A speaker that wants pairing at once (BTS220) pairs and plays (Sean, NRF, 2026-12-28, AUDIO LINK 2.4)
+- [ ] AUDIO LINK 2.5: a station on the main screen plays on the speaker without pops; try with dual watch on and off
+- [ ] AUDIO LINK 2.5: the FM radio on the speaker at BITRATE 118 KBPS is steadier than at 96, with no dropouts
+- [ ] Remote > Listen, then FM RADIO on the radio: the station is heard on the phone; leaving FM RADIO, the channels are again
+- [ ] While Listen plays the radio's top bar shows a phone with sound waves; it goes when Listen is stopped or the phone disconnects
 - [ ] AUDIO LINK 2.4 on a system with classic Bluetooth, no wire: a station is heard in the headphones, its first word whole; key beeps come back when it ends
 - [ ] No wire, Listen on (Remote page): P25 and DMR show TO PHONE, and a call is heard on the phone. (NRF, 2026-12-28: the screens change; no call yet.)
 - [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
