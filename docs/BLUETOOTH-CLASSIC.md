@@ -333,7 +333,8 @@ sends SBC. The app plays it on the radio's speaker, which works without the rece
 - **Two devices to the phone.** The classic side had the BLE identity's address. Android keeps one device per address, so a phone paired for the
   Remote page did not offer the radio as a speaker until that pairing was removed (Sean). The classic address now differs in its top two bits.
   Speakers paired before that must be paired once more. The BLE link goes on beside the app: a PC heard its advertising as often with BT SPEAKER open
-  as without (26 and 27 times in 9 s). A phone connected both ways while it plays: not tried.
+  as without (26 and 27 times in 9 s). The app cannot be opened while a phone is
+  connected over BLE (PHONE IS CONNECTED, seen by Sean, 2026-12-29): the link uses the RAM the app needs. Disconnect the Remote page first.
 - **Remote control over the same pairing** (0.3, 2026-12-29). Beside the sound the app has a serial port: a second SDP record (0x1101, RFCOMM channel 2)
   and `rfcomm.c`, 64 bytes a frame and 4 frames of credit. It opens only on an encrypted link. The app lends it to the system
   with `BT_ClassicLink`; commands wait in a 256-byte queue for the main loop, as `!open` closes the app that carries them. `BT_SendStart` (the

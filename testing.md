@@ -1153,7 +1153,7 @@ NRF radio with an ESP32 test speaker and, in earlier builds, a Windows PC. A per
 - [ ] BT SPEAKER 0.1: pause and play on the phone; volume with UP and DOWN; disconnect and connect again without pairing again, also after EXIT.
 - [x] BT SPEAKER 0.1 on a system with `ENABLE_APP_FMTX=1`: a phone's music is heard on an FM receiver beside the radio. (Sean, 2026-12-28, on 93.9, up to 4 cm away.)
 - [ ] BT SPEAKER 0.2: * and # change the FM frequency, 5 the power (LOW, HIGH). Pausing takes it off the air after 3 seconds.
-- [ ] BT SPEAKER 0.2: a phone paired with the radio for the Remote page also finds it as a speaker, without removing that pairing, and the Remote page works while music plays.
+- [ ] BT SPEAKER 0.2: a phone paired with the radio for the Remote page also finds it as a speaker, without removing that pairing. (With the Remote page connected the app does not open: PHONE IS CONNECTED. Sean, 2026-12-29. Disconnect the page first.)
 - [ ] BT SPEAKER 0.3, a phone paired anew (forget the radio on the phone first, so that it sees the serial port): Remote page, Connect, Use BT SPEAKER, pick the radio. The radio asks; MENU lets it in, and the page shows the radio's screen and presses its keys.
 - [ ] The same from a PC with Chrome: the radio's Bluetooth port is in the list of Use cable.
 - [ ] BT SPEAKER 0.3: EXIT at the question, and no answer for 30 seconds: the page says it was not let in, and the app stays open and plays on.
