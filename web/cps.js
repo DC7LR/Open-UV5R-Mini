@@ -7,6 +7,7 @@
 // block is read back and compared. Calibration (0xF000) is never in reach. The zone table at 0xC000 is the one area
 // whose first block empties a whole sector on the radio, so lib/cps.js sends its blocks as a whole and last.
 
+import { buttonBar } from './lib/buttonbar.js';
 import * as Cps from './lib/cps.js';
 import { working } from './lib/working.js';
 
@@ -1523,11 +1524,11 @@ async function readLock(raw) {
 function linkState() { return port ? port.state() : 'none'; }
 function flash(t) { msg(t); }
 
-async function readFresh(link) {
+async function readFresh(link, id) {
   flash('Reading…');
-  $('cps-prog').hidden = false;
-  $('cps-prog').value = 0;
-  return Cps.readCodeplug(link, { progress: p => { $('cps-prog').value = p; } });
+  const bar = buttonBar($(id), 'Reading');          // the button that was pressed becomes the bar
+  try { return await Cps.readCodeplug(link, { progress: bar.progress }); }
+  finally { await bar.done(); }
 }
 
 function resetSession() {
@@ -1546,7 +1547,7 @@ async function readRadio() {
   try {
     const known = syncModes();
     raw = await port.borrow();
-    const fresh = await readFresh(raw);
+    const fresh = await readFresh(raw, 'cps-read');
     if (radioApps) fresh.modes = Cps.radioModes(radioApps, known);
     await readLock(raw);
     // Read means what is on the radio now. Edits that were not written are only kept if the person says so.
@@ -1567,7 +1568,6 @@ async function readRadio() {
     if (raw) { try { await Cps.end(raw); } catch { /* */ } }
     await port?.release();
     state.busy = false;
-    $('cps-prog').hidden = true;
     renderBar();
   }
 }
@@ -1583,7 +1583,7 @@ async function writeRadio() {
     const known = syncModes();
     raw = await port.borrow();
     // Safety rule 1: a read taken here, then what would change, then the question.
-    const fresh = await readFresh(raw);
+    const fresh = await readFresh(raw, 'cps-write');
     if (radioApps) fresh.modes = Cps.radioModes(radioApps, known);
     const changes = Cps.changedBlocks(fresh, state.cp);
     const summary = Cps.changeSummary(fresh, state.cp);
@@ -1606,12 +1606,10 @@ async function writeRadio() {
     }
     flash('Writing…');
     working.begin('Saving to the radio', 'Writing the channels and settings that changed.');
-    $('cps-prog').hidden = false;
     await Cps.writeChanges(raw, changes, {
-      progress: p => { $('cps-prog').value = p; working.progress(p, 1); },
+      progress: p => working.progress(p, 1),
       log: t => { flash(t); working.line(t); },
     });
-    $('cps-prog').hidden = true;
     state.base = Cps.cloneCodeplug(state.cp);
     state.fromRadio = true;
     saveWork();
@@ -1625,7 +1623,6 @@ async function writeRadio() {
     if (raw) { try { await Cps.end(raw); } catch { /* */ } }
     await port?.release();
     state.busy = false;
-    $('cps-prog').hidden = true;
     renderBar();
   }
 }
