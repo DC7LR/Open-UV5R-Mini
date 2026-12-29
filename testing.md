@@ -10,6 +10,13 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] An app's page: the thumb up opens the short form on GitHub, the thumb down the app's issues
 - [ ] After a cable flash and after a system update the install numbers in `issues.json` go up (they are written on a schedule)
 
+## 2.4G SCOPE (UV-5R-Mini-Apps, a test)
+
+- [ ] Open it near a Wi-Fi router: a hump over the router's channel. Start a big download: the hump gets brighter
+- [ ] Turn on a microwave oven, or move a wireless mouse: something new in the picture
+- [ ] EXIT: back to the main screen, the radio does not restart. Then connect the phone as usual
+- [ ] With a phone connected it says PHONE CONNECTED and draws nothing
+
 ## RX AUDIO
 
 - [ ] On an unmodified radio, RX AUDIO on AUTO: P25 opens with STARTING P25, NO WIRE MOD DETECTED, USING INTERNAL INPUT. On a radio with the
