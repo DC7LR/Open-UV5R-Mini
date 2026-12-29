@@ -302,8 +302,8 @@ function card(x) {
 }
 
 function render() {
-  // Listen (remote.js) only with the AUDIO LINK app in the radio
-  document.getElementById('b-listen').hidden = !have?.all.some(m => m.name === 'AUDIO LINK');
+  // Listen (remote.js): the system sends the sound by itself, the AUDIO LINK app is not needed for it
+  document.getElementById('b-listen').hidden = !have;
   const list = apps(), box = $('a-cards');
   for (const id of [...picked.keys()]) if (!list.some(x => x.id === id && (picked.get(id) === 'remove' ? x.mod : x.state === 'available' || x.state === 'update' || x.state === 'old' || x.other || x.swap))) picked.delete(id);
   const p = have ? pending() : { system: false, ups: [] }, ups = p.ups, free = list.filter(x => x.state === 'available');
