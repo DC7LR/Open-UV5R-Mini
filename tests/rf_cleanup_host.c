@@ -48,7 +48,7 @@ void RADIO_Apply(void) { applies++; }
 void RADIO_Monitor(bool on) { if (!on) monitor++; }
 void RADIO_Overlay(bool on) { if (on) overlay_on++; else overlay_off++; }
 void RADIO_Beep(uint16_t hz, uint16_t ms) { beep_hz = hz; beep_ms = ms; beeps++; }
-void IO_LedTx(bool on) { (void)on; }
+void RADIO_LedTx(bool on) { (void)on; }
 void RADIO_BeepCancel(void) { }
 const char *RADIO_TxRefusalAt(uint32_t f) { return f == 999u ? "NO TX PATH" : 0; }
 /* CW is a mode of the same table: these are asked only when the test requests RF_MODE_CW, and must never be reached by

@@ -38,7 +38,27 @@ uint8_t gBacklightLevel;
 #define NO_APP 0xFFu
 static uint8_t s_app = NO_APP;           /* the open app's level, or the setting's */
 
-static uint32_t percent(void) { return s_app != NO_APP ? s_app : PERCENT[gBacklightLevel & 3u]; }
+static bool s_dark;                      /* DARK MODE */
+static bool s_preview;                   /* PEEK: DARK MODE shows as 10 % */
+
+/* DARK MODE is the person's choice and beats an app's level */
+static uint32_t percent(void)
+{
+	if (s_dark)
+		return s_preview ? PERCENT[BACKLIGHT_LEVELS - 1u] : 0u;
+	return s_app != NO_APP ? s_app : PERCENT[gBacklightLevel & 3u];
+}
+
+void BACKLIGHT_SetDark(bool on) { s_dark = on; }
+bool BACKLIGHT_Off(void) { return s_dark && !CRASH_Safe(); }
+
+bool BACKLIGHT_Preview(bool on)
+{
+	bool was = s_preview;
+
+	s_preview = on;
+	return was != on;
+}
 static uint32_t duty_ticks(void) { return PERIOD * percent() / 100u; }
 
 #define FADE_MS 750u

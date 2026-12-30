@@ -11,6 +11,13 @@
 extern uint8_t gBacklightLevel;          /* 0 = 100 %, 1 = 50 %, 2 = 25 %, 3 = 10 % */
 
 void BACKLIGHT_Set(bool on);
+/* DARK MODE (app.c): never lit at any level, also not by an app; a safe start lights it in full all the same. */
+void BACKLIGHT_SetDark(bool on);
+/* DARK MODE is keeping the screen dark (and it is not a safe start): lighting it would show nothing. */
+bool BACKLIGHT_Off(void);
+/* PEEK (app.c): DARK MODE shows as the dimmest level meanwhile. True when it changed; the caller then lights the screen
+ * again, or fades it out, if it is meant to be lit. */
+bool BACKLIGHT_Preview(bool on);
 /* An open app's own level, 0-100, in place of the setting until BACKLIGHT_AppEnd. */
 void BACKLIGHT_App(uint8_t percent);
 void BACKLIGHT_AppEnd(void);

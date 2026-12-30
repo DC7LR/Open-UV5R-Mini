@@ -70,21 +70,21 @@ this radio (reason given). ROADMAP rows in brackets.
 | --- | --- | --- | --- |
 | 4.1 | Display modes: MAIN ONLY, DUAL, FULL, CROSS | partial | we always show both sides |
 | 4.2 | RX activity on the active VFO, last-RX indication, RX and TX timers (`SetTmr`) | partial | RX/TX icons, "TX 0:42" / "RX 0:05" on the bottom line, how long ago each side was last heard |
-| 4.3 | RX LED blink option | todo | |
+| 4.3 | RX LED blink option | partial | DARK MODE keeps the LEDs dark (tried on one radio); AWAKE LED blinks the green one while awake; no blink on receive; emulator-tested only |
 | 4.4 | Squelch, step, CTCSS/DCS shown on the VFO screen | have | squelch on the status bar, tones as tags |
 | 4.5 | Channel name + frequency display | have | name large, number and frequency small (2026-11-24) |
 | 4.6 | Channel name editing in the menu | have | MENU → CHANNEL → CH NAME, typed with keypad letters (F numbers; one typing service for every text field, docs/RADIO.md "Typing text"); PC-tested only |
 | 4.7 | Better frequency and channel entry | partial | 6 digits, 3-digit channel |
 | 4.8 | Battery percentage or voltage on the status bar | have | MENU → BATTERY: ICON, PERCENT, VOLTS; percent from the radio's calibrated battery thresholds, so it agrees with the bars (a two-cell pack: 6.1 V empty, 8.0 V full) |
 | 4.9 | Mic level bar while transmitting; audio level display | todo | the mic ADC is read for VOX already |
-| 4.10 | Backlight: longer times, dimming, smooth fade, quick min/max (F+8, F+9) | partial | stock 5-20 s or always; dimming needs a PWM pin, unknown |
+| 4.10 | Backlight: longer times, dimming, smooth fade, quick min/max (F+8, F+9) | partial | stock 5-20 s or always, and 30 s, 1, 2, 5 min; BRIGHTNESS 100, 50, 25, 10 % (Timer 0 PWM); a fade at the timeout; DARK MODE: never lit, PEEK (MENU held, any screen) shows it until 5 s after the last key; quick min/max todo |
 | 4.11 | Contrast and inverted display (`SetCtr`, `SetInv`) | n/a / todo | contrast is for mono LCDs; inverted colours could be a theme |
 | 4.12 | Power-on message and start-up logo (`PonMsg`) | have | the picture in the external flash, changed from the web page [4.8] |
 | 4.13 | System info pages: version, battery, flash and RAM use, QR codes | have | ABOUT, SYSTEM INFO, TASK MANAGER (memory, flash, what runs) |
 | 4.14 | Menu index shown while editing | have | NN/MM in the corner |
 | 4.15 | Reordered, renamed menu entries | have | sections CHANNEL, SCAN, TRANSMIT, APPS, BLUETOOTH, SYSTEM, numbered on across them; a typed number jumps to its item |
 | 4.16 | Navigation layout per radio model (`SetNav`) | n/a | one keypad here |
-| 4.17 | Key lock: keys only, or keys and PTT (`SetLck`) | have | * held locks keys; MENU → SYSTEM → LOCK PTT makes the lock hold PTT too; PC-checked only |
+| 4.17 | Key lock: keys only, or keys and PTT (`SetLck`) | have | * held locks keys; MENU → SYSTEM → LOCK PTT makes the lock hold PTT too; PC-checked only. DARK MODE locks the keys when the screen's light has gone out and keeps the flashlight off; emulator-tested, and tried on one radio |
 | 4.18 | F-key layer and long-press actions, assignable short/long actions per key | have | `#` is F (tap), held 1 s locks; digits and `*` held, or F then the key; BUTTON MAP sets `=` pressed, pressed twice and held, the flashlight key, A/B, V/M and MENU held: any action or app [4.3] |
 | 4.19 | F+UP / F+DOWN squelch, saved; F+F1 / F+F2 step | partial | F then UP/DOWN: squelch; also SQUELCH + and SQUELCH - as `=` key actions; F then 1 (or 1 held): next step; PC-checked only |
 | 4.20 | Quick actions: RX mode, main VFO only, wide/narrow, 1750, mute, audio profile, max power, offset removal | partial | `*` toggles wide/narrow; F A/B reverse, F V/M channel to VFO; the rest todo |

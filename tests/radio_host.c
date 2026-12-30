@@ -210,6 +210,15 @@ int main(void)
 	rssi = 60;
 	ticks(30);
 	CHECK(RADIO_State() == RADIO_RX && !amp, "closes again");
+	/* DARK MODE's LED gate (gRadioLeds 0, RADIO_LedRx): the squelch opens and the speaker plays, the green LED stays dark */
+	gRadioLeds = 0;
+	rssi = 200;
+	ticks(5);
+	CHECK(RADIO_State() == RADIO_RX_OPEN && amp && !led_rx, "LEDS off: opens on signal, the green LED dark");
+	rssi = 60;
+	ticks(30);
+	CHECK(RADIO_State() == RADIO_RX && !amp && !led_rx, "LEDS off: closes again");
+	gRadioLeds = 1;
 	/* sleep mode (app.c sleep_tick): the receiver asleep hears nothing; RADIO_Apply wakes it */
 	rssi = 200;
 	RADIO_RxSleep();
@@ -756,6 +765,15 @@ int main(void)
 			} else
 				CHECK(reg30 != 0xC1FE && reg36 == 0x7F, "stayed in RX at %lu", (unsigned long)T[i].f);
 		}
+		gRadioLeds = 0;                  /* DARK MODE's LED gate (RADIO_LedTx): it transmits, the red LED stays dark */
+		at(14552000u);
+		if (RADIO_StartTx()) {
+			CHECK(reg30 == 0xC1FE && !led_tx, "LEDS off: transmits, the red LED dark");
+			RADIO_EndTx();
+			CHECK(reg30 == 0xBFF1 && !led_tx, "LEDS off: back to RX");
+		} else
+			CHECK(!RADIO_ENABLE_TX, "LEDS off: transmit refused only in a build without it");
+		gRadioLeds = 1;
 		gVfo.mod = MOD_AM;
 		at(14552000u);
 		CHECK(!RADIO_StartTx(), "never TX in AM");

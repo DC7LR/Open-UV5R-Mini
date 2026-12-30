@@ -32,6 +32,7 @@ const HELP = {
   'VOX': 'Talking keys the radio.', 'DTMF HOLD': 'How long a received code stays on the screen.',
   'SHOW A AS': 'How side A shows a channel.', 'SHOW B AS': 'How side B shows a channel.',
   'BAT SAVE': 'The receiver sleeps part of the time when nothing happens.', 'SLEEP': 'Screen off after this long.', 'CHG SLEEP': 'Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.',
+  'DARK MODE': 'On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.',
   'PTT LATCH': 'A short tap of PTT keeps transmitting; press PTT again to stop. Without a TX TIMEOUT it stops after 3 minutes.',
   'RX AUDIO': 'Where apps like P25, DMR and SSTV hear the receiver. Auto uses the wire mod if the radio has it, else the internal input: call details only, no decoded voice on the speaker.',
   'LOCK PTT': 'The key lock also locks PTT.', 'MENU EXIT': 'The menu closes by itself after this long.',
@@ -87,7 +88,7 @@ function rowEl(sec, r) {
 // The groups the page shows: the radio's own menus, with its long SYSTEM one split by what a setting is for. A row not
 // named here (a new one, or a build in another language) stays in the radio's own menu.
 const MOVE = {
-  'SCREEN AND SOUND': ['VOLUME', 'BEEP', 'BACKLIGHT', 'BRIGHTNESS', 'SHOW A AS', 'SHOW B AS', 'BATTERY', 'AM FIX', 'RX AUDIO', 'RADIO NAME'],
+  'SCREEN AND SOUND': ['VOLUME', 'BEEP', 'BACKLIGHT', 'BRIGHTNESS', 'DARK MODE', 'SHOW A AS', 'SHOW B AS', 'BATTERY', 'AM FIX', 'RX AUDIO', 'RADIO NAME'],
   'KEYS AND LOCK': ['AUTO LOCK', 'LOCK PTT', 'MENU EXIT', '= PRESS', '= DOUBLE', '= HOLD', 'LAMP PRESS', 'A/B HOLD', 'V/M HOLD', 'MENU HOLD', 'BUTTON MAP', 'HOME APP'],
   'BATTERY AND SLEEP': ['BAT SAVE', 'SLEEP', 'CHG SLEEP', 'AWAKE LED', 'SLEEP NOW', 'TASK MANAGER'],
   'TRANSMIT': ['MIC GAIN', 'MIC METER', 'PTT LATCH', 'SIDETONE'],

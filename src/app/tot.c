@@ -7,7 +7,6 @@
 #include "app/tot.h"
 #include "app/input.h"
 #include "app/rf.h"
-#include "driver/io.h"
 #include "module/feature.h"
 #include "radio/radio.h"
 #include "ui/theme.h"
@@ -63,7 +62,7 @@ bool TOT_Tick(uint32_t *tx_ms, uint8_t *left_s, bool tx, uint8_t tot, uint32_t t
 	if (tot && tot <= 12 && (*tx_ms += tick_ms) + 10000u >= 15000u * tot && *tx_ms < 15000u * tot) {
 		/* the last 10 s: "TX ENDS 9S" and the red LED blinking */
 		*left_s = (uint8_t)((15000u * tot - *tx_ms + 999u) / 1000u);
-		IO_LedTx((*tx_ms / 250u) % 2u == 0);
+		RADIO_LedTx((*tx_ms / 250u) % 2u == 0);
 	}
 	if (tot && tot <= 12 && *tx_ms >= 15000u * tot) {
 		RADIO_EndTx();

@@ -77,6 +77,7 @@ The stock files are unofficial copies shared by a third party, the same ones
 | Dual watch | **works on a radio** |
 | WATCH MODE (one or both VFOs shown), key lock (hold `*`), scan (hold `#`) | since 1.0.25; **works on a radio** |
 | Screen BRIGHTNESS (100, 50, 25, 10 %) and a fade-out at the timeout and at switch-off; a restart at once if the radio is switched on again during it | since 1.0.26; **works on a radio** |
+| DARK MODE: the screen, the LEDs and the flashlight never lit, a signal lights nothing, the keys locked; MENU held peeks; MENU held at power-on pauses it | new in 1.0.30; emulator-tested (`tests/lights_emu.mjs`); tried on one NRFB V0.04 radio: dark, PEEK on the main screen, MENU held at power-on (PEEK in the menu and in apps: emulator only) |
 | Scan through the whole receive range, UP/DOWN to change direction | since 1.0.26; **works on a radio** |
 | Home apps (SIMPLE HOME): an app as the home screen, settings and scan for apps | since 1.0.26; **works on a radio** (the `=` monitor key too) |
 | Screen colors and uploaded fonts (THEME) | since 1.0.25; tried through the cable monitor only |

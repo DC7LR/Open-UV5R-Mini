@@ -341,6 +341,15 @@
 #ifndef TR_BRIGHTNESS
 #define TR_BRIGHTNESS "BRIGHTNESS" /* max 17 */
 #endif
+#ifndef TR_DARK_MODE
+#define TR_DARK_MODE "DARK MODE" /* max 17 */
+#endif
+#ifndef TR_DARK_ASK
+#define TR_DARK_ASK "DARK UNTIL MENU+ON?" /* max 21 */
+#endif
+#ifndef TR_DARK_PAUSED
+#define TR_DARK_PAUSED "DARK MODE PAUSED" /* max 21 */
+#endif
 #ifndef TR_CHANNEL
 #define TR_CHANNEL "CHANNEL" /* max 9 */
 #endif

@@ -1,22 +1,24 @@
-/* Open-UV5R-Mini: the lights an app may drive (app/light.h). */
+/* Open-UV5R-Mini: the lights an app may drive (app/light.h). In DARK MODE (app.c) the red and the green LED and the
+ * flashlight (radio/radio.h, gRadioLeds) and the screen (driver/backlight.h) stay dark for apps too. */
 #include "app/light.h"
 #include "driver/io.h"
 #include "driver/backlight.h"
 #include "driver/ledpwm.h"
+#include "radio/radio.h"
 
 void LIGHT_Flashlight(bool on)
 {
 	LEDPWM_Set(LEDPWM_FLASH, 0);
-	IO_Lamp(on);
+	IO_Lamp(on && gRadioLeds);
 }
 
 void LIGHT_Backlight(bool on) { BACKLIGHT_Set(on); }
 
 void LIGHT_Led(bool red, bool green)
 {
-	IO_LedTx(red);
+	RADIO_LedTx(red);
 	LEDPWM_Set(LEDPWM_GREEN, 0);
-	IO_LedRx(green);
+	RADIO_LedRx(green);
 }
 
 void LIGHT_Level(uint8_t light, uint8_t percent)
@@ -26,14 +28,18 @@ void LIGHT_Level(uint8_t light, uint8_t percent)
 		BACKLIGHT_App(percent);
 		break;
 	case LIGHT_FLASHLIGHT:
+		if (!gRadioLeds)
+			percent = 0;                 /* DARK MODE: the flashlight stays dark too */
 		IO_Lamp(percent != 0u);
 		LEDPWM_Set(LEDPWM_FLASH, percent);
 		break;
 	case LIGHT_RED:
-		IO_LedTx(percent != 0u);
+		RADIO_LedTx(percent != 0u);
 		break;
 	case LIGHT_GREEN:
-		IO_LedRx(percent != 0u);
+		if (!gRadioLeds)
+			percent = 0;                 /* the PWM drives the pin past RADIO_LedRx */
+		RADIO_LedRx(percent != 0u);
 		LEDPWM_Set(LEDPWM_GREEN, percent);
 		break;
 	}
@@ -46,8 +52,8 @@ void LIGHT_Reset(bool backlight)
 	LEDPWM_Set(LEDPWM_FLASH, 0);
 	LEDPWM_Set(LEDPWM_GREEN, 0);
 	IO_Lamp(false);
-	IO_LedTx(false);
-	IO_LedRx(false);
+	RADIO_LedTx(false);
+	RADIO_LedRx(false);
 	BACKLIGHT_AppEnd();
 	BACKLIGHT_Set(backlight);
 }
