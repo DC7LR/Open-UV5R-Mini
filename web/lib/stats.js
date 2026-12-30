@@ -1,7 +1,7 @@
 // The statistics page: the totals GitHub counts (lib/installs.js, and the remote app's release files), and the daily
 // history the apps repository keeps on its branch "stats" (.github/scripts/app-issues.mjs).
 import './visit.js';
-import { counts } from './counts.js';
+import { counts, tally } from './counts.js';
 import { appSlug } from './installs.js';
 import { COUNTS, countOf, issuesUrl } from './issues.js';
 
@@ -12,6 +12,7 @@ const HISTORY = 'https://raw.githubusercontent.com/MegaTheLEGEND/UV-5R-Mini-Apps
 // rows [[label, number]] as bars, the longest full
 function bars(id, rows) {
   rows = rows.filter(r => r[1] > 0);
+  $('b-' + id).hidden = !rows.length;
   if (!rows.length) return;
   const max = Math.max(...rows.map(r => r[1]));
   $('s-' + id).replaceChildren(...rows.map(([name, n]) => {
@@ -22,13 +23,13 @@ function bars(id, rows) {
     row.append(el('span', null, name), track, el('b', null, n.toLocaleString()));
     return row;
   }));
-  $('b-' + id).hidden = false;
 }
 
 function totals(list) {
-  $('s-totals').replaceChildren(...list.filter(t => t[1] > 0).map(([name, n]) => {
+  $('s-totals').replaceChildren(...list.filter(t => t[1] > 0).map(([name, n, more]) => {
     const d = el('div');
     d.append(el('dt', null, name), el('dd', null, n.toLocaleString()));
+    if (more) d.append(el('dd', 'more', `+${more.toLocaleString()} that day`));
     return d;
   }));
 }
@@ -39,9 +40,11 @@ function apps({ byApp, up, down }, j) {
   for (const n of [...Object.values(j?.names || {}), ...Object.keys(j?.apps || {})]) names.set(appSlug(n), n);
   const rows = [...names].map(([slug, name]) => {
     const n = countOf(j?.apps || {}, name);
-    return { name, installs: byApp[slug] || 0, up: n.works + (up[slug] || 0), down: down[slug] || 0, open: n.open };
+    return { name, installs: byApp[slug] || 0, up: (j ? n.works : 0) + (up[slug] || 0), down: down[slug] || 0, open: j ? n.open : 0 };
   }).filter(r => r.installs || r.up || r.down || r.open)
     .sort((a, b) => b.installs - a.installs || b.up - a.up || a.down - b.down || a.name.localeCompare(b.name));
+  $('b-apps').hidden = !rows.length;
+  $('b-apps').classList.toggle('past', !j);
   if (!rows.length) return;
   $('s-apps').replaceChildren(...rows.map(r => {
     const tr = el('tr'), link = el('a', null, r.name), name = el('td');
@@ -50,24 +53,57 @@ function apps({ byApp, up, down }, j) {
     tr.append(name, ...[r.installs, r.up, r.down, r.open].map(n => el('td', n ? null : 'none', n.toLocaleString())));
     return tr;
   }));
-  $('b-apps').hidden = false;
 }
 
 const issues = fetch(COUNTS).then(r => r.ok ? r.json() : null).catch(() => null);
-counts().then(c => {
-  issues.then(j => apps(c, j));
+const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+let live = null;   // the numbers as GitHub has them now
+
+function groups(c) {
+  bars('radios', top(c.radios));
+  bars('from', top(c.from));
+  bars('use', top(c.use));
+}
+
+function now() {
+  const c = live;
   totals([['total radios flashed', c.flashed], ['total radio updates', c.updated], ['total apps installed', c.apps], ['total app downloads', c.downloads]]);
-  bars('radios', Object.entries(c.radios).sort((a, b) => b[1] - a[1]));
-  bars('from', Object.entries(c.from).sort((a, b) => b[1] - a[1]));
-  bars('use', Object.entries(c.use).sort((a, b) => b[1] - a[1]));
-  bars('remote', Object.entries(c.platforms).sort((a, b) => b[1] - a[1]));
+  groups(c);
+  issues.then(j => live === c && !$('s-date').value && apps(c, j));
+  bars('remote', top(c.platforms));
   $('s-msg').hidden = !c.failed;
   if (c.failed) $('s-msg').textContent = 'GitHub did not give all the numbers. Try again in an hour.';
-});
+}
+
+counts().then(c => { live = c; if (!$('s-date').value) now(); });
+
+// the history keeps each tally file's count at the end of a day (days change at midnight UTC)
+const asOf = day => tally(Object.entries(day.files).map(([name, n]) => ({ name: name + '.txt', download_count: n })));
+
+function past(h, days, date) {
+  // a day on which nothing changed has no entry: the one before it stands
+  const i = days.findLastIndex(d => d <= date);
+  if (i < 0) return;
+  const c = asOf(h[days[i]]), before = days[i] === date && i ? asOf(h[days[i - 1]]) : null;
+  totals([['total radios flashed', 'flashed'], ['total radio updates', 'updated'], ['total apps installed', 'apps']]
+    .map(([name, k]) => [name, c[k], before ? c[k] - before[k] : 0]));
+  groups(c);
+  apps(c, null);
+  $('b-remote').hidden = true;   // GitHub keeps no history of the release files
+  $('s-msg').hidden = true;
+}
 
 fetch(HISTORY).then(r => r.ok ? r.json() : null).then(h => {
   if (!h) return;
-  // the totals at the end of each day -> how many that day
-  const days = Object.keys(h).sort(), rows = days.map((d, i) => [d, h[d].flashed + h[d].updated + h[d].apps - (i ? h[days[i - 1]].flashed + h[days[i - 1]].updated + h[days[i - 1]].apps : 0)]);
-  if (rows.length > 1) bars('history', rows.slice(1).slice(-30));
+  const days = Object.keys(h).sort(), input = $('s-date'), back = $('s-now');
+  if (!days.length) return;
+  input.min = days[0];
+  input.max = new Date().toISOString().slice(0, 10);
+  $('s-pick').hidden = false;
+  input.addEventListener('change', () => {
+    back.hidden = !input.value;
+    if (input.value) past(h, days, input.value);
+    else if (live) now();
+  });
+  back.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('change')); });
 }).catch(() => {});
