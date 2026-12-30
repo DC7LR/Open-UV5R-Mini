@@ -2,6 +2,7 @@
 // the radio, at most 60 characters (the radio shows 21 a row). Newest first. at: UTC, when it was written; it counts as
 // new for a radio whose build is older than that and a version that is newer. The apps' own are in appinfo.js (news).
 export const SYSTEM_NEWS = [
+  { at: '2026-12-30T09:22:00Z', text: 'Fixed: other languages build again with FM radio' },
   { at: '2026-12-30T07:21:00Z', text: 'Listen has a 15 band equalizer' },
   { at: '2026-12-30T07:20:00Z', text: 'Listen has a preamp and cut' },
   { at: '2026-12-30T07:19:00Z', text: 'Fixed: Listen on a channel or VFO was too quiet' },
