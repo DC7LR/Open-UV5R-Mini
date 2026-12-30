@@ -9,6 +9,8 @@ What goes in (all of it may be published; nothing from Baofeng):
   versions/               the firmware sources (ours) of each release (tag) and recent commits, read from git:
                           index.json (what there is), <sha>.json (that commit's build files: Makefile, *.mk, src/).
                           Any other commit the page fetches from GitHub itself.
+  files.json              every file above with its SHA-256, and when the site was made: the offline apps
+                          (github.com/MegaTheLEGEND/Open-UV5R-Mini-Native) copy the site by it
   sdk/                    JieLi's cpu.a, media.a, btctrler.a and their LICENSE (Apache-2.0; docs/THIRD-PARTY.md)
   apps/                   our apps that aren't part of a build: index.json (their sources and manifests) and pictures/, from a clone of
                           github.com/MegaTheLEGEND/UV-5R-Mini-Apps (--apps)
@@ -18,6 +20,7 @@ What goes in (all of it may be published; nothing from Baofeng):
 The stock .ufw and MM9PDY's to-stock patch are NOT included: the user loads their own in the page.
 """
 import argparse
+import datetime
 import glob
 import gzip
 import hashlib
@@ -253,6 +256,19 @@ def fw_build():
         return 'dev'
 
 
+def make_file_list(out, built):
+    """files.json: every file of the site and its SHA-256, for the offline apps to copy the site by
+    (github.com/MegaTheLEGEND/Open-UV5R-Mini-Native)."""
+    files = {}
+    for root, _, names in os.walk(out):
+        for n in names:
+            p = os.path.join(root, n)
+            with open(p, 'rb') as f:
+                files[os.path.relpath(p, out).replace(os.sep, '/')] = hashlib.sha256(f.read()).hexdigest()
+    with open(os.path.join(out, 'files.json'), 'w', encoding='utf-8') as f:
+        json.dump({'built': built, 'files': files}, f)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('-o', '--out', default=os.path.join(ROOT, 'build', 'site'))
@@ -371,6 +387,7 @@ def main():
     market = os.path.join(out, 'market', 'index.json')
     print('wiki: %d pages' % mkwiki.make(os.path.join(out, 'wiki'), a.apps, market))
     open(os.path.join(out, '.nojekyll'), 'w').close()
+    make_file_list(out, datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
     print('site in %s (build %s, %d compiler headers, llvm.wasm.gz %.1f MB)' % (
         out, meta['build'], len(hdrs), os.path.getsize(os.path.join(tc, 'llvm.wasm.gz')) / 1e6))
 
