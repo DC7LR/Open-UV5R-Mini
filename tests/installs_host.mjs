@@ -1,5 +1,5 @@
 // The count of installs (web/lib/installs.js).   node tests/installs_host.mjs
-import { countInstall, RADIOS } from '../web/lib/installs.js';
+import { countInstall, countApps, castVote, voteOf, countUse, placeOf, countFrom, sourceOf, RADIOS } from '../web/lib/installs.js';
 import { KINDS } from '../web/lib/ufw.js';
 let bad = 0;
 const is = (got, want, what) => { const ok = JSON.stringify(got) === JSON.stringify(want); bad += !ok; console.log(ok ? 'ok   ' : 'FAIL ', what, ok ? '' : JSON.stringify(got)); };
@@ -17,5 +17,21 @@ is([await countInstall('flash', 'nrf', { ...o, nav: { globalPrivacyControl: true
 is(await countInstall('flash', 'x/../y', o), '', 'no other names');
 is(await countInstall('flash', 'nrf', { ...o, get: async () => { throw new Error('offline'); } }), '', 'offline: no error');
 is(await countInstall('flash', 'nrf', { ...o, store: { getItem() { throw new Error('blocked'); } } }), '', 'storage blocked: no error');
+asked.length = 0;
+is(await countApps(['CW BEACON', '2.4G FINDER'], o), ['app-cw-beacon.txt', 'app-2-4g-finder.txt'], 'apps put on a radio');
+is(await countApps(['CW BEACON', 'P25'], o), ['app-p25.txt'], 'each app once for a browser');
+is(await countApps(['DMR'], { ...o, nav: { doNotTrack: '1' } }), [], 'not when asked not to track');
+is(asked.length, 3, 'one request a file');
+asked.length = 0;
+is([await castVote('P25', 'up', o), voteOf('P25', o.store), await castVote('P25', 'down', o), asked.length], ['vote-up-p25.txt', 'up', '', 1], 'one vote for each app');
+is([await castVote('DMR', 'sideways', o), asked.length], ['', 1], 'up or down only');
+const app = { hostname: '127.0.0.1', port: '47825' }, site = { hostname: 'x.github.io', port: '' };
+is([placeOf(app, 'Android'), placeOf(app, 'Windows NT'), placeOf(app, 'Mac OS X'), placeOf(app, 'X11; Linux'), placeOf(site, 'Android'), placeOf({ hostname: '127.0.0.1', port: '8000' }, '')], ['android', 'windows', 'mac', 'linux', 'web', ''], 'where it is used');
+is([await countUse({ ...o, loc: site, today: '2026-12-29' }), await countUse({ ...o, loc: site, today: '2026-12-29' }), await countUse({ ...o, loc: app, nav: { userAgent: 'Android' }, today: '2026-12-30' })], ['use-web.txt', '', 'use-android.txt'], 'once a day');
+const page = 'https://x.github.io/p/flash.html';
+is([sourceOf(page + '?utm_source=chatgpt.com'), sourceOf(page, 'https://claude.ai/'), sourceOf(page, 'https://l.facebook.com/'), sourceOf(page + '?fbclid=1'), sourceOf(page, 'https://www.google.co.uk/'), sourceOf(page, 'https://gemini.google.com/'), sourceOf(page, ''), sourceOf(page, 'https://x.github.io/p/'), sourceOf(page, 'https://example.org/a?b'), sourceOf(page, 'https://notfacebook.example/')],
+  ['chatgpt', 'claude', 'facebook', 'facebook', 'google', 'gemini', 'direct', '', 'other', 'other'], 'where a visitor came from');
+const web = { ...o, loc: { hostname: 'x.github.io', port: '', href: page }, today: '2027-01-02' };
+is([await countFrom({ ...web, referrer: 'https://l.facebook.com/' }), await countFrom({ ...web, referrer: 'https://l.facebook.com/' }), await countFrom({ ...web, referrer: '' })], ['from-facebook.txt', '', ''], 'once a day, and no "direct" after it');
 console.log(bad ? bad + ' FAILED' : 'installs_host: all passed');
 process.exit(bad ? 1 : 0);

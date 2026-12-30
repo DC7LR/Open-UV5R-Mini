@@ -1333,3 +1333,11 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 ## Listen with the FM radio
 
 - [x] FM RADIO open and playing, Listen on the Remote page: the station is heard on the phone.
+
+## New front page, statistics, thumbs and the apps page
+
+- [ ] Install an app on a radio from the website: after an hour it shows on the statistics page.
+- [ ] Tap a thumb on an app card: it shows at once, and for someone else within about an hour.
+- [ ] On a phone: the app drawer slides up and can be swiped down; Back closes the large picture, then the drawer.
+- [ ] Android app: Back goes to the tab before, and only leaves from the first one.
+- [ ] Android app: Listen as soon as a radio connects (Advanced): sound plays without a tap.

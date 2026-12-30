@@ -1,4 +1,5 @@
 // get.html: the download for this device first, then all of them, from the newest release.
+import './visit.js';
 import { FILES, RELEASES, REPO, system } from './getapp.js';
 
 const $ = id => document.getElementById(id);

@@ -1,3 +1,4 @@
+import './visit.js';                     // the statistics page's counts
 // The offline worker, and the offer of an app: ours where there is one (get.html), else the pages installed as one.
 import { inApp, system } from './getapp.js';
 
