@@ -29,9 +29,12 @@
 
 <main class="wrap home">
   <p class="lead" id="s-since">Counted since December 28, 2026.</p>
+  <p class="stat-date" id="s-pick" hidden>
+    <label>See the numbers on <input type="date" id="s-date"></label>
+    <button type="button" id="s-now" hidden>Back to now</button>
+  </p>
   <p id="s-msg" class="msg">Getting the numbers from GitHub.</p>
   <dl class="counts" id="s-totals"></dl>
-  <section id="b-history" hidden><h2>Day by day</h2><div id="s-history"></div></section>
   <section id="b-radios" hidden><h2>Radios flashed</h2><p class="lead">Only flashes that the radio confirmed, by the stock firmware it had. A failed flash is not counted, and neither is flashing the same kind of radio again from the same browser.</p><div id="s-radios"></div></section>
   <section id="b-apps" hidden>
     <h2>Apps</h2>

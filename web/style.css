@@ -907,3 +907,12 @@ body:has(dialog.working[open]) .cart { visibility: hidden; }          /* it has 
 @media (prefers-reduced-motion: reduce) { .cart { transition: none; } }
 #a-cards { padding-bottom: 1.25rem; }          /* room under the last app */
 #p-radio { padding-bottom: 1.25rem; }          /* room under the last row */
+
+/* statistics: a day of the past */
+.stat-date { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stat-date input { font: 600 .9rem/1.2 var(--f-body); margin-left: 8px; padding: .5rem .7rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
+.stat-date input:hover { border-color: var(--accent); }
+.stat-date input::-webkit-calendar-picker-indicator { cursor: pointer; }
+.counts dd.more { order: -1; font-size: .85rem; font-weight: 400; opacity: .7; }
+.past th:last-child, .past td:last-child { display: none; }

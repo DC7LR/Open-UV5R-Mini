@@ -1341,3 +1341,11 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] On a phone: the app drawer slides up and can be swiped down; Back closes the large picture, then the drawer.
 - [ ] Android app: Back goes to the tab before, and only leaves from the first one.
 - [ ] Android app: Listen as soon as a radio connects (Advanced): sound plays without a tap.
+
+
+## Statistics date and Android app update
+
+- [ ] Statistics page: pick a date, the totals change to that day; "Back to now" returns them.
+- [ ] Android app: an update shows a drawer with progress; Cancel then Resume continues the download.
+- [ ] Android app: cancel Android's install question; Install works without a new download.
+- [ ] Android 12 or newer: after "install unknown apps" is allowed, the update installs without asking.
