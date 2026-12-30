@@ -26,7 +26,13 @@ if (os) {
 let assets = [];
 try {
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-  if (r.ok) assets = (await r.json()).assets;
+  if (r.ok) {
+    const release = await r.json();
+    assets = release.assets;
+    const date = new Date(release.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    $('g-version').textContent = `Version ${release.tag_name.replace(/^v/, '')}, ${date}`;
+    $('g-version').hidden = false;
+  }
 } catch { /* no network, or GitHub says no: the list of releases is left */ }
 
 for (const f of FILES) {
