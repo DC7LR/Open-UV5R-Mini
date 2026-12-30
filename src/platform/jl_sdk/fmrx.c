@@ -645,7 +645,9 @@ static void fm_block_restart(void)
  * does it (llvm-objdump of the linked library), with a cable line before and after each step for the first calls.
  * fmhw_isr's library variables are static, so their addresses are read from its own instructions. */
 extern void fm_dem(void *in, void *state, void *out);
-static uint32_t s_fi_base, s_fi_dem, s_fi_out, s_fi_n;
+/* what fmhw_isr works on: the word with the demodulator's state (the input buffers' word is the next one), the byte that
+ * says the output is wanted, the byte that says not to demodulate, and the output buffer */
+static uint32_t s_fi_st, s_fi_on, s_fi_dem, s_fi_out, s_fi_n;
 
 static uint32_t imm32_at(uint32_t a)        /* a 32-bit immediate at a 2-byte aligned address */
 {
@@ -654,15 +656,31 @@ static uint32_t imm32_at(uint32_t a)        /* a 32-bit immediate at a 2-byte al
 
 __attribute__((unused)) static bool fm_isr_parse(uint32_t isr)
 {
-	/* fmhw_isr: +0x12 "r4 = imm" (C4 FF), +0x1C "r2 = imm" (C2 FF), +0x32 "r2 = imm" (C2 FF) */
-	if (*(volatile uint16_t *)(uintptr_t)(isr + 0x12u) != 0xFFC4u ||
-	    *(volatile uint16_t *)(uintptr_t)(isr + 0x1Cu) != 0xFFC2u ||
-	    *(volatile uint16_t *)(uintptr_t)(isr + 0x32u) != 0xFFC2u)
+	const volatile uint16_t *c = (const volatile uint16_t *)(uintptr_t)isr;   /* c[n]: the code at +2n */
+	uint32_t base;
+
+	if (c[0x12 / 2] != 0xFFC4u)          /* +0x12 "r4 = imm" */
 		return false;
-	s_fi_base = imm32_at(isr + 0x14u);
-	s_fi_dem = imm32_at(isr + 0x1Eu);
-	s_fi_out = imm32_at(isr + 0x34u);
-	return true;
+	base = imm32_at(isr + 0x14u);
+	/* The linker lays the same code out in two ways. +0x1C "r2 = imm", +0x32 "r2 = imm": three addresses. */
+	if (c[0x1C / 2] == 0xFFC2u && c[0x32 / 2] == 0xFFC2u) {
+		s_fi_st = base + 20u;
+		s_fi_on = base + 28u;
+		s_fi_dem = imm32_at(isr + 0x1Eu);
+		s_fi_out = imm32_at(isr + 0x34u);
+		return true;
+	}
+	/* With the FM transmitter in (ENABLE_APP_FMTX) the data lie together and all are reached from r4. Without this the
+	 * receiver ran JieLi's interrupt, with no RDS and no noise cleaning (2026-12-29) */
+	if (c[0x18 / 2] == 0x6041u && c[0x1C / 2] == 0x484Au && c[0x28 / 2] == 0x6142u && c[0x2C / 2] == 0x904Au &&
+	    c[0x32 / 2] == 0x4C48u) {       /* [r4+0], b[r4+8], [r4+4], r4+16, b[r4+12] */
+		s_fi_st = base;
+		s_fi_on = base + 12u;
+		s_fi_dem = base + 8u;
+		s_fi_out = base + 16u;
+		return true;
+	}
+	return false;
 }
 
 static void fi_log(const char *what, uint32_t a, uint32_t b)
@@ -688,7 +706,7 @@ __attribute__((unused)) static IRQ_HANDLER void fm_isr_ours(void)
 		fi_log("enter", REG32(0x001F1714u), 0);
 	REG32(0x001F1714u) |= 0x40u;
 	hf = REG32(0x001F1714u);
-	st = *(volatile uint32_t *)(uintptr_t)(s_fi_base + 20u);
+	st = *(volatile uint32_t *)(uintptr_t)(s_fi_st);
 	if (!st) {
 		if (log)
 			fi_log("no state", hf, 0);
@@ -696,7 +714,7 @@ __attribute__((unused)) static IRQ_HANDLER void fm_isr_ours(void)
 		return;
 	}
 	if (*(volatile uint8_t *)(uintptr_t)s_fi_dem == 0) {
-		in = *(volatile uint32_t *)(uintptr_t)(s_fi_base + 24u) + ((~hf << 6) & 0x800u);
+		in = *(volatile uint32_t *)(uintptr_t)(s_fi_st + 4u) + ((~hf << 6) & 0x800u);
 		if (log)
 			fi_log("dem in st", in, st);
 		fm_dem((void *)(uintptr_t)in, (void *)(uintptr_t)st, (void *)(uintptr_t)s_fi_out);
@@ -705,7 +723,7 @@ __attribute__((unused)) static IRQ_HANDLER void fm_isr_ours(void)
 	} else if (log) {
 		fi_log("dem skipped", *(volatile uint8_t *)(uintptr_t)s_fi_dem, 0);
 	}
-	if (*(volatile uint8_t *)(uintptr_t)(s_fi_base + 28u) == 0) {
+	if (*(volatile uint8_t *)(uintptr_t)(s_fi_on) == 0) {
 		for (uint32_t i = 0; i < 128u; i++)
 			((volatile uint8_t *)(uintptr_t)s_fi_out)[i] = 0;
 	}
@@ -729,11 +747,11 @@ __attribute__((section(".ramfunc.fm"))) static IRQ_HANDLER void fm_isr_rds(void)
 
 	REG32(0x001F1714u) |= 0x40u;
 	hf = REG32(0x001F1714u);
-	st = *(volatile uint32_t *)(uintptr_t)(s_fi_base + 20u);
+	st = *(volatile uint32_t *)(uintptr_t)(s_fi_st);
 	if (!st)
 		return;
 	if (*(volatile uint8_t *)(uintptr_t)s_fi_dem == 0) {
-		in = *(volatile uint32_t *)(uintptr_t)(s_fi_base + 24u) + ((~hf << 6) & 0x800u);
+		in = *(volatile uint32_t *)(uintptr_t)(s_fi_st + 4u) + ((~hf << 6) & 0x800u);
 		if (s_tap) {                         /* an app has the samples: it makes the sound too */
 			s_tap((const volatile int32_t *)(uintptr_t)in, 512u, (int16_t *)(uintptr_t)s_fi_out);
 			if (s_mirror)
@@ -741,13 +759,14 @@ __attribute__((section(".ramfunc.fm"))) static IRQ_HANDLER void fm_isr_rds(void)
 			fm_sample_output_handler((int16_t *)(uintptr_t)s_fi_out, 128);
 			return;
 		}
-		if (!s_mirror)                       /* an app that streams the sound needs the time more than the station's name */
+		if (!s_mirror && !AUDIO_On())        /* an app that streams the sound needs the time more than the station's name, and so
+		                                      * does Listen: with RDS decoding, a radio could not keep up (2026-12-29) */
 			RDS_FeBlock((const volatile int32_t *)(uintptr_t)in, 512u);
 		FMWEAK_In((int32_t *)(uintptr_t)in);
 		fm_dem((void *)(uintptr_t)in, (void *)(uintptr_t)st, (void *)(uintptr_t)s_fi_out);
 		FMWEAK_Out((int16_t *)(uintptr_t)s_fi_out);
 	}
-	if (*(volatile uint8_t *)(uintptr_t)(s_fi_base + 28u) == 0) {
+	if (*(volatile uint8_t *)(uintptr_t)(s_fi_on) == 0) {
 		for (uint32_t i = 0; i < 128u; i++)
 			((volatile uint8_t *)(uintptr_t)s_fi_out)[i] = 0;
 	}
@@ -924,7 +943,7 @@ static void mon_cmd(const char *s)
 			lend();
 			break;
 		}
-		st = *(volatile uint32_t *)(uintptr_t)(s_fi_base + 20u);
+		st = *(volatile uint32_t *)(uintptr_t)(s_fi_st);
 		tl = t_now();
 		for (uint32_t i = 0; i < a; i++) {
 			uint16_t t;

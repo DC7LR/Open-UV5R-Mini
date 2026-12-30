@@ -1507,4 +1507,8 @@
 #endif
 #ifndef TR_PRESS_MENU_2
 #define TR_PRESS_MENU_2 "press MENU" /* max 21 */
+#ifndef TR_RDS_PAUSED
+#define TR_RDS_PAUSED "RDS PAUSED" /* max 21 */
+#endif
+
 #endif
