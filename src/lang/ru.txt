@@ -96,7 +96,6 @@
 #define TR_RX_AUDIO "ЗВУК RX"
 #define TR_RX_WIRE "ПРОВОД"
 #define TR_RX_INTERNAL "ВНУТР."
-#define TR_STARTING "ЗАПУСК"
 #define TR_WIRE_CHECKING "ПРОВЕРКА ПРОВОДА"
 #define TR_WIRE_DETECTED "ПРОВОД НАЙДЕН"
 #define TR_WIRE_NOT_DETECTED "ПРОВОДА НЕТ"
