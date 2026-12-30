@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { baseFS, compile, link } from '../web/lib/buildcore.js';
 import { SDK_LIBS, BUILTINS } from '../web/lib/plan.js';
-import { hasNeeds, buildUser, forShelf, place, pickId, siteSlots, versionOf, nameOf, complaints, unitsOf } from '../web/lib/userapp.js';
+import { hasNeeds, systemOk, buildUser, forShelf, place, pickId, siteSlots, versionOf, nameOf, complaints, unitsOf } from '../web/lib/userapp.js';
 import { splitFiles, joinFiles, sourcesOf } from '../web/lib/appfiles.js';
 import { readConf, readSection, readOptions, putSetting } from '../web/lib/settings.js';
 import { APPS } from '../web/lib/appinfo.js';
@@ -47,6 +47,9 @@ async function make(code, mods = null, taken = [], over = {}) {
 const EXTRA = appNames();
 const ex = n => EXTRA.includes(n) ? appCode(n) : ['coin', 'ball'].includes(n) ? own(n) : readFileSync(`web/examples/${n}.c`, 'utf8');
 const hello = ex('hello');
+// a patch release has a letter after its number (issue 341)
+for (const v of ['1.0.29', '1.0.29a', 'x']) check(systemOk({ 'src/app/version.h': `#define FW_VERSION "${v}"` }, '#define APP_SYSTEM "1.0.29"') === (v !== 'x'), `APP_SYSTEM on system ${v}`);
+check(systemOk(files, '#define APP_SYSTEM "1.0.18"'), 'the version in these sources is read');
 
 const built = {};
 for (const n of ['hello', 'dice', 'watch', 'coin', 'ball', 'keys', 'serial', 'rf', 'fkey']) {

@@ -40,7 +40,7 @@ export const nameOf = code => /\bUSER_APP(?:_RX|_FULL)?\s*\(\s*"([^"\n]{0,24})"/
 const verNum = v => (v || '0').split('.').reduce((n, x) => n * 256 + (+x || 0), 0);
 export const systemOk = (files, code) => {
   const want = /^[ \t]*#[ \t]*define[ \t]+APP_SYSTEM[ \t]+"([\d.]+)"/m.exec(code)?.[1];
-  const have = /FW_VERSION\s+"([\d.]+)"/.exec(files['src/app/version.h'] || '')?.[1];
+  const have = /FW_VERSION\s+"(\d+(?:\.\d+)*)/.exec(files['src/app/version.h'] || '')?.[1];
   return !want || (!!have && verNum(have) >= verNum(want));
 };
 export function hasNeeds(files, code) {
