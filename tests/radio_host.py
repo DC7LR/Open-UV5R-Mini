@@ -22,6 +22,7 @@ def main():
               '.exe' if os.name == 'nt' else ''))
         subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-DRADIO_ENABLE_TX=%d' % tx] +
               (['-DKIND_NRFB'] if kind == 'nrfb' else []) + [
+                        *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []),
                         '-I', os.path.join(ROOT, 'tests', 'stubs'), '-I', os.path.join(ROOT, 'src'),
                         os.path.join(ROOT, 'tests', 'radio_host.c'), os.path.join(ROOT, 'src', 'radio', 'radio.c'),
                         os.path.join(ROOT, 'src', 'radio', 'txlock.c'), os.path.join(ROOT, 'src', 'variant', kind + '.c'),

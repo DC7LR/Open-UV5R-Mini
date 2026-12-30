@@ -4,6 +4,7 @@ session, a programming hello and a monitor command are, and the 40 ms and 500 ms
 sides. In `make check`; no layers are stubbed, the guard is the firmware's own file."""
 import os
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'host')
@@ -13,7 +14,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     env = dict(os.environ, TMPDIR=OUT, TEMP=OUT, TMP=OUT)     # Windows gcc: not C:\WINDOWS\'s temp
     exe = os.path.join(OUT, 'serialguard_host.exe' if os.name == 'nt' else 'serialguard_host')
-    r = subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-I', os.path.join(ROOT, 'src'),
+    r = subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
+                        *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []), '-I', os.path.join(ROOT, 'src'),
                         os.path.join(ROOT, 'tests', 'serialguard_host.c'),
                         os.path.join(ROOT, 'src', 'app', 'serialguard.c'), '-o', exe],
                        env=env, capture_output=True, text=True)

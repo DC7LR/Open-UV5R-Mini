@@ -45,7 +45,8 @@ def build_dll(nrfb):
     os.makedirs(out, exist_ok=True)
     dll = os.path.join(out, 'update_nrfb.dll' if nrfb else 'update.dll')
     # -fPIC: some linkers refuse a shared object built without it
-    subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-fPIC', '-shared', '-I', os.path.join(ROOT, 'src')]
+    subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []),
+                    '-fPIC', '-shared', '-I', os.path.join(ROOT, 'src')]
                    + [os.path.join(ROOT, 'src', 'update', 'update.c'), os.path.join(ROOT, 'src', 'app', 'scratch.c'),
                       os.path.join(ROOT, 'src', 'variant', 'nrfb.c' if nrfb else 'nrf.c'), '-o', dll], check=True)
     return ctypes.CDLL(dll)

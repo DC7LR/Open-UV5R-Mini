@@ -4,6 +4,7 @@ and call-site wiring; and two mutations (no APP_RF predicate, no APP_TxRefusal g
 import os
 import re
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'host')
@@ -26,7 +27,8 @@ def main():
         if not cond:
             rc = 1
 
-    base = ['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror', '-I', os.path.join(ROOT, 'src')]
+    base = ['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
+            *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []), '-I', os.path.join(ROOT, 'src')]
     test = os.path.join(ROOT, 'tests', 'rf_host.c')
     src = [test, os.path.join(ROOT, 'src', 'app', 'rf.c')]
     exe = os.path.join(OUT, 'rf_host.exe' if os.name == 'nt' else 'rf_host')
