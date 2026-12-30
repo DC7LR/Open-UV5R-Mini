@@ -16,8 +16,8 @@ import { APP_ROOM, RUN_KB, appPicture, appText, appAuthor } from './lib/appinfo.
 import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
 import { stayOn } from './lib/awake.js';
-import { countInstall } from './lib/installs.js';
-import { loadCounts, countOf, issuesUrl, reportUrl } from './lib/issues.js';
+import { countInstall, countApps, voteOf, castVote } from './lib/installs.js';
+import { loadCounts, countOf, issuesUrl, votesOf } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
 import { canRun, runOnce, GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
@@ -183,7 +183,7 @@ const summary = x => (x.text.replace(/^Experimental[^.:]*[.:]\s*/i, '').split(/(
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const linkedApp = () => { const [tab, name] = location.hash.slice(1).split('/'); return tab === 'apps' && name ? name.toLowerCase() : null; };
 let linked = linkedApp();                // asked for by the address, and not shown yet (the list may still be loading)
-const address = hash => history.replaceState(null, '', hash);
+const address = hash => history.replaceState(history.state, '', hash);
 
 // an app in the list: one row. A tap on it opens the sheet with everything (card)
 function row(x) {
@@ -202,7 +202,8 @@ function row(x) {
   t.append(el('span', 'app-name', x.title), el('span', 'app-sum', summary(x)), tags);
   b.type = 'button';
   b.append(appPicture(x), t);
-  b.onclick = () => { opened = x.id; address('#apps/' + slug(x.name)); render(); $('a-sheet').showModal(); };
+  // its own entry in the history, so Back (a phone's, the Android app's) closes the drawer
+  b.onclick = () => { opened = x.id; history.pushState({ drawer: true }, '', '#apps/' + slug(x.name)); render(); $('a-sheet').showModal(); };
   r.append(b);
   const main = actions(x).find(a => a.main);
   if (main) r.append(main.button);
@@ -284,10 +285,35 @@ function issuesSign(x, href) {
   const n = countOf(counts, x.name).open, known = Object.keys(counts).length > 0;
   return iconed('app-issues', ISSUE, known ? String(n) : '', known ? n === 1 ? '1 open issue' : n + ' open issues' : 'Issues', href);
 }
+// the two thumbs: one tap, one vote for each browser and app (lib/installs.js). The counts come hourly, so a vote cast
+// in this visit is added by hand
+const justCast = new Map();              // name -> 'up' | 'down'
+function thumbs(x) {
+  const make = dir => {
+    const b = el('button', 'thumb' + (dir === 'down' ? ' down' : '')), mine = voteOf(x.name);
+    const n = votesOf(counts, x.name)[dir] + (justCast.get(x.name) === dir ? 1 : 0);
+    b.type = 'button';
+    b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${THUMB}</svg>`;
+    if (n) b.append(String(n));
+    b.title = (dir === 'up' ? 'It works on my radio' : 'It does not work on my radio') + (mine ? mine === dir ? ' (your vote)' : ' (you voted the other way)' : '');
+    b.setAttribute('aria-label', `${b.title}: ${n}`);
+    b.setAttribute('aria-pressed', mine === dir);
+    b.disabled = !!mine;
+    b.onclick = async () => {
+      justCast.set(x.name, dir);
+      const sent = castVote(x.name, dir);        // marks the vote before it waits, so the redraw sees it
+      group.replaceChildren(make('up'), make('down'));
+      await sent;
+    };
+    return b;
+  };
+  const group = el('span', 'thumbs');
+  group.append(make('up'), make('down'));
+  return group;
+}
 function reports(x) {
-  const n = countOf(counts, x.name), p = el('p', 'app-reports'), ver = verText(x.mod?.ver || x.app.ver);
-  p.append(issuesSign(x, issuesUrl(x.name)), iconed('', THUMB, n.works, 'It works on my radio' + (n.works ? ` (so far: ${n.radios})` : ''), reportUrl(x.name, ver, firmwareOf())),
-    iconed('down', THUMB, 0, 'It does not work: its issues on GitHub', issuesUrl(x.name)));
+  const p = el('p', 'app-reports');
+  p.append(issuesSign(x, issuesUrl(x.name)), thumbs(x));
   return p;
 }
 
@@ -323,16 +349,17 @@ function card(x) {
   const meta = el('p', 'app-meta', bits.join(' · '));
   meta.append(...appAuthor(x.author));
   b.append(meta);
-  if (tracked(x)) b.append(reports(x));
+  const side = el('div', 'app-side');       // the buttons, beside the picture
+  if (tracked(x)) side.append(reports(x));
   if (x.sources) b.append(sourceChoice(x));
   const acts = el('div', 'app-acts');
   acts.append(...actions(x).map(a => a.button));
-  if (acts.childNodes.length) b.append(acts);
+  if (acts.childNodes.length) side.append(acts);
   if (x.state === 'update') {
     const n = x.move ? [] : newsLines(x);
     if (n.length) head.after(el('p', 'app-new', 'New: ' + n.join('. ')));
   }
-  c.append(appPicture(x), b);
+  c.append(zoomable(appPicture(x), x.title), side, b);
   return c;
 }
 
@@ -397,8 +424,8 @@ function render() {
   const asked = linked && list.find(a => slug(a.name) === linked);
   if (asked) { opened = asked.id; linked = null; }
   const x = opened != null && list.find(a => a.id === opened);
-  $('a-sheet-body').textContent = '';
-  if (x) $('a-sheet-body').append(card(x)); else if ($('a-sheet').open) $('a-sheet').close();
+  // closed: what it showed stays while it slides out
+  if (x) $('a-sheet-body').replaceChildren(card(x)); else if ($('a-sheet').open) $('a-sheet').close();
   if (asked && !$('a-sheet').open) $('a-sheet').showModal();
   // the radio
   $('a-off').hidden = !!have; $('a-on').hidden = !have;
@@ -436,7 +463,7 @@ function render() {
   // what waits
   const n = picked.size, adds = [...picked.values()].filter(v => v === 'add').length;
   $('a-cart').hidden = !n || !have;
-  $('a-cart-text').textContent = [adds && `${adds} to install or update`, n - adds && `${n - adds} to delete`].filter(Boolean).join(', ');
+  if (n) $('a-cart-text').textContent = [adds && `${adds} to install or update`, n - adds && `${n - adds} to delete`].filter(Boolean).join(', ');
   $('a-apply').disabled = $('a-clear').disabled = busy;
   for (const id of ['a-sys', 'a-version', 'a-file', 'a-sysver']) $(id).disabled = busy || (id === 'a-sys' && !have);
   $('a-opts').disabled = busy || !have || !!own;   // a firmware.bin of one's own is built already
@@ -527,7 +554,7 @@ function untilBack() {
 }
 
 // the picked changes: deletes first, then the rest, one restart
-const apply = () => run(async () => {
+const applyNow = () => run(async () => {
   const list = apps().filter(x => picked.has(x.id));
   const gone = list.filter(x => picked.get(x.id) === 'remove').map(x => x.mod), add = list.filter(x => picked.get(x.id) === 'add');
   msg('Getting the apps…');
@@ -538,14 +565,37 @@ const apply = () => run(async () => {
     await menu(true, mods.length + more.length, version.name, newsOf({ ...p, ups: [...add, ...ups] }));
     await holding(async () => sendSystem(await buildSystem(version.sha), [...mods, ...more], gone), [...add, ...ups]);
     remember1([...add, ...ups]);
+    counted(add);
     return;
   }
   await menu(false, list.length, list.length === 1 ? (gone.length ? 'DELETE ' : '') + list[0].name : mods.length ? version.name : 'DELETE APPS', mods.length ? newsOf({ system: false, ups: add }) : gone.length > 1 ? gone.map(m => m.name) : []);
   msg(mods.length ? 'Sending. Keep the radio on.' : 'Deleting.');
   await install(link, have, null, { system: false, mods, removes: gone, log, progress: bar });
   remember1(add);
+  counted(add);
   sent(false);
 });
+// the statistics: apps of ours that the radio did not have (lib/installs.js)
+const counted = list => countApps(list.filter(x => !x.theirs && !x.mod).map(x => x.name));
+
+// The bar at the bottom moves to the middle and becomes the progress window, its Apply button the progress bar. Where
+// the browser cannot do that (no view transitions), or motion is off, the window just opens.
+function apply() {
+  if (busy || !link || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return applyNow();
+  const cart = $('a-cart'), go = $('a-apply'), named = [[cart, 'workbox'], [go, 'workgo']];
+  const name = on => named.forEach(([e, n]) => { e.style.viewTransitionName = on ? n : ''; });
+  document.documentElement.classList.add('morphing');
+  name(true);
+  const t = document.startViewTransition(() => {
+    name(false);
+    applyNow();                                  // not waited for: it opens the window at once
+    working.progress(0, 1);
+    const pop = document.querySelector('dialog.working');
+    named.splice(0, 2, [pop, 'workbox'], [pop.querySelector('.bar'), 'workgo']);
+    name(true);
+  });
+  t.finished.finally(() => { name(false); document.documentElement.classList.remove('morphing'); });
+}
 
 // opens an app on the radio without installing it: it takes no room and saves nothing
 const runNow = x => run(async () => {
@@ -732,7 +782,8 @@ async function sendSystem(image, mods = null, removes = []) {
   held = new Set(split.held.map(m => m.id));
   msg('Sending. Keep the radio on.');
   await install(link, have, c, { system: c.system, mods: split.now, removes, old, log, progress: bar });
-  if (c.system) countInstall('update', kindOf());
+  // counted when the radio comes back running it (connected), not when it was only sent
+  if (c.system) keep('uv5r-updating', 'now', { sum: sectorSum(c.sys), kind: kindOf(), at: Date.now() });
   sent(c.system, split.held.length);
 }
 
@@ -891,6 +942,8 @@ export async function connected(l, restarted) {
   }
   if (link !== l) return;
   have.sha = here()?.sha;                 // for a version the market has no built apps of
+  const up = kept('uv5r-updating').now;
+  if (up && up.sum === have.sum && Date.now() - up.at < DAY) { keep('uv5r-updating', 'now', null); countInstall('update', up.kind); }
   // the numbers apps with modes have here: one deleted and installed again gets its own back, and channels keep their mode
   have.last = kept('uv5r-mode-ids');
   for (const m of have.ext) if (have.last[m.name] !== m.id && appModes().some(k => k.app === m.name)) keep('uv5r-mode-ids', m.name, have.last[m.name] = m.id);
@@ -910,7 +963,16 @@ export function disconnected() { fresh = false; link = have = foreign = opts = n
 for (const id of ['all', 'in', 'up']) $('f-' + id).addEventListener('click', () => { show = id; if (id === 'all') cat = ''; render(); scrollTo(0, 0); });
 $('a-sheet-close').addEventListener('click', () => $('a-sheet').close());
 $('a-sheet').addEventListener('click', e => { if (e.target === $('a-sheet')) $('a-sheet').close(); });   // a tap beside it
-$('a-sheet').addEventListener('close', () => { opened = null; if (linkedApp()) address('#apps'); });
+swipeAway($('a-sheet'));
+$('a-sheet').addEventListener('close', () => {
+  opened = null;
+  if (history.state?.drawer) history.back(); else if (linkedApp()) address('#apps');
+});
+addEventListener('popstate', () => {          // Back: the large picture first, then the drawer
+  const zoom = document.querySelector('dialog.zoom');
+  if (zoom && !history.state?.zoom) zoom.click();
+  else if (!history.state?.drawer && $('a-sheet').open) $('a-sheet').close();
+});
 addEventListener('hashchange', () => {
   linked = linkedApp();
   if (linked) render(); else if ($('a-sheet').open) $('a-sheet').close();
@@ -946,3 +1008,72 @@ $('a-file').addEventListener('change', async e => {
   own = img;
   render();
 });
+
+// the drawer follows a finger (or the mouse) down, and closes when let go far enough or fast; else it goes back
+function swipeAway(sheet) {
+  let from = null, when = 0, down = 0, dragged = false;
+  const start = y => { if (sheet.scrollTop <= 0) { from = y; when = performance.now(); down = 0; dragged = false; } };
+  const move = (y, e) => {
+    if (from === null) return;
+    down = Math.max(0, y - from);
+    if (!dragged && down < 6) return;
+    dragged = true;
+    if (e.cancelable) e.preventDefault();                  // the page must not scroll or select meanwhile
+    sheet.style.transition = 'none';
+    sheet.style.translate = `0 ${down}px`;
+  };
+  const stop = () => {
+    if (from === null) return;
+    from = null;
+    if (!dragged) return;
+    sheet.style.transition = sheet.style.translate = '';
+    if (down > sheet.offsetHeight / 4 || down / (performance.now() - when) > 0.6) sheet.close();
+  };
+  sheet.addEventListener('touchstart', e => start(e.touches[0].clientY), { passive: true });
+  sheet.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
+  sheet.addEventListener('touchend', stop);
+  sheet.addEventListener('touchcancel', stop);
+  sheet.addEventListener('mousedown', e => { if (!e.button) start(e.clientY); });
+  addEventListener('mousemove', e => move(e.clientY, e));
+  addEventListener('mouseup', stop);
+  // letting go of a drag is not a tap on what is under it
+  sheet.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+}
+
+// a tap on the drawer's screenshot: it grows from where it is to the middle of the screen; a tap anywhere puts it back
+function zoomable(pic, title) {
+  if (pic.tagName !== 'IMG') return pic;          // a drawn tile has nothing more to show
+  pic.tabIndex = 0;
+  pic.setAttribute('role', 'button');
+  pic.title = 'Look closer';
+  const open = () => {
+    const box = el('dialog', 'zoom'), big = el('img');
+    big.src = pic.src; big.alt = pic.alt || title;
+    box.append(big);
+    document.body.append(box);
+    box.showModal();
+    history.pushState({ ...history.state, zoom: true }, '');
+    // from the small picture's place and size to its own
+    const small = () => {
+      const a = pic.getBoundingClientRect(), b = big.getBoundingClientRect();
+      return `translate(${a.x + a.width / 2 - b.x - b.width / 2}px, ${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})`;
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, how = { duration: still ? 0 : 250, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+    big.animate([{ transform: small() }, { transform: 'none' }], how);
+    let going = false;
+    const close = e => {
+      e.preventDefault();
+      if (going) return;
+      going = true;
+      if (history.state?.zoom) history.back();
+      box.classList.add('going');
+      big.animate([{ transform: 'none' }, { transform: pic.isConnected ? small() : 'scale(.5)' }], { ...how, fill: 'forwards' })
+        .finished.then(() => { box.close(); box.remove(); });
+    };
+    box.addEventListener('click', close);
+    box.addEventListener('cancel', close);          // Escape
+  };
+  pic.addEventListener('click', open);
+  pic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  return pic;
+}

@@ -1,3 +1,4 @@
+import { countUse } from './installs.js';
 // The offline worker, and the offer of an app: ours where there is one (get.html), else the pages installed as one.
 import { inApp, system } from './getapp.js';
 
@@ -39,3 +40,5 @@ $('i-yes')?.addEventListener('click', async () => {
 });
 $('i-no')?.addEventListener('click', () => { set('install-no', '1'); offer(); });
 offer();
+
+countUse();                              // which kind of place the pages are used from (lib/installs.js)

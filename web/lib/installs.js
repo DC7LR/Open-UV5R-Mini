@@ -9,6 +9,59 @@ const KEY = 'uv5r-counted';
 // the build page's choice (KINDS of ufw.js) -> the radio in the file's name
 export const RADIOS = { nrf: 'nrf-v0.27', nrfhw10: 'nrf-v0.26', nrfb: 'nrfb-v0.04', nrfb05: 'nrfb-v0.05' };
 
+// An app of ours that went onto a radio that did not have it: app-<name>.txt, once for each browser and app. The files are made
+// by the apps repository's .github/scripts/app-issues.mjs, so an app of someone else's, or your own, has none and is not asked for.
+export const appSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export async function countApps(names, { get = (u, o) => fetch(u, o), store = globalThis.localStorage, nav = globalThis.navigator } = {}) {
+  const asked = [];
+  try {
+    if (nav?.doNotTrack === '1' || nav?.globalPrivacyControl) return asked;
+    const seen = new Set((store.getItem(KEY + '-apps') || '').split(' ').filter(Boolean));
+    for (const slug of names.map(appSlug)) {
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug); store.setItem(KEY + '-apps', [...seen].join(' '));
+      asked.push(`app-${slug}.txt`);
+      await get(FILES + asked.at(-1), { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    }
+  } catch { /* never in the way */ }
+  return asked;
+}
+
+// A thumb on an app's card: vote-up-<name>.txt or vote-down-<name>.txt, one vote for each browser and app. A tap is asked
+// for, so it is sent whatever the browser says about tracking.
+export function voteOf(name, store = globalThis.localStorage) {
+  try { return JSON.parse(store.getItem('uv5r-votes') || '{}')[appSlug(name)] || ''; } catch { return ''; }
+}
+export async function castVote(name, dir, { get = (u, o) => fetch(u, o), store = globalThis.localStorage } = {}) {
+  const slug = appSlug(name);
+  if (!slug || (dir !== 'up' && dir !== 'down') || voteOf(name, store)) return '';
+  try {
+    store.setItem('uv5r-votes', JSON.stringify({ ...JSON.parse(store.getItem('uv5r-votes') || '{}'), [slug]: dir }));
+    const file = `vote-${dir}-${slug}.txt`;
+    await get(FILES + file, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    return file;
+  } catch { return ''; }
+}
+
+// Where the pages are used: the app for Android, Windows, Mac or Linux (it serves them on this address), or the web.
+// use-<where>.txt, once a day for a device. A copy run somewhere else (a developer's) is not counted.
+export function placeOf(loc = globalThis.location, ua = globalThis.navigator?.userAgent || '') {
+  if (loc?.hostname === '127.0.0.1' && loc.port === '47825')
+    return /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac OS/.test(ua) ? 'mac' : 'linux';
+  return loc?.hostname?.endsWith('.github.io') ? 'web' : '';
+}
+export async function countUse({ get = (u, o) => fetch(u, o), store = globalThis.localStorage, nav = globalThis.navigator,
+  loc = globalThis.location, today = new Date().toISOString().slice(0, 10) } = {}) {
+  try {
+    const where = placeOf(loc, nav?.userAgent);
+    if (!where || nav?.doNotTrack === '1' || nav?.globalPrivacyControl || nav?.onLine === false || store.getItem('uv5r-used') === today) return '';
+    store.setItem('uv5r-used', today);
+    const file = `use-${where}.txt`;
+    await get(FILES + file, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    return file;
+  } catch { return ''; }
+}
+
 // what: 'flash' (cable, our firmware; kind: one of RADIOS) or 'update' (the system, from the Apps page; kind: 'nrf' or 'nrfb'). -> the file, or ''
 export async function countInstall(what, kind, { get = (u, o) => fetch(u, o), store = globalThis.localStorage, nav = globalThis.navigator } = {}) {
   try {

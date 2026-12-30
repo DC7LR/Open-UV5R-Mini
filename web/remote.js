@@ -10,6 +10,7 @@ import * as sources from './sources.js';
 import * as webapps from './webapps.js';
 import { canStayOn, stayOn } from './lib/awake.js';
 import { asApp, phone } from './lib/pwa.js';
+import { inApp } from './lib/getapp.js';
 
 const $ = id => document.getElementById(id);
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -167,6 +168,7 @@ async function connect(kind, port = null) {       // port: one this page had ope
     poll();
     connected(l, restarted).finally(() => { make.linkChanged(); sources.render(); cps.appsChanged(); });
     tools.connected(l);
+    autoListen();
     webapps.connected(l, () => updating() || !!cpsRaw);
     cps.linkChanged();
   } catch (e) {
@@ -261,6 +263,11 @@ async function disconnect(gone) {
 }
 // Listen: the radio sends what it hears (app/audiolink.h), the page plays it
 let player = null;
+// in the app, if asked for: it starts by itself (a browser would not play sound nobody pressed for)
+const autoListen = () => { if (inApp && get('autolisten') === '1' && link && !player) $('b-listen').click(); };
+$('autolisten-row').hidden = !inApp;
+$('autolisten').checked = get('autolisten') === '1';
+$('autolisten').addEventListener('change', () => { set('autolisten', $('autolisten').checked ? '1' : '0'); autoListen(); });
 function listenOff() {
   player?.stop(); player = null;
   if (link) link.onAudio = null;

@@ -300,7 +300,7 @@ PAGE = '''<!doctype html>
   <a class="brand" href="index.html"><span class="mark">UV-5R</span> Mini wiki</a>
   {picker}
   <nav class="site" aria-label="The project">
-    <a href="{up}index.html">About</a>
+    <a href="{up}index.html">Home</a>
     <a href="{up}flash.html">Build and flash</a>
     <a href="{up}remote.html#remote">Remote</a>
     <a href="{up}remote.html#apps">Apps</a>
