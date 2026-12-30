@@ -880,8 +880,8 @@ dialog.working .howto li { font-size: 1.05rem; margin: .4rem 0; }
 /* the app drawer comes up from the bottom and goes back down. allow-discrete keeps it shown while it leaves */
 .app-sheet { translate: 0 100%; transition: translate .25s cubic-bezier(.2, .8, .2, 1), overlay .25s allow-discrete, display .25s allow-discrete;
   overscroll-behavior: contain; }
-dialog#a-sheet[open] { translate: 0 0; animation: none; }
-@starting-style { dialog#a-sheet[open] { translate: 0 100%; } }
+dialog.app-sheet[open] { translate: 0 0; animation: none; }
+@starting-style { dialog.app-sheet[open] { translate: 0 100%; } }
 .app-sheet::backdrop { opacity: 0; transition: opacity .25s, overlay .25s allow-discrete, display .25s allow-discrete; }
 .app-sheet[open]::backdrop { opacity: 1; }
 @starting-style { .app-sheet[open]::backdrop { opacity: 0; } }

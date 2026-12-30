@@ -78,7 +78,7 @@ static void tap(const int16_t *x, uint32_t n)   /* the wire, 24 kHz, in its inte
 			continue;
 		s_n4 = 0;
 		s_dc += (s_sum - s_dc) >> 7;     /* the wire's rest, slowly */
-		put((s_sum - s_dc) / 2);         /* 4 samples of up to +-8192: about the range of 16 bits */
+		put((s_sum - s_dc) * 3);         /* 6 times their average: the voice came out far under the FM radio's. put() clips */
 		s_sum = 0;
 	}
 }
