@@ -1349,3 +1349,11 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [ ] Android app: an update shows a drawer with progress; Cancel then Resume continues the download.
 - [ ] Android app: cancel Android's install question; Install works without a new download.
 - [ ] Android 12 or newer: after "install unknown apps" is allowed, the update installs without asking.
+
+## Listen on an FM station with RDS
+
+- [x] Listen on a station that sends RDS: the sound does not cut, and the name and text stop changing.
+- [ ] Stop: RDS text updates again.
+- [x] A build with the FM transmitter on: RDS shows on a station that sends it.
+- [ ] A build with the FM transmitter on: the transmitter still works.
+- [ ] While Listen is on, the FM screen shows RDS PAUSED where the radio text is.
