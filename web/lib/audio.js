@@ -77,13 +77,35 @@ export class Resampler {
 // Plays the lines as they come, 150 ms behind, so that the link's bumps don't break it up. No more than that: on a link
 // that carries less than the radio makes, a longer reserve only made longer holes.
 const LEAD = 0.15;
+// the equalizer's bands, Hz: two thirds of an octave each, over all of hearing. Listen's sound ends at 3 kHz; what is
+// above is noise (clicks, the resampler's leftovers), there to be cut
+export const EQ_BANDS = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000];
+export const EQ_Q = 2.14;                             // two thirds of an octave
 export class Player {
   constructor(ctx = null) { this.ctx = ctx; this.at = 0; this.from = this.to = this.run = 0; this.lines = 0; this.lost = 0; this.last = null; }
+  // preamp (+) or cut (-) in dB, on what is playing too
+  level(db) { this.db = db; if (this.out) this.out.gain.value = 10 ** (db / 20); }
+  // a band of the equalizer (EQ_BANDS): up or down in dB, and how narrow
+  band(i, db, q = EQ_Q) {
+    (this.eq ??= [])[i] = [db, q];
+    if (this.bands?.[i]) { this.bands[i].gain.value = db; this.bands[i].Q.value = q; }
+  }
   start() {
     if (!this.ctx) this.ctx = new AudioContext();
     this.ctx.resume?.();
     this.at = 0;
     this.up = null;
+    this.out = this.ctx.createGain?.() ?? null;   // none in the tests' stand-in
+    this.level(this.db || 0);
+    this.bands = this.ctx.createBiquadFilter ? EQ_BANDS.map((f, i) => {
+      const b = this.ctx.createBiquadFilter();
+      b.type = 'peaking'; b.frequency.value = f; b.Q.value = this.eq?.[i]?.[1] || EQ_Q;
+      b.gain.value = this.eq?.[i]?.[0] || 0;
+      return b;
+    }) : [];
+    // the equalizer comes last, after the preamp or cut
+    this.bands.forEach((b, i) => b.connect(this.bands[i + 1] || this.ctx.destination));
+    this.out?.connect(this.bands[0] || this.ctx.destination);
   }
   stop() { this.ctx?.close?.(); this.ctx = null; }
   // the part of the sound that gets here (0..1), over a stretch of at least 2 s without a pause; else null. A line is
@@ -109,7 +131,7 @@ export class Player {
     b.copyToChannel(x, 0);
     const s = this.ctx.createBufferSource();
     s.buffer = b;
-    s.connect(this.ctx.destination);
+    s.connect(this.out || this.ctx.destination);
     s.start(Math.round(this.at * rate) / rate);   // on a sample of the card, where the last one ended
     this.at += x.length / rate;
   }

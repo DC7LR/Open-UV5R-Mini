@@ -1357,3 +1357,6 @@ Tested on the PC with real recordings (not M17: only made-up signals), many made
 - [x] A build with the FM transmitter on: RDS shows on a station that sends it.
 - [ ] A build with the FM transmitter on: the transmitter still works.
 - [ ] While Listen is on, the FM screen shows RDS PAUSED where the radio text is.
+- [ ] Listen on a channel or VFO is about as loud as on FM radio, and loud voices do not crackle. On a radio with the wire and one without.
+- [ ] Remote page: Listen opens a drawer; the preamp and cut change the loudness while it plays, and are kept.
+- [ ] Remote page: dragging the Listen equalizer and its Q slider changes the sound while it plays; Clear voice makes speech easier to follow. On a phone too.

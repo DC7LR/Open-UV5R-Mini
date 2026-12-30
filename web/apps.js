@@ -365,7 +365,7 @@ function card(x) {
 
 function render() {
   // Listen (remote.js): the system sends the sound by itself, the AUDIO LINK app is not needed for it
-  document.getElementById('b-listen').hidden = !have;
+  document.getElementById('b-sound').hidden = !have;
   const list = apps(), box = $('a-cards');
   for (const id of [...picked.keys()]) if (!list.some(x => x.id === id && (picked.get(id) === 'remove' ? x.mod : x.state === 'available' || x.state === 'update' || x.state === 'old' || x.other || x.swap))) picked.delete(id);
   const p = have ? pending() : { system: false, ups: [] }, ups = p.ups, free = list.filter(x => x.state === 'available');
@@ -964,6 +964,7 @@ for (const id of ['all', 'in', 'up']) $('f-' + id).addEventListener('click', () 
 $('a-sheet-close').addEventListener('click', () => $('a-sheet').close());
 $('a-sheet').addEventListener('click', e => { if (e.target === $('a-sheet')) $('a-sheet').close(); });   // a tap beside it
 swipeAway($('a-sheet'));
+swipeAway($('listen-sheet'));                           // remote.js's drawer, the same way
 $('a-sheet').addEventListener('close', () => {
   opened = null;
   if (history.state?.drawer) history.back(); else if (linkedApp()) address('#apps');
@@ -1012,7 +1013,7 @@ $('a-file').addEventListener('change', async e => {
 // the drawer follows a finger (or the mouse) down, and closes when let go far enough or fast; else it goes back
 function swipeAway(sheet) {
   let from = null, when = 0, down = 0, dragged = false;
-  const start = y => { if (sheet.scrollTop <= 0) { from = y; when = performance.now(); down = 0; dragged = false; } };
+  const start = (y, e) => { if (sheet.scrollTop <= 0 && !e.target.closest('input, canvas')) { from = y; when = performance.now(); down = 0; dragged = false; } };   // a slider or the equalizer is not a swipe
   const move = (y, e) => {
     if (from === null) return;
     down = Math.max(0, y - from);
@@ -1029,11 +1030,11 @@ function swipeAway(sheet) {
     sheet.style.transition = sheet.style.translate = '';
     if (down > sheet.offsetHeight / 4 || down / (performance.now() - when) > 0.6) sheet.close();
   };
-  sheet.addEventListener('touchstart', e => start(e.touches[0].clientY), { passive: true });
+  sheet.addEventListener('touchstart', e => start(e.touches[0].clientY, e), { passive: true });
   sheet.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
   sheet.addEventListener('touchend', stop);
   sheet.addEventListener('touchcancel', stop);
-  sheet.addEventListener('mousedown', e => { if (!e.button) start(e.clientY); });
+  sheet.addEventListener('mousedown', e => { if (!e.button) start(e.clientY, e); });
   addEventListener('mousemove', e => move(e.clientY, e));
   addEventListener('mouseup', stop);
   // letting go of a drag is not a tap on what is under it

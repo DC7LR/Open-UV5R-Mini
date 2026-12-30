@@ -1,6 +1,7 @@
 // remote.html: the link to the radio, the Apps tab (apps.js) and the remote control. lib/remote.js does the protocol.
 import { SerialRemote, BleRemote, parseScreen, Picture } from './lib/remote.js';
-import { Player } from './lib/audio.js';
+import { Player, EQ_BANDS, EQ_Q } from './lib/audio.js';
+import { EqGraph } from './lib/eqgraph.js';
 import { connected, disconnected, updating, radioHave, modeApps } from './apps.js';
 import * as tools from './tools.js';
 import * as radiopage from './radiopage.js';
@@ -160,7 +161,7 @@ async function connect(kind, port = null) {       // port: one this page had ope
     msg('Connected: ' + (pong[0] || 'radio'), 'good');
     log('> ping  ' + pong.join(' '));
     $('b-off').disabled = false;
-    $('b-listen').disabled = false;
+    $('b-listen').disabled = $('b-sound').disabled = false;
     document.body.classList.add('linked');
     document.documentElement.classList.add('linked-app');
     pic = null; noPic = noStream = stream = false; stateAt = 0;
@@ -222,7 +223,7 @@ setAdv();
 narrow.addEventListener?.('change', setAdv);
 // on a phone Listen sits in the top bar, not in a row of its own
 const placeListen = () => (narrow.matches ? $('b-one').parentElement : $('link-row'))
-  .insertBefore($('b-listen'), narrow.matches ? $('b-one') : null);
+  .insertBefore($('b-sound'), narrow.matches ? $('b-one') : null);
 placeListen();
 narrow.addEventListener?.('change', placeListen);
 
@@ -256,7 +257,8 @@ async function disconnect(gone) {
   keepAwake();
   $('b-off').disabled = true;
   listenOff();
-  $('b-listen').disabled = true;
+  $('b-listen').disabled = $('b-sound').disabled = true;
+  $('listen-sheet').close();
   document.body.classList.remove('linked');
   document.documentElement.classList.remove('linked-app');
   msg('Disconnected.');
@@ -268,10 +270,52 @@ const autoListen = () => { if (inApp && get('autolisten') === '1' && link && !pl
 $('autolisten-row').hidden = !inApp;
 $('autolisten').checked = get('autolisten') === '1';
 $('autolisten').addEventListener('change', () => { set('autolisten', $('autolisten').checked ? '1' : '0'); autoListen(); });
+// the drawer: Listen itself, how loud (kept on this device) and the app's auto listen
+function setLevel(db) {
+  const r = $('listen-db');
+  r.value = db;                                   // the slider keeps it in range
+  $('listen-db-out').textContent = `${r.value > 0 ? '+' : ''}${r.value} dB`;
+  set('listendb', r.value);
+  player?.level(+r.value);
+}
+$('b-sound').addEventListener('click', () => { $('listen-sheet').showModal(); eq.draw(); });
+$('listen-close').addEventListener('click', () => $('listen-sheet').close());
+$('listen-sheet').addEventListener('click', e => {      // a tap outside closes it: there the target is the dialog itself
+  const s = e.currentTarget;
+  const r = s.getBoundingClientRect();
+  if (e.target === s && (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right)) s.close();
+});
+$('listen-db').addEventListener('input', () => setLevel(+$('listen-db').value));
+$('listen-down').addEventListener('click', () => setLevel(+$('listen-db').value - 1));
+$('listen-up').addEventListener('click', () => setLevel(+$('listen-db').value + 1));
+$('listen-zero').addEventListener('click', () => setLevel(0));
+setLevel(+get('listendb') || 0);
+// the equalizer (lib/eqgraph.js), kept on this device like the level
+const eq = new EqGraph($('listen-eq'), i => { eqBand(i); keepEq(); });
+function eqBand(i) {                             // band i to the player, and what the Q slider is about
+  player?.band(i, eq.gain[i], eq.q[i]);
+  const f = EQ_BANDS[eq.at];
+  $('listen-band').textContent = `${f < 1000 ? f + ' Hz' : f / 1000 + ' kHz'}, ${eq.gain[eq.at] > 0 ? '+' : ''}${eq.gain[eq.at]} dB`;
+  $('listen-q').value = eq.q[eq.at];
+  $('listen-q-out').textContent = `Q ${eq.q[eq.at].toFixed(1)}`;
+}
+function keepEq() { set('listeneq', eq.gain.join(',')); set('listenq', eq.q.join(',')); }
+function setEq(gains, qs = []) {
+  EQ_BANDS.forEach((f, i) => { eq.gain[i] = +gains[i] || 0; eq.q[i] = +qs[i] || EQ_Q; });
+  EQ_BANDS.forEach((f, i) => eqBand(i));
+  eq.draw(); keepEq();
+}
+$('listen-q').addEventListener('input', () => { eq.q[eq.at] = +$('listen-q').value; eq.draw(); eqBand(eq.at); keepEq(); });
+$('listen-flat').addEventListener('click', () => setEq([]));
+// less rumble, more of the range that consonants are in
+$('listen-voice').addEventListener('click', () => setEq([-12, -12, -9, -6, -3, 0, 0, 0, 1, 4, 7, 2, -6, -9, -12]));
+setEq((get('listeneq') || '').split(','), (get('listenq') || '').split(','));
+addEventListener('resize', () => eq.draw());
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => eq.draw());
 function listenOff() {
   player?.stop(); player = null;
   if (link) link.onAudio = null;
-  $('b-listen').textContent = 'Listen';
+  $('b-listen').textContent = $('b-sound').textContent = 'Listen';
 }
 $('b-listen').addEventListener('click', async () => {
   if (!link) return;
@@ -289,6 +333,9 @@ $('b-listen').addEventListener('click', async () => {
     else msg('Listening.', 'good');
   };
   $('b-listen').textContent = 'Stop';
+  $('b-sound').textContent = 'Listening';
+  p.level(+$('listen-db').value);
+  EQ_BANDS.forEach((f, i) => p.band(i, eq.gain[i], eq.q[i]));
   try {
     // as bytes over Bluetooth, which fits better. Not with an older lib/remote.js left in the browser's cache: it reads
     // those as text, and nothing plays
