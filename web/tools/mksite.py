@@ -269,6 +269,13 @@ def make_file_list(out, built):
         json.dump({'built': built, 'files': files}, f)
 
 
+def gzip_file(src, dst):
+    """Gzip with no time and no name in the header: the same input makes the same file, so the offline apps (which
+    compare files.json) do not download it again after every run."""
+    with open(src, 'rb') as fi, open(dst, 'wb') as raw, gzip.GzipFile('', 'wb', 9, raw, mtime=0) as fo:
+        shutil.copyfileobj(fi, fo)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('-o', '--out', default=os.path.join(ROOT, 'build', 'site'))
@@ -341,8 +348,7 @@ def main():
     wasm = os.path.join(a.toolchain_wasm, 'llvm.wasm')
     if not os.path.exists(wasm):
         sys.exit('missing %s (sh web/toolchain/build-wasm.sh)' % wasm)
-    with open(wasm, 'rb') as fi, gzip.open(os.path.join(tc, 'llvm.wasm.gz'), 'wb', 9) as fo:
-        shutil.copyfileobj(fi, fo)
+    gzip_file(wasm, os.path.join(tc, 'llvm.wasm.gz'))
     hdrs = {}
     inc = os.path.join(a.toolchain_wasm, 'clang-include')
     # only the target-independent C headers (the rest are CUDA, OpenCL and other CPUs' intrinsics)
@@ -364,8 +370,7 @@ def main():
             continue
         od = os.path.join(tc, tid)
         os.makedirs(od)
-        with open(w, 'rb') as fi, gzip.open(os.path.join(od, 'llvm.wasm.gz'), 'wb', 9) as fo:
-            shutil.copyfileobj(fi, fo)
+        gzip_file(w, os.path.join(od, 'llvm.wasm.gz'))
         shutil.copy(os.path.join(tc, 'clang-include.json'), os.path.join(od, 'clang-include.json'))
         shutil.copy(os.path.join(tc, 'libclang_rt.builtins.a'), os.path.join(od, 'libclang_rt.builtins.a'))
     # the ready-built apps (market/): every app of the newest commit and of each release that has app modules
