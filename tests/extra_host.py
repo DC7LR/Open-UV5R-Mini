@@ -7,6 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS = os.environ.get('UV5R_APPS') or os.path.join(os.path.dirname(ROOT), 'UV-5R-Mini-Apps')
 OUT = os.path.join(ROOT, 'build', 'extra_host')
 os.makedirs(OUT, exist_ok=True)
+# the apps name ELF sections and declare memcpy themselves; macOS's compiler refuses the first, its <string.h> the second
+MAC = ['-Dsection(x)=unused', '-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []
 
 def part(name, a, b):
     t = open(os.path.join(APPS, name[:-2], name), encoding='utf-8').read()
@@ -57,8 +59,8 @@ for n, keys in RUNS.items():
             if f.endswith(('.c', '.cpp')):
                 objs.append(os.path.join(OUT, n + '_' + f + '.o'))
                 subprocess.run((['g++', '-std=c++17', '-include', os.path.join(ROOT, 'tests', 'cxx_app.hpp')] if f.endswith('.cpp') else ['gcc', '-std=c11']) +
-                               ['-O1', '-Wall', '-Wno-attributes', '-Wno-unknown-pragmas', '-fno-exceptions', '-c', '-o', objs[-1], os.path.join(APPS, n, f)] + inc, check=True)
-    subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wno-attributes', '-DAPPFILE="%s"' % appfile] + inc + ['-o', exe, os.path.join(ROOT, 'tests', 'extra_preview.c')] + objs +
+                               ['-O1', '-Wall', '-Wno-attributes', '-Wno-unknown-pragmas', '-fno-exceptions', *MAC, '-c', '-o', objs[-1], os.path.join(APPS, n, f)] + inc, check=True)
+    subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wno-attributes', *MAC, '-DAPPFILE="%s"' % appfile] + inc + ['-o', exe, os.path.join(ROOT, 'tests', 'extra_preview.c')] + objs +
                    [os.path.join(SRC, 'ui', f) for f in ('helper.c', 'font.c', 'userfont.c', 'icons.c', 'status.c', 'textentry.c', '../driver/crypt.c', 'screen_apps.c', '../radio/morse.c')], check=True)
     for i, more in enumerate(keys if keys and isinstance(keys[0], list) else [keys]):
         r = subprocess.run([exe, os.path.join(UI, 'extra_%s%s.ppm' % (n, i or ''))] + more, stdout=subprocess.PIPE, text=True)

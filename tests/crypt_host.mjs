@@ -6,7 +6,7 @@ import { createHash, createHmac, createCipheriv, createPrivateKey, createPublicK
 
 mkdirSync('build/extra_host', { recursive: true });
 const exe = 'build/extra_host/crypt_host.exe';
-execFileSync('gcc', ['-std=c11', '-O1', '-Wall', '-Wextra', '-fsanitize=undefined', '-fsanitize-undefined-trap-on-error', '-Isrc', '-o', exe, 'tests/crypt_host.c'], { stdio: 'inherit' });
+execFileSync('gcc', ['-std=c11', '-O1', '-Wall', '-Wextra', '-fsanitize=undefined', '-fsanitize-undefined-trap-on-error', ...(process.platform === 'darwin' ? ['-D_FORTIFY_SOURCE=0'] : []), '-Isrc', '-o', exe, 'tests/crypt_host.c'], { stdio: 'inherit' });
 const p = spawn(exe, [], { stdio: ['pipe', 'pipe', 'inherit'] }), queue = [];
 createInterface({ input: p.stdout }).on('line', l => queue.shift()(l.trim().split(' ')));
 const h = b => b.length ? b.toString('hex') : '-';

@@ -94,7 +94,7 @@ EXPORT const char *sim_row(int r) { return rows[r]; }
 env = dict(os.environ, PATH=os.environ['PATH'] + os.pathsep + r'C:\msys64\mingw64\bin')
 dll = os.path.join(OUT, 'dmr_app.dll')
 files = [os.path.join(D, f) for f in ('dmrrx.c', 'dmrdata.c', 'amend.c', 'avoice.c', 'mbe_mbelib.c', 'mbe_ambe3600x2450.c')]
-subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', '-shared', '-fPIC', '-I', D, '-I', os.path.join(ROOT, 'src'), '-o', dll, stub] + files, check=True, env=env)
+subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', *(['-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []), '-shared', '-fPIC', '-I', D, '-I', os.path.join(ROOT, 'src'), '-o', dll, stub] + files, check=True, env=env)
 if os.name == 'nt' and os.path.isdir('C:/msys64/mingw64/bin'):
     os.add_dll_directory('C:/msys64/mingw64/bin')
 L = ctypes.CDLL(dll)

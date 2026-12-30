@@ -44,7 +44,8 @@ for app, v in VOICE_APPS.items():
     c, dll = os.path.join(OUT, app + '_stub.c'), os.path.join(OUT, app + ('.dll' if os.name == 'nt' else '.so'))
     open(c, 'w', encoding='utf8').write(s % {'app': app + '.c', 'v': v or 'VOICE', 'n': 8} + EXTRA)
     srcs = [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.c') and f != app + '.c' and f not in SKIP and not f.startswith('mbe_')]
-    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', '-shared', '-fPIC', '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, c] + srcs,
+    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', *(['-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []), '-shared', '-fPIC',
+                    '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, c] + srcs,
                    check=True, env=dict(os.environ, PATH=os.environ['PATH'] + os.pathsep + r'C:\msys64\mingw64\bin'))
     L = ctypes.CDLL(dll)
     var = lambda n: ctypes.c_uint32.in_dll(L, n)

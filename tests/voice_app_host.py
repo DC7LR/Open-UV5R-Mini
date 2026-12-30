@@ -161,7 +161,8 @@ def build(app, v, n, srcs):
     open(stub, 'w').write(text)
     dll = os.path.join(OUT, app + ('.dll' if os.name == 'nt' else '.so'))
     env = dict(os.environ, PATH=os.environ['PATH'] + os.pathsep + r'C:\msys64\mingw64\bin')
-    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', '-shared', '-fPIC', '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, stub]
+    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', *(['-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []), '-shared', '-fPIC',
+                    '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, stub]
                    + [os.path.join(d, f) for f in srcs], check=True, env=env)
     return ctypes.CDLL(dll)
 

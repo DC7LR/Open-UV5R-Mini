@@ -354,7 +354,8 @@ open(stub, 'w').write(BENCH)
 def build(m, first, name, skip=()):
     d = os.path.join(APPS, m)
     dll = os.path.join(OUT, name + ('.dll' if os.name == 'nt' else '.so'))
-    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', '-shared', '-fPIC', '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, first]
+    subprocess.run(['gcc', '-std=gnu11', '-O2', '-w', *(['-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []), '-shared', '-fPIC',
+                    '-I', d, '-I', os.path.join(ROOT, 'src'), '-o', dll, first]
                    + [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.c') and f != m + '.c' and f not in skip], check=True, env=ENV)
     return ctypes.CDLL(dll)
 
