@@ -1,5 +1,6 @@
 // The statistics page: the totals GitHub counts (lib/installs.js, and the remote app's release files), and the daily
 // history the apps repository keeps on its branch "stats" (.github/scripts/app-issues.mjs).
+import './visit.js';
 import { counts } from './counts.js';
 import { appSlug } from './installs.js';
 import { COUNTS, countOf, issuesUrl } from './issues.js';
@@ -57,6 +58,7 @@ counts().then(c => {
   issues.then(j => apps(c, j));
   totals([['total radios flashed', c.flashed], ['total radio updates', c.updated], ['total apps installed', c.apps], ['total app downloads', c.downloads]]);
   bars('radios', Object.entries(c.radios).sort((a, b) => b[1] - a[1]));
+  bars('from', Object.entries(c.from).sort((a, b) => b[1] - a[1]));
   bars('use', Object.entries(c.use).sort((a, b) => b[1] - a[1]));
   bars('remote', Object.entries(c.platforms).sort((a, b) => b[1] - a[1]));
   $('s-msg').hidden = !c.failed;

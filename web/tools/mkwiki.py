@@ -333,6 +333,7 @@ PAGE = '''<!doctype html>
   <p>No build is known to be safe to flash. Read <a href="{up}flash.html">the flasher page</a> and back up your radio first.</p>
 </footer>
 <script src="wiki.js"></script>
+<script type="module" src="{up}lib/visit.js"></script>
 </body>
 </html>
 '''

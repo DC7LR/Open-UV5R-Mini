@@ -62,6 +62,43 @@ export async function countUse({ get = (u, o) => fetch(u, o), store = globalThis
   } catch { return ''; }
 }
 
+// Where a visitor of the website came from: from-<source>.txt, once a day for a device and source. Only the source's name
+// from this list is used, never the address. A link's utm_source (ChatGPT adds one), else the page that had the link.
+export const SOURCES = ['facebook', 'instagram', 'reddit', 'youtube', 'github', 'google', 'bing', 'duckduckgo', 'chatgpt', 'claude',
+  'gemini', 'copilot', 'perplexity', 'twitter', 'discord', 'direct', 'other'];
+const HOSTS = [['gemini', /gemini\.google\./], ['copilot', /copilot\./], ['claude', /(^|\.)claude\.ai$/], ['chatgpt', /chatgpt\.com$|openai\.com$/],
+  ['perplexity', /perplexity\./], ['facebook', /(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/], ['instagram', /instagram\.com$/],
+  ['reddit', /(^|\.)(reddit\.com|redd\.it)$|com\.reddit\./], ['youtube', /youtube\.com$|youtu\.be$/], ['github', /(^|\.)github\.com$/],
+  ['google', /(^|\.)google\.|googlequicksearchbox/], ['bing', /(^|\.)bing\.com$/], ['duckduckgo', /duckduckgo\.com$/],
+  ['twitter', /(^|\.)(t\.co|twitter\.com|x\.com)$/], ['discord', /discord(app)?\.com$/]];
+// '' for a step from one of our own pages to another, which is no arrival
+export function sourceOf(url, referrer = '') {
+  let here, from = null;
+  try { here = new URL(url); } catch { return ''; }
+  try { from = referrer ? new URL(referrer) : null; } catch { /* */ }
+  const named = text => HOSTS.find(([, re]) => re.test(text))?.[0];
+  const tag = (here.searchParams.get('utm_source') || '').toLowerCase();
+  if (tag) return SOURCES.includes(tag) ? tag : named(tag) || 'other';
+  if (here.searchParams.has('fbclid')) return 'facebook';
+  if (!from) return 'direct';
+  if (from.host === here.host) return '';
+  return named(from.hostname) || 'other';
+}
+export async function countFrom({ get = (u, o) => fetch(u, o), store = globalThis.localStorage, nav = globalThis.navigator,
+  loc = globalThis.location, referrer = globalThis.document?.referrer, today = new Date().toISOString().slice(0, 10) } = {}) {
+  try {
+    if (placeOf(loc, nav?.userAgent) !== 'web' || nav?.doNotTrack === '1' || nav?.globalPrivacyControl) return '';
+    const source = sourceOf(loc.href, referrer);
+    const kept = (store.getItem('uv5r-from-day') || '').split(' '), seen = kept[0] === today ? kept.slice(1) : [];
+    // "direct" is also a second look at a tab: only the day's first arrival
+    if (!source || seen.includes(source) || (source === 'direct' && seen.length)) return '';
+    store.setItem('uv5r-from-day', [today, ...seen, source].join(' '));
+    const file = `from-${source}.txt`;
+    await get(FILES + file, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    return file;
+  } catch { return ''; }
+}
+
 // what: 'flash' (cable, our firmware; kind: one of RADIOS) or 'update' (the system, from the Apps page; kind: 'nrf' or 'nrfb'). -> the file, or ''
 export async function countInstall(what, kind, { get = (u, o) => fetch(u, o), store = globalThis.localStorage, nav = globalThis.navigator } = {}) {
   try {
