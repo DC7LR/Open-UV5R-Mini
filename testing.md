@@ -90,6 +90,7 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] Italian: menus and help read right and fit.
 - [ ] Russian: menus and help read right, a channel name typed in Cyrillic on the PC shows.
 - [ ] Radio options: changing the language sends a patch and the menus change; back to English works.
+- [ ] A build in another language with FM RADIO on flashes, and FM RADIO shows its text while you use Listen (issue 344; PC only so far).
 
 ## Accented letters
 
