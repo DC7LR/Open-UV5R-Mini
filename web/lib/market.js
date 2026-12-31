@@ -3,10 +3,11 @@
 import { crc32 } from './patch.js';
 import { appById } from './appinfo.js';
 import { inSlot } from './updater.js';
+import { t } from './i18n.js';
 
 export async function loadMarket(base) {
   const r = await fetch(base + 'market/index.json', { cache: 'no-cache' });
-  if (!r.ok) throw new Error('this copy of the site has no apps');
+  if (!r.ok) throw new Error(t('this copy of the site has no apps'));
   return r.json();
 }
 
@@ -14,7 +15,7 @@ export async function fetchApp(base, sha, app) {
   const r = await fetch(`${base}market/${sha}/${app.id}.bin`);
   if (!r.ok) throw new Error(`${app.name}: ${r.status}`);
   const data = new Uint8Array(await r.arrayBuffer());
-  if (data.length !== app.size || crc32(data) !== app.crc) throw new Error(app.name + ': damaged download, try again');
+  if (data.length !== app.size || crc32(data) !== app.crc) throw new Error(t`${app.name}: damaged download, try again`);
   return { ...app, data };
 }
 

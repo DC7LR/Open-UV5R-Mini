@@ -1,6 +1,7 @@
 // Talking to a radio that runs our firmware (normal mode, not the update mode), over the K1 cable at 115200:
 // the programming protocol of src/app/program.c (CHIRP's, plus our "P"/"Q" for the power-on picture).
 // link: WebSerialLink (lib/flasher.js) or anything with read(ms), write(bytes), close().
+import { t } from './i18n.js';
 
 export const PROG_BAUD = 115200;
 export const PIC_W = 128, PIC_H = 128, PIC_BYTES = PIC_W * PIC_H * 2;
@@ -24,34 +25,33 @@ export async function hello(link, log = () => {}) {
     await link.write(HELLO);
     const r = await readN(link, 1, 1500);
     if (r.length && r[r.length - 1] === ACK) return true;
-    log(`no answer to the hello (try ${i + 1} of 4)`);
+    log(t`no answer to the hello (try ${i + 1} of 4)`);
   }
-  throw new Error('The radio did not answer. It must be on, running Open-UV5R-Mini (not the update mode), on its ' +
-    'main screen, with the cable in. Another program may hold the port.');
+  throw new Error(t('The radio did not answer. It must be on, running Open-UV5R-Mini (not the update mode), on its main screen, with the cable in. Another program may hold the port.'));
 }
 
 export async function end(link) { try { await link.write(new Uint8Array([0x45])); } catch { /* */ } }   // "E"
 
 export async function writePicture(link, pix, { progress = () => {}, log = () => {}, cancelled = () => false } = {}) {
-  if (pix.length !== PIC_BYTES) throw new Error('a picture is ' + PIC_BYTES + ' bytes');
+  if (pix.length !== PIC_BYTES) throw new Error(t`a picture is ${PIC_BYTES} bytes`);
   await hello(link, log);
   for (let off = 0; off < PIC_BYTES; off += BLOCK) {
-    if (cancelled()) { await end(link); throw new Error('cancelled'); }
+    if (cancelled()) { await end(link); throw new Error(t('cancelled')); }
     const f = new Uint8Array(4 + BLOCK);
     f.set([0x50, off >> 8, off & 0xFF, BLOCK]); f.set(pix.subarray(off, off + BLOCK), 4);
     await link.write(f);
     const r = await readN(link, 1, 3000);
     if (!r.length || r[0] !== ACK) {
       await end(link);
-      throw new Error(r.length ? `the radio refused the block at ${off} (0x${r[0].toString(16)}): built without saving?`
-        : `no answer for the block at ${off}`);
+      throw new Error(r.length ? t`the radio refused the block at ${off} (0x${r[0].toString(16)}): built without saving?`
+        : t`no answer for the block at ${off}`);
     }
     progress((off + BLOCK) / PIC_BYTES / 2);
   }
   const back = await readBlocks(link, p => progress(0.5 + p / 2));
   await end(link);
-  for (let i = 0; i < PIC_BYTES; i++) if (back[i] !== pix[i]) throw new Error('read back differs at byte ' + i);
-  log('Written and read back: the radio shows it at the next power-on.');
+  for (let i = 0; i < PIC_BYTES; i++) if (back[i] !== pix[i]) throw new Error(t`read back differs at byte ${i}`);
+  log(t('Written and read back: the radio shows it at the next power-on.'));
 }
 
 async function readBlocks(link, progress) {
@@ -59,7 +59,7 @@ async function readBlocks(link, progress) {
   for (let off = 0; off < PIC_BYTES; off += BLOCK) {
     await link.write(new Uint8Array([0x51, off >> 8, off & 0xFF, BLOCK]));
     const r = await readN(link, 4 + BLOCK, 3000);
-    if (r.length < 4 + BLOCK || r[0] !== 0x51 || ((r[1] << 8) | r[2]) !== off) throw new Error('no picture data at ' + off);
+    if (r.length < 4 + BLOCK || r[0] !== 0x51 || ((r[1] << 8) | r[2]) !== off) throw new Error(t`no picture data at ${off}`);
     out.set(r.subarray(4), off);
     progress((off + BLOCK) / PIC_BYTES);
   }

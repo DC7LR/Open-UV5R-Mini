@@ -2,6 +2,7 @@
 // tools/radiomon.py and tools/radio_mcp.py. Commands are "!..." lines; replies are "@..." lines ending with "@ok" or
 // "@err ..."; unasked "#..." lines are events. Two links: the K1 cable (Web Serial, 115200) and Bluetooth LE (Web
 // Bluetooth, the radio's Nordic UART Service, while BT SERIAL is open or BLUETOOTH is on in its menu).
+import { t } from './i18n.js';
 
 export const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // we write
@@ -46,15 +47,15 @@ export class LineLink {
   // one command at a time; the radio's first command after a pause is sometimes lost, so one retry on a timeout
   cmd(c, ms = 3000) {
     const run = async () => {
-      if (this.lent) throw new Error('the CPS has the link');
+      if (this.lent) throw new Error(t('the CPS has the link'));
       for (let tryN = 0; ; tryN++) {
-        if (this.closed) throw new Error('the link was closed');
+        if (this.closed) throw new Error(t('the link was closed'));
         try {
           return await new Promise((res, rej) => {
             this.waiting = { res, rej, lines: [], t: setTimeout(() => { this.waiting = null; rej(new Error('no reply')); }, ms) };
             this.write(enc.encode('!' + c + '\r\n')).catch(e => {
               if (this.waiting) { clearTimeout(this.waiting.t); this.waiting = null; }
-              rej(this.closed ? new Error('the link was closed') : e);
+              rej(this.closed ? new Error(t('the link was closed')) : e);
             });
           });
         } catch (e) { if (tryN || e.message !== 'no reply') throw e; }
@@ -69,15 +70,15 @@ export class LineLink {
     return p;
   }
   send(c) {
-    if (this.lent) return Promise.reject(new Error('the CPS has the link'));
+    if (this.lent) return Promise.reject(new Error(t('the CPS has the link')));
     return this.write(enc.encode('!' + c + '\r\n'));
   }
   // Hand the raw bytes to the CPS (lib/cps.js speaks the radio's programming protocol) for a while, and take them back
   // with release(). The port stays open. Nothing else may send in the meantime: cmd() and send() refuse, and the page
   // stops its polling.
   lend() {
-    if (this.closed) throw new Error('the link was closed');
-    if (this.lent) throw new Error('the CPS already has the link');
+    if (this.closed) throw new Error(t('the link was closed'));
+    if (this.lent) throw new Error(t('the CPS already has the link'));
     this.buf = ''; this.rest = null;
     this.lent = new RawLink(this);
     return this.lent;
@@ -99,7 +100,7 @@ export class RawLink {
     this.waiters.splice(0).forEach(w => w());
   }
   async read(ms) {
-    if (this.done) throw new Error('the link is no longer lent to the CPS');
+    if (this.done) throw new Error(t('the link is no longer lent to the CPS'));
     if (!this.parts.length && ms > 0) {
       await new Promise(res => { const t = setTimeout(res, ms); this.waiters.push(() => { clearTimeout(t); res(); }); });
     }
@@ -112,7 +113,7 @@ export class RawLink {
     return out;
   }
   async write(b) {
-    if (this.done) throw new Error('the link is no longer lent to the CPS');
+    if (this.done) throw new Error(t('the link is no longer lent to the CPS'));
     return this.link.write(b);
   }
   release() {
@@ -146,8 +147,8 @@ export class SerialRemote extends LineLink {
     this.name = 'cable';
   }
   async write(b) {
-    if (this.closed) throw new Error('the link was closed');
-    if (!this.port.writable) throw new Error('the cable is gone: plug it in again and connect');
+    if (this.closed) throw new Error(t('the link was closed'));
+    if (!this.port.writable) throw new Error(t('the cable is gone: plug it in again and connect'));
     await this.writer.write(b);
   }
   async close() {                       // each step by itself: one that fails must not leave the port open
@@ -173,7 +174,7 @@ export class BleRemote extends LineLink {
   async open(dev = null) {
     this.dev = dev || await navigator.bluetooth.requestDevice({ filters: [{ services: [NUS] }], optionalServices: [NUS] })
       .catch(() => navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS] }));
-    this.onGone = () => { if (this.closed || this.hold) return; this.closed = true; this.onEvent('Bluetooth link closed'); this.onClosed?.(); };
+    this.onGone = () => { if (this.closed || this.hold) return; this.closed = true; this.onEvent(t('Bluetooth link closed')); this.onClosed?.(); };
     this.dev.addEventListener('gattserverdisconnected', this.onGone);
     let gatt;
     try { gatt = await this.dev.gatt.connect(); } catch (e) {     // one remembered from before a refresh has to be heard first
@@ -214,7 +215,7 @@ export class BleRemote extends LineLink {
     }
     this.hold = false;
     this.onGone();
-    throw new Error('the Bluetooth link was lost');
+    throw new Error(t('the Bluetooth link was lost'));
   }
   async write(b) {                      // 20 bytes a write (the default ATT MTU)
     for (let i = 0; i < b.length; i += 20) await within(3000, this.rx.writeValueWithoutResponse(b.subarray(i, i + 20)));

@@ -81,6 +81,13 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
 - [ ] Pull the cable during an app transfer: EXIT on the radio leaves RECEIVING, and the page can send again without a restart.
 
+## Website languages
+
+- [ ] Change the language at the top of the site: the pages read well on a computer and a phone
+- [ ] A speaker of each language reads the pages (machine translated)
+- [ ] Flash from the site in another language: the radio's screen comes up in it
+- [ ] The app shows the site's languages after it downloads the newer pages
+
 ## Screen languages
 
 - [ ] Built in Español, Deutsch, Polski and Čeština: every screen reads well and fits; a speaker of each checks the words.

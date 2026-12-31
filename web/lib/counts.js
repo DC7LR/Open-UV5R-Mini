@@ -1,6 +1,7 @@
 // The numbers GitHub counts: the downloads of the tally files of the apps repository's release "installs"
 // (lib/installs.js) and of the remote app's release files.
 import { REPO } from './getapp.js';
+import { t } from './i18n.js';
 
 const get = async path => {
   const r = await fetch('https://api.github.com/repos/' + path, { headers: { Accept: 'application/vnd.github+json' } });
@@ -8,13 +9,13 @@ const get = async path => {
   return r.json();
 };
 const KINDS = [['Android', /\.apk$/], ['Windows', /\.exe$/], ['Mac', /\.dmg$/], ['Linux', /\.(AppImage|deb)$/]];
-const RADIO = { 'nrf-v0.26': 'NRF, stock V0.26', 'nrf-v0.27': 'NRF, stock V0.27', 'nrfb-v0.04': 'NRFB, stock V0.04', 'nrfb-v0.05': 'NRFB, stock V0.05' };
+const RADIO = { 'nrf-v0.26': t('NRF, stock V0.26'), 'nrf-v0.27': t('NRF, stock V0.27'), 'nrfb-v0.04': t('NRFB, stock V0.04'), 'nrfb-v0.05': t('NRFB, stock V0.05') };
 
-const PLACES = { web: 'Website', android: 'Android app', windows: 'Windows app', mac: 'Mac app', linux: 'Linux app' };
+const PLACES = { web: t('Website'), android: t('Android app'), windows: t('Windows app'), mac: t('Mac app'), linux: t('Linux app') };
 
 const FROM = { facebook: 'Facebook', instagram: 'Instagram', reddit: 'Reddit', youtube: 'YouTube', github: 'GitHub', google: 'Google', bing: 'Bing',
-  duckduckgo: 'DuckDuckGo', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot', perplexity: 'Perplexity', twitter: 'X (Twitter)',
-  discord: 'Discord', direct: 'Typed or bookmarked', other: 'Somewhere else' };
+  duckduckgo: 'DuckDuckGo', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot', perplexity: 'Perplexity', twitter: t('X (Twitter)'),
+  discord: 'Discord', direct: t('Typed or bookmarked'), other: t('Somewhere else') };
 
 // the files of the release "installs" -> the numbers. byApp is by the file's name (lib/installs.js appSlug)
 export function tally(assets) {

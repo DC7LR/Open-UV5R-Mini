@@ -1,13 +1,14 @@
 // The Radio tab of remote.html: the home list, its pages (#radio/firmware, #radio/set-channel and so on) and the search over
 // the radio's settings. tools.js draws the settings and says what there is with a 'settings' event; this only shows and hides.
+import { t } from './lib/i18n.js';
 const $ = id => document.getElementById(id);
-const TITLES = { firmware: 'Firmware', picture: 'Power-on picture', fonts: 'Fonts', findhub: 'Find Hub key',
-  sources: 'App sources', help: 'Help and about' };
+const TITLES = { firmware: t('Firmware'), picture: t('Power-on picture'), fonts: t('Fonts'), findhub: t('Find Hub key'),
+  sources: t('App sources'), help: t('Help and about') };
 let sub = '', groups = [];
 
 function draw() {
   const key = sub.startsWith('set-') ? sub.slice(4) : '', q = sub ? '' : $('r-q').value.trim().toLowerCase();
-  $('r-title').textContent = key ? groups.find(g => g.key === key)?.title || 'Settings' : TITLES[sub] || 'Radio';
+  $('r-title').textContent = key ? groups.find(g => g.key === key)?.title || t('Settings') : TITLES[sub] || t('Radio');
   $('r-back').hidden = !sub;
   $('r-search').hidden = !!sub;
   $('r-home').hidden = $('r-menu').hidden = !!(sub || q);
