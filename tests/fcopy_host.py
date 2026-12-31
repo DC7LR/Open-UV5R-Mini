@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'fcopy_host.exe')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 subprocess.check_call(['gcc', '-std=c11', '-Wall', '-Wextra', '-Wno-attributes', '-DAPP_FCOPY_ENABLE=1',
+                       *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []),
                        '-DSETTINGS_ENABLE_SAVE=1', '-I' + os.path.join(ROOT, 'src'),
                        os.path.join(ROOT, 'tests', 'fcopy_host.c'), os.path.join(os.environ.get('UV5R_APPS') or os.path.join(os.path.dirname(ROOT), 'UV-5R-Mini-Apps'), 'fcopy', 'fcopy.c'),
                        os.path.join(ROOT, 'src', 'radio', 'tones.c'), '-o', OUT])

@@ -24,6 +24,7 @@ def main():
     flags = ['-DCW_LONG_PREP'] if version >= (1, 7) else []
     decoder = 'decoder.c' in manifest['sources']
     flags.append('-DCW_DECODER=%d' % decoder)
+    flags += ['-Dsection(x)=unused'] if sys.platform == 'darwin' else []
     extra = [os.path.join(APP, 'decoder.c'), os.path.join(ROOT, 'src', 'radio', 'morse.c')] if decoder else []
     os.makedirs(OUT, exist_ok=True)
     env = dict(os.environ, TMPDIR=OUT, TEMP=OUT, TMP=OUT)

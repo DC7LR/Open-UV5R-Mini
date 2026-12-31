@@ -23,6 +23,7 @@ for d in have:
     assert n, d + ' has the file and does not use it'
 os.makedirs(os.path.join(ROOT, 'build', 'host'), exist_ok=True)
 exe = os.path.join(ROOT, 'build', 'host', 'wirecheck_host' + ('.exe' if os.name == 'nt' else ''))
-subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', '-I', os.path.join(ROOT, 'src'), '-I', os.path.join(APPS, sorted(have)[0]),
+subprocess.run(['gcc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', *(['-D_FORTIFY_SOURCE=0'] if sys.platform == 'darwin' else []),
+                '-I', os.path.join(ROOT, 'src'), '-I', os.path.join(APPS, sorted(have)[0]),
                 os.path.join(ROOT, 'tests', 'wirecheck_host.c'), '-lm', '-o', exe], check=True)
 sys.exit(subprocess.run([exe]).returncode)

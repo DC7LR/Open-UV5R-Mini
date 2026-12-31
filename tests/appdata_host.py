@@ -18,6 +18,7 @@ def main():
     exe = os.path.join(out, 'appdata_host.exe' if os.name == 'nt' else 'appdata_host')
     env = dict(os.environ, TMPDIR=out, TEMP=out, TMP=out)
     r = subprocess.run(['gcc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
+                        *(['-Dsection(x)=unused'] if sys.platform == 'darwin' else []),
                         '-I', os.path.join(ROOT, 'src'),
                         os.path.join(ROOT, 'tests', 'appdata_host.c'),
                         os.path.join(ROOT, 'src', 'app', 'appdata.c'), '-o', exe],
