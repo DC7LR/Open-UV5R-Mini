@@ -17,7 +17,7 @@ import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
 import { stayOn } from './lib/awake.js';
 import { countInstall, countApps, voteOf, castVote } from './lib/installs.js';
-import { loadCounts, countOf, issuesUrl, votesOf } from './lib/issues.js';
+import { loadCounts, countOf, issuesUrl, votesOf, installsOf } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
 import { canRun, runOnce, GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
@@ -343,6 +343,8 @@ function card(x) {
   if (x.state === 'update' && then && x.app.ver > (x.mod?.ver || 0)) bits.push(now ? `${now} → ${then}` : t`new version ${then}`);
   else if (now || then) bits.push(t`version ${now || then}`);
   if (x.app.size) bits.push(kb(x.app.size));
+  const installs = tracked(x) ? installsOf(counts, x.name) : 0;
+  if (installs) bits.push(installs === 1 ? t('1 install') : t`${installs.toLocaleString()} installs`);
   if (have?.shelf && x.mod) bits.push(x.mod.ext ? t('in the external flash') : t('in the main flash'));
   if (x.state === 'unknown') bits.push(x.app.id >= 30 ? t('not one of ours') : t('not in this version'));
   if (x.move) bits.push(t('moving it makes room in the main flash'));

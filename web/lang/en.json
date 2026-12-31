@@ -562,6 +562,8 @@
 "Must move",
 "new version {0}",
 "version {0}",
+"1 install",
+"{0} installs",
 "in the external flash",
 "in the main flash",
 "not one of ours",
