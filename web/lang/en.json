@@ -173,6 +173,7 @@
 "What has been tried on a radio",
 "Thanks to jvitkauskas for <0>pi32v2-isa</0> and <1>pi32v2-llvm</1>, to MM9PDY, whose <2>Codeplug Studio</2> patch puts the update loader back into the stock file, and to the UV-K5 firmware people (DualTachyon, OneOfEleven, egzumer, F4HWN, fagci and the rest).",
 "Open UV-5R Mini is an independent project. Baofeng didn't make it and doesn't support it. Source: <0>github.com/MegaTheLEGEND/Open-UV5R-Mini</0>.",
+"Buy me a coffee",
 "Open UV-5R Mini Apps, Remote and Radio",
 "Not connected",
 "Connect",
@@ -1317,14 +1318,14 @@
 "Open FIND HUB on the radio first.",
 "The radio has the key.",
 "The radio did not take it: {0}",
+"Let the page of {0} hear your microphone?",
+"Allow",
+"no microphone",
+"no such file",
 "the radio is busy",
 "one line of up to 180 plain characters",
 "the app is not open on the radio",
 "Home screens",
 "Digital",
-"Games",
-"Let the page of {0} hear your microphone?",
-"no microphone",
-"no such file",
-"Allow"
+"Games"
 ]
