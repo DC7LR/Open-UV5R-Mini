@@ -6,7 +6,7 @@ page shows it over the whole window while that app is open on the radio. The pag
 An app installed from another repository (**Apps from other people**) can have a page too, if it is in a folder with a
 `manifest.json` and a `web/main.js` (plain JavaScript: the browser does not take TypeScript). `web/index.html`,
 `web/style.css` and other files of `web/` are used as below, each file 600,000 bytes at most. The files are read from
-GitHub at the commit the site last saw. The first time, the person is asked whether to show the page.
+GitHub at the commit the site last saw.
 
 ## A small example
 
@@ -125,7 +125,7 @@ own app. It cannot send other
 radio commands, so it cannot change settings or write flash.
 
 A frame can still navigate itself to another address, so read a page's code before merging it. A page that was given the
-microphone could send what it hears away that way, which is why the person is asked first, for every page.
+microphone could send what it hears away that way, which is why the person is asked before any page may hear it.
 
 ## Testing
 

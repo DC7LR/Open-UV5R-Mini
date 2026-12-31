@@ -28,16 +28,6 @@ async function fetched(url) {
   if (!r.ok) throw new Error(r.status);
   return r;
 }
-// Someone else's page is code from their repository: it is asked about once for each repository and app
-function allowed(p) {
-  const key = `webapp-ok:${p.from}:${p.name}`;
-  try { if (localStorage.getItem(key)) return true; } catch { /* a private window */ }
-  if (!confirm(t`${p.name} from ${p.from} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?`)) return false;
-  try { localStorage.setItem(key, '1'); } catch { /* */ }
-  return true;
-}
-
-
 const sleep = () => { free?.(); free = null; };   // the phone's screen may go off again
 
 let page = null;                                     // the added repository's page that is up
@@ -51,9 +41,10 @@ function micOff() {
 // The microphone is the site's, never the frame's: the person is asked here, and it stops with the page
 async function micOn(name) {
   if (mic) return mic;
-  if (!confirm(t`Let the page of ${name} hear your microphone?`)) throw new Error('no');
+  if (!await ask(t`Let the page of ${name} hear your microphone?`, t('Allow')) || shown !== name) throw new Error('no');
+  if (mic) return mic;
   mic = (async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
     const ctx = new AudioContext();             // the browser's own rate; the worklet brings it to 8000
     await ctx.audioWorklet.addModule('lib/mic-worklet.js');
     const node = new AudioWorkletNode(ctx, 'mic');
@@ -75,6 +66,7 @@ function hide() {
   shown = '';
   page = null;
   micOff();
+  answer?.(false);
   sleep();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   $('web-app').hidden = true;
@@ -85,12 +77,12 @@ async function show(name) {
   shown = name;
   page = list[name] ? null : theirs;
   micOff();
+  answer?.(false);
   sleep();                               // the page before it asked, not this one
   try {
     let html;
     if (page) {
       const p = page;
-      if (!allowed(p)) { closed = name; return hide(); }
       const text = async f => (p.files.includes(f) ? (await fetched(rawUrl(p, f))).text() : '');
       html = appPage({ html: await text('index.html'), css: await text('style.css'), js: await text('main.js') });
     } else html = await (await fetched('webapps/' + list[name].file)).text();

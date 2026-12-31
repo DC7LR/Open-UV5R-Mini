@@ -1323,8 +1323,8 @@
 "Home screens": "Ana ekranlar",
 "Digital": "Dijital",
 "Games": "Oyunlar",
-"{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?": "{1} deposundaki {0} uygulamasının kendi sayfası var, denetlemedik. Uygulamasına satır gönderebilir ve mikrofonu isteyebilir. Gösterilsin mi?",
 "Let the page of {0} hear your microphone?": "{0} sayfası mikrofonunuzu duysun mu?",
 "no microphone": "mikrofon yok",
-"no such file": "böyle bir dosya yok"
+"no such file": "böyle bir dosya yok",
+"Allow": "İzin ver"
 }

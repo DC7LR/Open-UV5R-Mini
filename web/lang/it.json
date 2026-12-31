@@ -1323,8 +1323,8 @@
 "Home screens": "Schermate iniziali",
 "Digital": "Digitale",
 "Games": "Giochi",
-"{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?": "{0} di {1} ha una sua pagina, che non abbiamo controllato. Può inviare righe alla sua app e chiedere il microfono. Mostrarla?",
 "Let the page of {0} hear your microphone?": "Consentire alla pagina di {0} di ascoltare il microfono?",
 "no microphone": "nessun microfono",
-"no such file": "file inesistente"
+"no such file": "file inesistente",
+"Allow": "Consenti"
 }
