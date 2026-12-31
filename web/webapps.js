@@ -172,6 +172,12 @@ addEventListener('message', async e => {
     catch (err) { reply({ error: err.message }); }
     return;
   }
+  if (m?.radio === 'listen') {                       // the site's own Listen button, which the page covers
+    const b = $('b-listen'), on = () => b.textContent !== t('Listen');
+    if (!link || !b || b.disabled) return reply({ error: 'Listen' });
+    if (typeof m.on === 'boolean' && m.on !== on()) b.click();
+    return reply({ lines: [on() ? '1' : '0'] });
+  }
   if (!link || (m?.radio !== 'send' && m?.radio !== 'post')) return;
   if (busy()) return reply({ error: t('the radio is busy') });
   if (!sendable(m.text)) return reply({ error: t('one line of up to 180 plain characters') });

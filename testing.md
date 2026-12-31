@@ -4,6 +4,10 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## Listen from an app's page
+
+- [ ] Phone, an app's page with a Listen button (P25 TRX from the test repository): tap it, the radio's sound plays; tap again, it stops
+
 ## Issue counts, thumbs and the install count
 
 - [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version
