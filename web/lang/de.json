@@ -1323,7 +1323,6 @@
 "Home screens": "Startbildschirme",
 "Digital": "Digital",
 "Games": "Spiele",
-"{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?": "{0} von {1} hat eine eigene Seite, die wir nicht geprüft haben. Sie kann Zeilen an ihre App senden und nach dem Mikrofon fragen. Anzeigen?",
 "Let the page of {0} hear your microphone?": "Darf die Seite von {0} dein Mikrofon hören?",
 "no microphone": "kein Mikrofon",
 "no such file": "diese Datei gibt es nicht",

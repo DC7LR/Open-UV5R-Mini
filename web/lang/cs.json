@@ -1323,7 +1323,6 @@
 "Home screens": "Domovské obrazovky",
 "Digital": "Digitální",
 "Games": "Hry",
-"{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?": "{0} z {1} má vlastní stránku, kterou jsme nezkontrolovali. Může posílat řádky své aplikaci a požádat o mikrofon. Zobrazit?",
 "Let the page of {0} hear your microphone?": "Dovolit stránce {0} slyšet váš mikrofon?",
 "no microphone": "žádný mikrofon",
 "no such file": "takový soubor není",

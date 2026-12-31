@@ -28,30 +28,6 @@ async function fetched(url) {
   if (!r.ok) throw new Error(r.status);
   return r;
 }
-// Someone else's page is code from their repository: it is asked about once for each repository and app
-// The questions are drawn on the page: the offline apps do not all show the browser's own pop-ups
-let answer = null;
-function ask(text, yes) {
-  answer?.(false);
-  $('web-ask-text').textContent = text;
-  $('web-yes').textContent = yes;
-  $('web-ask').hidden = false;
-  return new Promise(res => {
-    answer = ok => { answer = null; $('web-ask').hidden = true; res(ok); };
-  });
-}
-$('web-yes').addEventListener('click', () => answer?.(true));
-$('web-no').addEventListener('click', () => answer?.(false));
-
-async function allowed(p) {
-  const key = `webapp-ok:${p.from}:${p.name}`;
-  try { if (localStorage.getItem(key)) return true; } catch { /* a private window */ }
-  if (!await ask(t`${p.name} from ${p.from} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?`, t('Show'))) return false;
-  try { localStorage.setItem(key, '1'); } catch { /* */ }
-  return true;
-}
-
-
 const sleep = () => { free?.(); free = null; };   // the phone's screen may go off again
 
 let page = null;                                     // the added repository's page that is up
@@ -107,21 +83,12 @@ async function show(name) {
     let html;
     if (page) {
       const p = page;
-      $('web-title').textContent = name;
-      $('web-title').setAttribute('translate', 'no');
-      $('web-frame').srcdoc = '';
-      $('web-frame').hidden = true;                  // an empty frame is white
-      $('web-app').hidden = false;                   // for the question
-      const ok = await allowed(p);
-      if (shown !== name) return;
-      if (!ok) { closed = name; return hide(); }
       const text = async f => (p.files.includes(f) ? (await fetched(rawUrl(p, f))).text() : '');
       html = appPage({ html: await text('index.html'), css: await text('style.css'), js: await text('main.js') });
     } else html = await (await fetched('webapps/' + list[name].file)).text();
     if (shown !== name) return;
     $('web-title').textContent = list[name]?.title || name;
     $('web-title').setAttribute('translate', 'no');
-    $('web-frame').hidden = false;
     $('web-frame').srcdoc = html;
     $('web-app').hidden = false;
   } catch { if (shown === name) hide(); }
