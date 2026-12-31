@@ -132,15 +132,19 @@ def unescape(s):
                   {'n': '\n', 't': '\t'}.get(m[1], m[1]), s)
 
 
-def from_js(path, keys):
-    with open(path, encoding='utf-8') as f:
-        text = f.read()
+def from_code(text, keys):
     for m in CALL.finditer(text):
         if m[1] is not None:
             n = iter(range(100))
             keys.setdefault(unescape(HOLE.sub(lambda _: '{%d}' % next(n), m[1])))
+            from_code(m[1], keys)                  # a t('...') inside a ${} of this one
         else:
             keys.setdefault(unescape(m[2] if m[2] is not None else m[3]))
+
+
+def from_js(path, keys):
+    with open(path, encoding='utf-8') as f:
+        from_code(f.read(), keys)
 
 
 def phrases():
