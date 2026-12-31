@@ -321,6 +321,7 @@ check:
 	node tests/issues_host.mjs
 	node tests/installs_host.mjs
 	node tests/fontpack_host.mjs
+	node tests/webpage_open_host.mjs
 	$(PYTHON) tests/fontpack_c_host.py
 	$(PYTHON) tests/pin_host.py
 	$(PYTHON) tests/analog_host.py
