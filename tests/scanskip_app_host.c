@@ -24,6 +24,7 @@ StockSettings_t gStock;
 static ScanSkip_t s_skip;
 static uint16_t s_vfo_mode[2], s_mode[2];
 static uint8_t s_display[2], s_ptt_latch;
+static uint8_t s_pair_fixed;
 static bool store_fail;
 static uint8_t s_zone[2], s_skip_time, s_active, s_entry_len;
 static bool s_one, s_mr, gAppsFlashOk = true, s_wait_release;
