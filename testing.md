@@ -121,6 +121,9 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 
 - [ ] Apps page, connected: Open on an installed app starts it on the radio, by cable and by Bluetooth.
 - [ ] WEB DEMO: its page appears, a sent line shows on the radio, MENU on the radio shows on the page.
+- [ ] An added repository's app with a `web/` folder: the page asks before it shows, and shows while its app is open (`MegaTheLEGEND/uv5r-test-apps`, P25 TALK)
+- [ ] P25 TALK page over Bluetooth, on a phone: hold to talk, another radio on P25 hears it (dummy load)
+- [ ] P25 TALK page over the cable: the same
 - [ ] Leaving the app on the radio closes the page.
 - [ ] On a phone: the page is usable, typing and Send work.
 - [ ] DECK: the page fills the screen, and Full screen hides the browser bars.
