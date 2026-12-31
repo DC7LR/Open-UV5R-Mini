@@ -1326,5 +1326,6 @@
 "{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?": "У {0} из {1} есть своя страница, мы её не проверяли. Она может отправлять строки своему приложению и запрашивать микрофон. Показать?",
 "Let the page of {0} hear your microphone?": "Разрешить странице {0} слышать ваш микрофон?",
 "no microphone": "нет микрофона",
-"no such file": "нет такого файла"
+"no such file": "нет такого файла",
+"Allow": "Разрешить"
 }
