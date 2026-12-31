@@ -148,6 +148,18 @@ static bool s_home_skip, s_home_ask, s_app_scan;
 static int8_t  s_go_sec = -1;           /* the menu section an app asked to be taken to, and the row in it */
 static uint8_t s_go_row;    /* EXIT held at power-on, or it did not load; "SET AS HOME?" shown */
 static uint8_t  s_awake_led;            /* AWAKE LED: 1 blinks the green LED for 50 ms every 5 s while awake (asleep it is the red one, always); saved in bit 6 of EXT_SLEEP */
+/* DARK MODE (MENU -> SYSTEM; MODE_REC 29 bit 4): the screen never lit (driver/backlight.h), the LEDs and the flashlight
+ * dark (radio/radio.h gRadioLeds, lamp_step), a signal lights nothing, and the keys lock once the light's time has run out.
+ * MENU held peeks on every screen: the screen at 10 % until PEEK_MS after the last key (asleep, the press that wakes it is
+ * enough). MENU held at power-on pauses it until switched off; a safe start too. */
+static uint8_t  s_dark_mode;
+static bool     s_dark_pause;           /* MENU held at power-on */
+static bool     s_menu_dark;            /* DARK MODE's row asks before it goes on: MENU does it */
+static uint16_t s_peek_ms;              /* PEEK: the screen shown this much longer */
+#define PEEK_MS 5000u
+static bool     s_dark_locked;          /* the lock DARK MODE set: in RAM only, so neither saved nor seen by apps' transmit */
+static bool dark_on(void) { return s_dark_mode && !s_dark_pause && !CRASH_Safe(); }
+static bool keys_locked(void) { return gStock.raw[SET_KEY_LOCK] || s_dark_locked; }   /* * held, AUTO LOCK, or DARK MODE */
 static bool     s_awake_blink;          /* the blink is lit now: the tick that finds the radio busy puts it out */
 static uint8_t  s_mic_on = 1;            /* MIC METER: 1 shows the bar and reads the chip for it, 0 neither; saved in bit 7 of EXT_SLEEP (inverted) */
 static uint8_t  s_mic;                   /* the microphone level while transmitting after the gain, in quarter segments (0..48), falling slowly */
@@ -158,7 +170,7 @@ static uint8_t  s_ptt_latch;             /* PTT LATCH (app/pttlatch.h); MODE_REC
 static uint8_t  s_pair_fixed;            /* PAIR CODE: 0 a random code each pairing, 1 always 123456; MODE_REC 29 bit 2 */
 static PttLatch_t s_latch;
 static uint8_t  s_lock_ptt;              /* the key lock also locks PTT (MENU -> LOCK PTT) */
-#define PTT_LOCKED (s_lock_ptt && gStock.raw[SET_KEY_LOCK] && !s_ptt_down)
+#define PTT_LOCKED (s_lock_ptt && keys_locked() && !s_ptt_down)
 static bool     s_boot_eq;               /* switched on with = held */
 static bool     s_duty_on;               /* the receiver's duty cycle is running (battery save or sleep) */
 static uint8_t  s_batt_show;             /* 0 icon, 1 percent, 2 volts; saved in gStock.ext[EXT_BATT] */
@@ -313,9 +325,11 @@ static bool display_load(void)
 	chosen = r[2] == 'D';
 	gRxAudio = RX_AUDIO_AUTO;             /* the wire if the radio has it (app/rxinput.h) */
 	s_ptt_latch = 0;
+	s_dark_mode = 0;                      /* bit 4 is 0 in records from before it */
 	s_pair_fixed = 0;
 	if (chosen && (unsigned)(r[0] ^ r[1]) == 255u) {
 		flags = r[0] & 3u;
+		s_dark_mode = r[0] >> 4 & 1u;
 		if ((r[0] >> 5 & 3u) < RX_AUDIO_COUNT)
 			gRxAudio = r[0] >> 5 & 3u;
 		s_ptt_latch = r[0] >> 7;
@@ -866,7 +880,7 @@ static void status_fill(void)
 	int lvl = BATTERY_Level();
 
 	v->fkey = s_fkey ? UI_F_KEY : UI_F_NONE;
-	v->locked = gStock.raw[SET_KEY_LOCK] != 0;
+	v->locked = keys_locked();
 #if BT_LE_ENABLE
 	if (!s_fkey && BTLE_IsOn()) {
 		v->fkey = BT_IsConnected() || gBtRaw.links ? UI_F_BT : UI_F_BT_WAITS;
@@ -964,7 +978,7 @@ static void main_view(UiMain_t *v)
 	v->lamp = s_lamp_mode != 0;
 	v->strobe = s_lamp_mode == 2;
 	v->warning = !CALIB_Present();
-	v->locked = gStock.raw[SET_KEY_LOCK] != 0;
+	v->locked = keys_locked();
 	v->fkey = gUiStatus.fkey;            /* status_fill */
 	v->battery = gUiStatus.battery;
 	v->battery_low = gUiStatus.battery_low;
@@ -1196,8 +1210,9 @@ static const SetItem_t SET_ITEMS[] = {
 	CHOICES(TR_SKIP_TIME,  &s_skip_time,       4, L_SKIP_TIME),       /* row 34: applies to newly skipped entries */
 	CHOICES(TR_BRIGHTNESS, &gBacklightLevel,   BACKLIGHT_LEVELS, L_BRIGHT),  /* row 35 */
 	CHOICES(TR_PTT_LATCH,  &s_ptt_latch,       2, L_ONOFF),           /* row 36 */
-#if APP_FM_ENABLE
-	CHOICES(TR_RX_AUDIO,   &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),    /* row 37 */
+	CHOICES(TR_DARK_MODE,  &s_dark_mode,       2, L_ONOFF),           /* row 37: asks before it goes on (s_menu_dark) */
+#if APP_FM_ENABLE                        /* the last row: one left out of the build moves no other */
+	CHOICES(TR_RX_AUDIO,   &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),    /* row 38 */
 #endif
 	CHOICES(TR_PAIR_CODE,  &s_pair_fixed, 2, L_PAIR_CODE),            /* last row (M_PAIRCODE): in BLUETOOTH, under BLUETOOTH ON/OFF */
 };
@@ -1246,10 +1261,10 @@ static const uint8_t SEC_CH[] = { M_FREQ, M_CHNAME, M_RXTONE, M_TXTONE, M_SHIFT,
                                   M_STEP, M_SQL, M_SCANADD, M_CHSAVE, M_CHDEL };
 static const uint8_t SEC_SCAN[] = { M_AB, M_MEM, M_DW, M_SCAN, M_SCANMODE, M_SCANLO, M_SCANHI, M_TSCAN, M_TSCANSAVE, M_ZONE, SI(34) };
 static const uint8_t SEC_TX[] = { SI(2), SI(3), SI(4), SI(5), SI(6), SI(7), SI(8), SI(9), SI(10), SI(11), SI(12), SI(32), SI(36) };
-static const uint8_t SEC_SYS[] = { M_VOL, SI(31), SI(1), SI(0), SI(35), SI(15), SI(16), M_BATT, M_BSAVE, M_SLEEP, SI(30), SI(33), M_SLEEPNOW, SI(13), M_LOCKPTT, SI(28),
+static const uint8_t SEC_SYS[] = { M_VOL, SI(31), SI(1), SI(0), SI(35), SI(37), SI(15), SI(16), M_BATT, M_BSAVE, M_SLEEP, SI(30), SI(33), M_SLEEPNOW, SI(13), M_LOCKPTT, SI(28),
                                    SI(14), M_NAME, M_BTNMAP, M_TASKS, M_HOME,
 #if APP_FM_ENABLE
-                                   SI(37),
+                                   SI(38),
 #endif
 #if KEYTEST_ENABLE
                                    M_KEYTEST,
@@ -1389,7 +1404,8 @@ static bool mode_save(void)
 	r[26] = 'V';
 	r[27] = s_skip_time;
 	r[28] = 'T';
-	r[29] = (uint8_t)((s_display[0] == 3u ? 1u : 0u) | (s_display[1] == 3u ? 2u : 0u) | (s_pair_fixed ? 4u : 0u) | gRxAudio << 5 | (s_ptt_latch ? 0x80u : 0u));
+	r[29] = (uint8_t)((s_display[0] == 3u ? 1u : 0u) | (s_display[1] == 3u ? 2u : 0u) | (s_pair_fixed ? 4u : 0u) | (s_dark_mode ? 0x10u : 0u)
+	                  | gRxAudio << 5 | (s_ptt_latch ? 0x80u : 0u));
 	r[30] = (uint8_t)~r[29];
 	r[31] = 'D';
 	EXTFLASH_Read(MODE_REC, was, sizeof was);
@@ -1560,6 +1576,34 @@ static const char *set_value(const SetItem_t *it, char *b)
 
 static void bt_switch(void);
 
+#if SETTINGS_ENABLE_SAVE
+static void save_soon(void);
+#endif
+
+/* DARK MODE as it is now: the LEDs' gate (radio/radio.h) and the screen (driver/backlight.h). live: a change while the
+ * radio runs, so the LEDs go out at once, and switched off the screen is lit again. */
+static void dark_apply(bool live)
+{
+	bool d = dark_on();
+
+	gRadioLeds = !d;
+	BACKLIGHT_SetDark(d);
+	if (!d)
+		s_dark_locked = false;
+	if (!live)
+		return;
+	if (d) {
+		LIGHT_Led(false, false);         /* both LEDs off at once, an app's dimmed green too */
+		LIGHT_Level(LIGHT_FLASHLIGHT, 0);   /* and the flashlight, the key's or an app's */
+		s_lamp_mode = 0;
+	} else if (RADIO_State() == RADIO_RX_OPEN)
+		RADIO_LedRx(true);
+	if (s_light_on)
+		BACKLIGHT_Set(true);
+	else if (!d)
+		light_wake();
+}
+
 static void set_changed(const SetItem_t *it)
 {
 	if (it->var == &gRxAudio)
@@ -1568,6 +1612,10 @@ static void set_changed(const SetItem_t *it)
 		VOX_Reset();
 	if (it->var == &s_bt_on)
 		bt_switch();
+	if (it->var == &s_dark_mode) {      /* from the remote: no question; on ends a pause too */
+		s_dark_pause = false;
+		dark_apply(true);
+	}
 	if (it->var == &s_pair_fixed)
 		BT_SetFixedPasskey(s_pair_fixed);
 	if (it->style == SET_KEYS)
@@ -1938,6 +1986,17 @@ static void menu_change(int i, int dir)
 {
 	if (i >= M_SET0 && i < M_SETEND) {
 		const SetItem_t *it = &SET_ITEMS[i - M_SET0];
+		if (it->var == &s_dark_mode) {   /* on only after the question (key_menu); off at once */
+			if (s_dark_mode) {
+				s_dark_mode = 0;
+				dark_apply(true);
+#if SETTINGS_ENABLE_SAVE
+				save_soon();
+#endif
+			} else
+				s_menu_dark = true;
+			return;
+		}
 		int n = set_count(it), at = set_index(it);
 		set_to(it, ((at < 0 ? 0 : at) + n + (dir ? dir : 1)) % n);
 		set_changed(it);
@@ -2188,6 +2247,10 @@ static void draw_menu(void)
 			m.value = TR_RESET_ASK;
 			m.note = TR_MENU_YES_EXIT_NO;
 			m.warn = true;
+		} else if (s_menu_dark) {
+			m.value = TR_DARK_ASK;
+			m.note = TR_MENU_YES_EXIT_NO;
+			m.warn = true;
 		} else if (s_menu_del) {
 			m.value = TR_DELETE_ASK;
 			m.note = TR_MENU_YES_EXIT_NO;
@@ -2245,7 +2308,7 @@ static void go(Screen_t s)
 		s_menu_sec = -1;                 /* the menu opens at its first page */
 		s_menu_num_len = 0;
 	}
-	s_menu_del = s_menu_rst = false;
+	s_menu_del = s_menu_rst = s_menu_dark = false;
 	s_menu_say = 0;
 	s_screen = s;
 	s_redraw = true;
@@ -2810,6 +2873,13 @@ bool APP_MenuOpen(const char *section, int id)
 /* The key lock, for the * hold and for an app (app/menu.h): SET 0 or 1 sets it, -1 only reads. -> the state */
 int APP_KeyLock(int set)
 {
+	if (set == 0 && s_dark_locked && !gStock.raw[SET_KEY_LOCK]) {   /* DARK MODE's own lock: nothing to save */
+		note(TR_KEYS_UNLOCKED, COLOR_WARN);
+		RADIO_Beep(1200, 60);
+		s_idle_ms = 0;
+	}
+	if (set == 0)
+		s_dark_locked = false;
 	if (set >= 0 && set != gStock.raw[SET_KEY_LOCK]) {
 		gStock.raw[SET_KEY_LOCK] = (uint8_t)set;
 		note(set ? TR_KEYS_LOCKED : TR_KEYS_UNLOCKED, COLOR_WARN);
@@ -2819,20 +2889,31 @@ int APP_KeyLock(int set)
 #endif
 		s_idle_ms = 0;
 	}
-	return gStock.raw[SET_KEY_LOCK];
+	return keys_locked();
 }
 
 static void key_action(uint8_t a);
 static void key_do(int k);
+/* DARK MODE's PEEK: MENU held, also with the keys locked */
+static bool peek_key(KEY_Code_t k) { return dark_on() && k == KEY_LONG(KEY_ACT_MENU); }
+
+static void lcd_unhold(void);
+
+static void peek(void)
+{
+	s_peek_ms = PEEK_MS;
+	light_wake();
+	lcd_unhold();                        /* the panel awake before the preview lights it (the next tick) */
+}
 #if SETTINGS_ENABLE_SAVE
 static void save_soon(void);
 #endif
 static void app_open(const AppDef_t *a);
 
-/* The flashlight key, on every screen: off, on, strobe (stock 0x01E537C8: RAM 0x198C0+2831, mod 3) */
+/* The flashlight key, on every screen: off, on, strobe (stock 0x01E537C8: RAM 0x198C0+2831, mod 3); in DARK MODE off */
 static void lamp_step(void)
 {
-	s_lamp_mode = (uint8_t)((s_lamp_mode + 1u) % 3u);
+	s_lamp_mode = dark_on() ? 0u : (uint8_t)((s_lamp_mode + 1u) % 3u);
 	s_lamp_ms = 0;
 	IO_Lamp(s_lamp_mode != 0);
 }
@@ -4092,6 +4173,20 @@ static void key_menu(KEY_Code_t k)
 		menu_show();
 		return;
 	}
+	if (s_menu_dark) {                   /* DARK MODE asked: MENU switches it on, and the row closes; any other key does not */
+		s_menu_dark = false;
+		if (k == KEY_ACT_MENU) {
+			s_dark_mode = 1;
+			s_dark_pause = false;
+			s_menu_edit = 0;
+			dark_apply(true);
+#if SETTINGS_ENABLE_SAVE
+			save_soon();
+#endif
+		}
+		menu_show();
+		return;
+	}
 	if (s_menu_del) {
 		s_menu_del = false;
 		if (k == KEY_ACT_MENU)
@@ -4268,10 +4363,11 @@ static bool       s_wait_release;
 
 /* Most keys act when pressed. Keys with a second job held act when let go if they were let go soon enough, or as
  * KEY_LONG(key) once held KEY_LONG_MS (as on the UV-K5): the lamp (help), * (held: the key lock, printed on the key),
- * and on the main screen the digits, # (F; held: scan) and the keys with a hold in BUTTON MAP (key_fn); EXIT on an app in the menu (held: delete it). */
+ * in DARK MODE MENU (held: PEEK) on every screen, and on the main screen the digits, # (F; held: scan) and the keys with a
+ * hold in BUTTON MAP (key_fn); EXIT on an app in the menu (held: delete it). */
 static bool key_holds(KEY_Code_t k)
 {
-	if (k == KEY_STAR || k == KEY_ACT_LAMP)
+	if (k == KEY_STAR || k == KEY_ACT_LAMP || (k == KEY_ACT_MENU && dark_on()))
 		return true;
 	if (s_screen == SCREEN_MENU && k == KEY_ACT_EXIT)
 		return menu_on_app() && !s_menu_del && !s_menu_num_len;
@@ -4300,7 +4396,7 @@ static KEY_Code_t key_event(void)
 
 	s_key_held = k;
 	if (s_wait_release) {                    /* a key held since power-on: nothing until it is let go */
-		if (k == KEY_INVALID)
+		if (k == KEY_INVALID && raw == KEY_INVALID)   /* not k alone: the first reads after power-on are still debouncing */
 			s_wait_release = false;
 		last = queued = KEY_INVALID;
 		pend = false;
@@ -4954,6 +5050,7 @@ void APP_Init(void)
 	 * way back from a record that cannot be read. Scanned here, as the key test does, because this is before the
 	 * main loop. */
 	bool safe_mode = KEYBOARD_Poll() == KEY_EXIT;   /* EXIT held at power-on: a safe start, and the radio off below */
+	bool boot_menu = KEYBOARD_Poll() == KEY_MENU;   /* MENU held at power-on: DARK MODE paused until switched off */
 	if (safe_mode)
 		CRASH_ForceSafe();
 	s_home_skip = CRASH_Safe();          /* the way back from a home app that misbehaves */
@@ -4981,6 +5078,8 @@ void APP_Init(void)
 	if (safe_mode)
 		RADIO_Off();                     /* no receive, no transmit until the next start */
 	start_from_stock();
+	s_dark_pause = boot_menu && s_dark_mode;
+	dark_apply(false);                   /* before the picture and the main screen light the screen */
 	{
 		/* "LOAD S1 V1 X1": settings log, VFO log, our extra bytes (channel numbers, volume) found at start-up */
 		static char m[] = "LOAD S0 V0 X0";
@@ -5022,6 +5121,11 @@ void APP_Init(void)
 #endif
 	BT_SetFixedPasskey(s_pair_fixed);
 	go(SCREEN_MAIN);
+	if (boot_menu) {
+		s_wait_release = true;               /* the MENU still held is not a press */
+		if (s_dark_pause)
+			note(TR_DARK_PAUSED, COLOR_WARN);
+	}
 	if (hidden_menu) {
 		s_menu_hidden = true;
 		s_menu_sec = SEC_SYSTEM;             /* SYSTEM, at the first hidden item */
@@ -5061,7 +5165,8 @@ static void light_wake(void)
 	s_light_ms = 0;
 	if (!s_light_on) {
 		s_light_on = true;
-		lcd_unhold();
+		if (!BACKLIGHT_Off())            /* DARK MODE: nothing to show, the panel sleeps on (PEEK wakes it) */
+			lcd_unhold();
 		BACKLIGHT_Set(true);
 	}
 }
@@ -5222,7 +5327,7 @@ static void eq_tick(bool ptt)
 		RADIO_Monitor(false);
 	}
 	down = s_key_held == KEY_EQUALS && !s_wait_release && s_screen == SCREEN_MAIN && !ptt
-	            && RADIO_State() != RADIO_TX && !gStock.raw[SET_KEY_LOCK] && !s_entry_len;
+	            && RADIO_State() != RADIO_TX && !keys_locked() && !s_entry_len;
 
 	/* a = still down from something else (the 1750 Hz tone, the menu, the lock) counts only after it is let go */
 	if (s_key_held != KEY_EQUALS)
@@ -5431,6 +5536,8 @@ static void sleep_enter(void)
 
 static void sleep_wake(void)
 {
+	bool dark = dark_on();               /* DARK MODE: nothing will be lit, so the panel sleeps on */
+
 	s_idle_sleep_ms = 0;
 	duty_stop();
 	if (!s_asleep)
@@ -5440,15 +5547,20 @@ static void sleep_wake(void)
 		s_pause_ms = s_by_signal ? 0 : CALL_MS;   /* a key: the app at once; a signal: 5 s after it */
 	s_sleep_paused = false;
 	if (RADIO_State() != RADIO_RX_OPEN)
-		IO_LedRx(false);
-	IO_LedTx(false);
-	ST7735S_Sleep(false);
+		RADIO_LedRx(false);
+	RADIO_LedTx(false);
+	if (!dark)
+		ST7735S_Sleep(false);
 #if APP_FM_ENABLE
 	FMRX_BeepPrepare();                  /* the beeps' DAC again */
 #endif
 	s_redraw = true;                     /* the panel kept its picture, but draw it all again anyway */
 	s_light_on = false;
-	light_wake();
+	if (dark) {                          /* held; PEEK or the end of DARK MODE wakes it (lcd_unhold) */
+		ST7735S_Hold(true);
+		s_dark_ms = DARK_PANEL_MS;
+	} else
+		light_wake();
 }
 
 static uint16_t s_news_ms;
@@ -5488,7 +5600,7 @@ static void sleep_tick(bool busy)
 		if (s_awake_blink) {
 			s_awake_blink = false;
 			if (RADIO_State() != RADIO_RX_OPEN)
-				IO_LedRx(false);
+				RADIO_LedRx(false);
 		}
 		if (RADIO_State() == RADIO_RX)
 			s_by_signal = false;         /* a key or the like */
@@ -5504,7 +5616,7 @@ static void sleep_tick(bool busy)
 	}
 	if (s_asleep) {                      /* the red LED on for 50 ms every 5 s */
 		s_blink_ms = (uint16_t)(((unsigned)s_blink_ms + APP_TICK_MS) % 5000u);
-		IO_LedTx(s_blink_ms < 50u);
+		RADIO_LedTx(s_blink_ms < 50u);
 		if (sleep_rx_free())
 			duty_tick(SLEEP_OFF_MS, SLEEP_LISTEN_MS);
 		/* the charger comes: the screen on, as with a signal. 300 ms after a listen window the battery is calm again */
@@ -5529,10 +5641,10 @@ static void sleep_tick(bool busy)
 	s_blink_ms = (uint16_t)(((unsigned)s_blink_ms + APP_TICK_MS) % 5000u);
 	if (s_awake_led && !s_news_ms && RADIO_State() == RADIO_RX) {      /* AWAKE LED: the green one, 50 ms every 5 s */
 		s_awake_blink = s_blink_ms < 50u;
-		IO_LedRx(s_awake_blink);
+		RADIO_LedRx(s_awake_blink);
 	} else if (s_awake_blink) {
 		s_awake_blink = false;
-		IO_LedRx(false);
+		RADIO_LedRx(false);
 	}
 	if (BATTERY_Charging() && !s_chg_sleep)
 		s_idle_sleep_ms = 0;             /* and no battery save: the receiver's going on and off would hide the unplugging */
@@ -5623,8 +5735,8 @@ static void flat_enter(void)
 	BACKLIGHT_Set(false);
 	ST7735S_Sleep(true);
 	IO_Lamp(false);
-	IO_LedRx(false);
-	IO_LedTx(false);
+	RADIO_LedRx(false);
+	RADIO_LedTx(false);
 #if APP_FM_ENABLE
 	FMRX_BeepOff();
 #endif
@@ -6424,10 +6536,21 @@ void APP_Tick(void)
 		dw_tick(ptt || RADIO_MonitorOn() || sq_open || s_tscan || SCAN_Active() || s_entry_len || s_mode[s_active]   /* a mode keeps its side */
 		        || !(s_screen == SCREEN_MAIN || (s_screen == SCREEN_APP && dw_in_app()))
 		        || RADIO_State() == RADIO_TX || (s_screen == SCREEN_MAIN && cw_shown()) || bc_mode(&gVfo) || bc_mode(&s_side[s_active ^ 1u].vfo));
-	if (RADIO_State() == RADIO_RX_OPEN)
+	if (RADIO_State() == RADIO_RX_OPEN && !dark_on())
 		light_wake();
 	else
 		light_tick();
+	if (dark_on() && (UPD_WantsScreen() || UPD_KeepsLight()))
+		peek();                          /* DARK MODE: an update's question (MENU to accept) and its progress are shown */
+	if (s_peek_ms)
+		s_peek_ms = s_peek_ms > APP_TICK_MS ? (uint16_t)(s_peek_ms - APP_TICK_MS) : 0u;
+	bool preview = s_peek_ms != 0;
+	if (BACKLIGHT_Preview(preview) && s_light_on) {   /* PEEK: DARK MODE shows as 10 % meanwhile */
+		if (preview || !BACKLIGHT_Off())
+			BACKLIGHT_Set(true);
+		else
+			BACKLIGHT_FadeOut();          /* over: down over 3/4 s, as at the time-out */
+	}
 	BACKLIGHT_Refresh(APP_TICK_MS);
 	if (UPD_KeepsLight())
 		light_wake();
@@ -6486,11 +6609,13 @@ void APP_Tick(void)
 #endif
 	if (s_asleep && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
 		sleep_wake();                      /* the key that wakes the radio does nothing else */
+		if (dark_on() && (k == KEY_ACT_MENU || s_key_held == KEY_ACT_MENU))
+			peek();                        /* DARK MODE: but MENU, held or not, shows the screen (no sign shows it was asleep) */
 		k = KEY_INVALID;
 		s_wait_release = true;
 	}
-	if (!s_light_on && !KEY_FAR && RADIO_State() != RADIO_TX && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
-		light_wake();                      /* the first key in the dark only lights the screen (issue 162); PTT still transmits */
+	if (!s_light_on && !KEY_FAR && RADIO_State() != RADIO_TX && !BACKLIGHT_Off() && (k != KEY_INVALID || s_key_held != KEY_INVALID)) {
+		light_wake();                      /* the first key in the dark only lights the screen (issue 162); PTT still transmits; DARK MODE: no light to wait for */
 		k = KEY_INVALID;
 		s_wait_release = true;
 	}
@@ -6528,26 +6653,42 @@ void APP_Tick(void)
 	/* Key lock (stock setting 0x1B, kept across power-off): * held 1 s locks and unlocks; while locked, only PTT
 	 * works. Auto lock (setting 0x10): locks after KEY_AUTOLOCK_MS on the main screen with no key (our timing). */
 	if (k == KEY_ACT_LOCK) {
-		APP_KeyLock(!gStock.raw[SET_KEY_LOCK]);
+		APP_KeyLock(!keys_locked());
 		k = KEY_INVALID;
-	} else if (k != KEY_INVALID && gStock.raw[SET_KEY_LOCK]
-	           && !(s_screen == SCREEN_MENU && s_menu_hidden) && !UPD_WantsScreen() && !s_home_ask && !(k == KEY_ACT_LAMP && s_key_act[K_LAMP] == KA_LAMP)
-	           && k != KEY_LONG(KEY_ACT_LAMP)
+	} else if (k != KEY_INVALID && keys_locked()
+	           && !(s_screen == SCREEN_MENU && s_menu_hidden) && !UPD_WantsScreen() && !s_home_ask
+	           && (dark_on() || (!(k == KEY_ACT_LAMP && s_key_act[K_LAMP] == KA_LAMP) && k != KEY_LONG(KEY_ACT_LAMP)))
+	           && !peek_key(k)
 	           && !(s_screen == SCREEN_HELP && k == KEY_ACT_EXIT)) {
-		/* the flashlight and its help still work while locked; so do the menu a power-on key opens, an update's
-		 * question and "set as home?", which would else be left with no way to answer (issue 298) */
+		/* the flashlight and its help still work while locked, unless DARK MODE is on (a flash in the dark is worse
+		 * than a lit screen); so do PEEK, the menu a power-on key opens, an update's question and "set as home?", which
+		 * would else be left with no way to answer (issue 298) */
 		if (k != KEY_STAR)
 			note(TR_LOCKED_HOLD, COLOR_WARN);
 		k = KEY_INVALID;
 	}
+	if (s_peek_ms && (k != KEY_INVALID || s_key_held != KEY_INVALID))
+		s_peek_ms = PEEK_MS;               /* PEEK stays on while keys are used (unlocking, the menu), PEEK_MS after the last */
 	if (k != KEY_INVALID || ptt || s_screen != SCREEN_MAIN || s_entry_len)
 		s_idle_ms = 0;
-	else if (gStock.raw[SET_AUTO_LOCK] && !gStock.raw[SET_KEY_LOCK] && (s_idle_ms += APP_TICK_MS) >= KEY_AUTOLOCK_MS) {
-		gStock.raw[SET_KEY_LOCK] = 1;
-		note(TR_KEYS_LOCKED, COLOR_WARN);
+	else if ((gStock.raw[SET_AUTO_LOCK] || dark_on()) && !keys_locked() && s_idle_ms < KEY_AUTOLOCK_MS)
+		s_idle_ms += APP_TICK_MS;
+	/* AUTO LOCK: KEY_AUTOLOCK_MS with no key on the main screen (the stock lock, saved). DARK MODE: the screen's light
+	 * has gone out there (its time-out, asleep; not the blinks before SLEEP), or with a light that never times out
+	 * (BACKLIGHT ALWAYS) KEY_AUTOLOCK_MS with no key (its own lock, s_dark_locked). Neither in an app or while typing. */
+	bool idle = s_idle_ms >= KEY_AUTOLOCK_MS;
+	bool never = !gStock.raw[SET_BACKLIGHT] || gStock.raw[SET_BACKLIGHT] >= sizeof BACKLIGHT_S / sizeof BACKLIGHT_S[0];
+	if (!keys_locked() && s_screen == SCREEN_MAIN && !s_entry_len) {
+		if (gStock.raw[SET_AUTO_LOCK] && idle) {
+			gStock.raw[SET_KEY_LOCK] = 1;
+			note(TR_KEYS_LOCKED, COLOR_WARN);
 #if SETTINGS_ENABLE_SAVE
-		save_soon();
+			save_soon();
 #endif
+		} else if (dark_on() && ((!s_light_on && !s_sleep_warn) || (never && idle))) {
+			s_dark_locked = true;
+			note(TR_KEYS_LOCKED, COLOR_WARN);
+		}
 	}
 	/* menu time-out (stock setting 0x21: 5-50 s in 5 s steps, then 60 s), not while a value is being edited */
 	if (k != KEY_INVALID || s_screen == SCREEN_MAIN || s_screen == SCREEN_APP || s_screen == SCREEN_HELP
@@ -6593,7 +6734,9 @@ void APP_Tick(void)
 		/* = is eq_tick's on the main screen; an app gets it as a key */
 		if (gStock.raw[SET_BEEP])
 			RADIO_Beep(1000, 40);
-		if (k == KEY_ACT_LAMP) {                 /* tap: the light, on the main screen what BUTTON MAP says */
+		if (peek_key(k))
+			peek();                              /* DARK MODE: MENU held is PEEK on every screen, whatever BUTTON MAP says */
+		else if (k == KEY_ACT_LAMP) {           /* tap: the light, on the main screen what BUTTON MAP says */
 			if (s_screen != SCREEN_MAIN)
 				lamp_step();
 			else if (!s_entry_len)
@@ -6677,7 +6820,7 @@ void APP_Tick(void)
 	}
 	if (s_news_ms) {
 		s_news_ms = s_news_ms > APP_TICK_MS ? (uint16_t)(s_news_ms - APP_TICK_MS) : 0;
-		IO_LedRx(s_news_ms % 200u >= 100u || RADIO_State() == RADIO_RX_OPEN);
+		RADIO_LedRx(s_news_ms % 200u >= 100u || RADIO_State() == RADIO_RX_OPEN);
 	}
 	home_tick(ptt);
 	status_fill();
@@ -6698,7 +6841,8 @@ void APP_Tick(void)
 		s_pause_ms = 0;
 		if (s_asleep)
 			sleep_tick(true);            /* wake the screen for it */
-		light_wake();
+		if (!dark_on())
+			light_wake();
 	}
 	if (s_screen == SCREEN_APP) {          /* asleep too: the FM radio plays on */
 		if (s_app && app_frozen() && !(s_redraw && !s_paused)) {

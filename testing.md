@@ -1080,6 +1080,15 @@ only through the cable monitor and screenshots on one NRF radio (2026-12-11), no
 - [-] An app using `light->level`: the flashlight and the green LED dim at 10, 25 and 50 without flicker, 100 is full and 0 is off (lower number is dimmer, not brighter); the red LED is on or off (NRF, 2026-12-16: the flashlight and green LED dim; each level and flicker not reported)
 - [ ] After the app closes, the flashlight key, the green squelch LED and the screen BRIGHTNESS work as before
 - [ ] The radio stays on while an app dims the green LED (its PWM channel's other pin is the power latch, PB10)
+- [ ] MENU, SYSTEM, DARK MODE, open the row, DOWN: it asks `DARK UNTIL MENU+ON?`; EXIT says no and nothing changes; MENU says yes and the screen goes dark at once
+- [ ] DARK MODE on: no screen light and no LED for a station heard, keys, PTT, an app (FKEY, FM RADIO), while transmitting, in the last 10 s before TX TIMEOUT and asleep; the station is heard; the flashlight lights neither from its key (locked or not), BUTTON MAP nor an app, and switching DARK MODE on puts it out (one NRFB V0.04, 2026-12-30: dark, and the flashlight key never lights it; the rest not reported yet)
+- [ ] DARK MODE on, BACKLIGHT 5S (one NRFB V0.04, 2026-12-30: the lock works; the rest not reported yet): 5 s after the last key a key does nothing; `*` held unlocks, and they lock again; PTT transmits unless LOCK PTT is on; after a restart the keys work until the light's time has run out
+- [x] DARK MODE on: MENU held shows the screen dimly, also with the keys locked, then it fades out about 5 s after the last key (one NRFB V0.04, 2026-12-30)
+- [x] DARK MODE on: MENU held peeks in the menu (the row neither moves nor opens) and in an app; `*` held during a peek unlocks, and the screen stays on while you walk through the menu (one NRFB V0.04, 2026-12-30)
+- [ ] DARK MODE on, SLEEP 1 MIN: once asleep, a MENU press wakes the radio and shows the screen at once
+- [ ] DARK MODE on: an update from the PC (Apps page or `tools/radio_update.py`) shows its question dimly, MENU accepts it, and the progress stays shown
+- [ ] DARK MODE on, switch the radio on with MENU held (one NRFB V0.04, 2026-12-30: it pauses; the rest not reported yet): it starts as usual, lit, `DARK MODE PAUSED`, LEDs and keys as usual; MENU, SYSTEM, DARK MODE shows ON and goes OFF at once; the next normal start is dark if it was left ON
+- [ ] DARK MODE on, switch the radio on with EXIT held (safe mode): the screen is lit
 - [ ] On the Apps and full-flash pages, follow a companion-app link in a card description or warning. It should first warn that you are leaving the site, showing the address. Continue opens it in a new tab, Cancel
       stays, and neither selects an app.
 

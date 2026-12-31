@@ -3,6 +3,8 @@
 #include <string.h>
 #include "driver/wire.h"
 uint8_t gRxAudio;
+static uint8_t s_dark_mode;
+static uint8_t s_pair_fixed;
 #include "radio/scanskip.h"
 #include "radio/scan.h"
 #include "lang/lang.h"
@@ -21,10 +23,10 @@ uint8_t gRxAudio;
 
 Vfo_t gVfo;
 StockSettings_t gStock;
+static bool keys_locked(void) { return gStock.raw[SET_KEY_LOCK] != 0; }   /* app.c's, without DARK MODE's own lock */
 static ScanSkip_t s_skip;
 static uint16_t s_vfo_mode[2], s_mode[2];
 static uint8_t s_display[2], s_ptt_latch;
-static uint8_t s_pair_fixed;
 static bool store_fail;
 static uint8_t s_zone[2], s_skip_time, s_active, s_entry_len;
 static bool s_one, s_mr, gAppsFlashOk = true, s_wait_release;
@@ -118,6 +120,27 @@ int main(void) {
     record[29] = 3; record[30] = 252;
     s_display[0] = s_display[1] = 0;
     assert(!display_load() && s_display[0] == 3 && s_display[1] == 3);
+    /* PAIR CODE: bit 2; 0 in older records */
+    assert(s_pair_fixed == 0);
+    s_pair_fixed = 1;
+    assert(mode_save() && record[29] == 7 && record[30] == 248);
+    s_pair_fixed = 0;
+    assert(!display_load() && s_pair_fixed == 1);
+    s_pair_fixed = 0;
+    assert(mode_save() && record[29] == 3);
+    /* DARK MODE: bit 4; 0 in older records */
+    assert(s_dark_mode == 0);
+    s_dark_mode = 1;
+    assert(mode_save() && record[29] == 19 && record[30] == 236);
+    gRxAudio = RX_AUDIO_WIRE; s_ptt_latch = 1;
+    assert(mode_save() && record[29] == (19 | 64 | 128) && record[30] == (uint8_t)~(19 | 64 | 128));
+    s_dark_mode = 0; gRxAudio = RX_AUDIO_AUTO; s_ptt_latch = 0;
+    assert(!display_load() && s_dark_mode == 1 && gRxAudio == RX_AUDIO_WIRE && s_ptt_latch == 1
+           && s_display[0] == 3 && s_display[1] == 3);
+    record[30] ^= 1;                     /* a bad record: off */
+    assert(!display_load() && s_dark_mode == 0);
+    record[29] = 3; record[30] = 252; gRxAudio = RX_AUDIO_AUTO; s_ptt_latch = 0;
+    assert(!display_load() && s_dark_mode == 0 && s_display[0] == 3 && s_display[1] == 3);
     gStock.raw[SET_DISP_A] = 1;
     assert(display_load() && s_display[0] == 1 && s_display[1] == 3);
     assert(mode_save());

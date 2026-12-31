@@ -182,7 +182,7 @@ static void audio(bool open)
 		(s_overlay || gVfo.mod == MOD_USB ? BK4819_AF_BB2 : RADIO_IsAm() ? BK4819_AF_AM : BK4819_AF_FM) :
 		BK4819_AF_MUTE);
 	IO_Amp(AUDIO_RX, open && !gRadioNoSpeaker);
-	IO_LedRx(open);
+	RADIO_LedRx(open);
 }
 
 /* ------------------------------------------------------------------------------------------- AM and USB
@@ -194,6 +194,10 @@ static void audio(bool open)
  * it is stopped (REG_7E bit 15, its place 3), and that place's gain (REG_13) is set here, every 10 ms. */
 bool gRadioAmFix;
 uint8_t gRadioMicTrim = 15;
+uint8_t gRadioLeds = 1;
+
+void RADIO_LedRx(bool on) { IO_LedRx(on && gRadioLeds); }
+void RADIO_LedTx(bool on) { IO_LedTx(on && gRadioLeds); }
 enum { D_FM, D_AM, D_FIX, D_USB };
 /* REG_13: bits 8-9 LNA short (0, -19, -24, -28 dB), 5-7 LNA, 3-4 mixer, 0-2 PGA; and the gain against 0x03BE, the usual one */
 static const struct { uint16_t reg; int16_t db; } GAIN[] = {
@@ -459,7 +463,7 @@ void RADIO_ProbeListen(uint32_t f)
 			s_listen = false;
 			BK4819_SetAF(BK4819_AF_MUTE);
 			IO_Amp(AUDIO_RX, false);
-			IO_LedRx(false);
+			RADIO_LedRx(false);
 		}
 		return;
 	}
@@ -475,7 +479,7 @@ void RADIO_ProbeListen(uint32_t f)
 	s_listen = true;
 	BK4819_SetAF(am ? BK4819_AF_AM : BK4819_AF_FM);
 	IO_Amp(AUDIO_RX, true);
-	IO_LedRx(true);
+	RADIO_LedRx(true);
 }
 
 uint16_t RADIO_ProbeLevel(void)
@@ -998,7 +1002,7 @@ bool RADIO_StartTx(void)
 	BK4819_TxMute(false);
 	BK4819_TxOn();
 	BK4819_SetPa(CALIB_PaBias(tx_freq(), gVfo.power), CALIB_PaGain(gVfo.power));
-	IO_LedTx(true);
+	RADIO_LedTx(true);
 	return true;
 }
 
@@ -1065,7 +1069,7 @@ static void cw_force_off(void)
 {
 	BK4819_WriteRegister(BK4819_REG_30, CW_PA_OFF_REG30);
 	BK4819_SetPa(0, 0);
-	IO_LedTx(false);
+	RADIO_LedTx(false);
 	s_cw_tx.keyed = false;
 }
 
@@ -1209,7 +1213,7 @@ bool RADIO_CwPrepare(void)
 		s_cw_tx.active = true;
 		s_rx_asleep = s_probe = s_listen = false;
 		s_probe_band = (Band_t)0xFF;
-		IO_LedTx(false);
+		RADIO_LedTx(false);
 	}
 	if (s_cw_tx.keyed)
 		return false;
@@ -1307,7 +1311,7 @@ bool RADIO_CwKeyTx(bool on)
 		if (!RADIO_CwCheckPll())
 			return false;
 		s_cw_tx.keyed = true;
-		IO_LedTx(true);
+		RADIO_LedTx(true);
 		return true;
 	}
 	cw_force_off();
@@ -1334,7 +1338,7 @@ void RADIO_EndTx(void)
 			cw_force_off();
 		else {
 			BK4819_SetPa(0, 0);
-			IO_LedTx(false);
+			RADIO_LedTx(false);
 		}
 		cw_restore();                  /* RX_Apply rebuilds mode, tone and squelch, but not these */
 		s_cw_tx.active = false;
@@ -1346,7 +1350,7 @@ void RADIO_EndTx(void)
 	BK4819_SetPa(0, 0);
 	BK4819_CssOff();
 	front_end(band_of(gVfo.freq), false);
-	IO_LedTx(false);
+	RADIO_LedTx(false);
 	s_state = RADIO_RX;
 	RADIO_Apply();
 }

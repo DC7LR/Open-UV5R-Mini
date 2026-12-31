@@ -1245,6 +1245,7 @@
 "The receiver sleeps part of the time when nothing happens.",
 "Screen off after this long.",
 "Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.",
+"On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.",
 "A short tap of PTT keeps transmitting; press PTT again to stop. Without a TX TIMEOUT it stops after 3 minutes.",
 "Where apps like P25, DMR and SSTV hear the receiver. Auto uses the wire mod if the radio has it, else the internal input: call details only, no decoded voice on the speaker.",
 "The key lock also locks PTT.",

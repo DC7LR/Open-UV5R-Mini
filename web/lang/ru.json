@@ -1329,5 +1329,6 @@
 "Allow": "Разрешить",
 "Buy me a coffee": "Угостите меня кофе",
 "1 install": "1 установка",
-"{0} installs": "Установок: {0}"
+"{0} installs": "Установок: {0}",
+"On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.": "Вкл. (рация сначала спрашивает): экран, светодиоды и фонарик не светятся, принятая станция ничего не зажигает, а клавиши блокируются через несколько секунд после последнего нажатия; для разблокировки удерживайте *. Удержание MENU показывает экран, в том числе в меню и приложениях, ещё 5 с после последней клавиши. Включите рацию, удерживая MENU, чтобы приостановить режим до выключения."
 }

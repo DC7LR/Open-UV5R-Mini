@@ -1329,5 +1329,6 @@
 "Allow": "İzin ver",
 "Buy me a coffee": "Bana bir kahve ısmarla",
 "1 install": "1 kurulum",
-"{0} installs": "{0} kurulum"
+"{0} installs": "{0} kurulum",
+"On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.": "Açık (telsiz önce sorar): ekran, LED’ler ve fener karanlık kalır, duyulan bir istasyon hiçbir şeyi yakmaz ve tuşlar son basıştan birkaç saniye sonra kilitlenir; açmak için * tuşunu basılı tutun. MENU basılı tutulunca ekran, menüde ve uygulamalarda da, son tuştan 5 sn sonrasına kadar görünür. Telsizi MENU basılıyken açarsanız kapatılana kadar duraklar."
 }

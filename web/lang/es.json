@@ -1329,5 +1329,6 @@
 "Allow": "Permitir",
 "Buy me a coffee": "Invítame a un café",
 "1 install": "1 instalación",
-"{0} installs": "{0} instalaciones"
+"{0} installs": "{0} instalaciones",
+"On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.": "Activado (la radio pregunta antes): la pantalla, los LED y la linterna quedan apagados, una estación recibida no enciende nada y las teclas se bloquean unos segundos después de la última; mantén * para desbloquear. Mantener MENU muestra la pantalla, también en el menú y en las apps, hasta 5 s después de la última tecla. Enciende la radio con MENU pulsado para pausarlo hasta apagarla."
 }

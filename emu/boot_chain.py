@@ -43,6 +43,7 @@ def main():
     ap.add_argument('--held', action='store_true')
     ap.add_argument('--equals', action='store_true')
     ap.add_argument('--exit', action='store_true', help='with --serve: EXIT held at power-on (safe mode)')
+    ap.add_argument('--menu', action='store_true', help='with --serve: MENU held at power-on (DARK MODE paused until switched off)')
     ap.add_argument('--ticks', type=int, default=3)
     ap.add_argument('--serve', action='store_true')
     ap.add_argument('--ble-link', action='store_true', help='with --serve: model Bluetooth monitor input; UART hex injects wired data')
@@ -227,7 +228,7 @@ def main():
     if a.serve:
         sys.stdout.reconfigure(errors='replace')   # a Russian build's bytes, on a console that has no letter for them
         ext = bytearray(open(a.ext, 'rb').read() if a.ext else bytes([255]) * 0x200000)
-        waiting, held = [], [8, 60] if a.exit else [0, 0]     # 8: KEY_EXIT
+        waiting, held = [], [8, 60] if a.exit else [5, 60] if a.menu else [0, 0]     # 8: KEY_EXIT, 5: KEY_MENU
         ble_in = bytearray()
         cable_paused = False
 

@@ -66,6 +66,13 @@ uint16_t     RADIO_Step(void);              /* gVfo's tuning step, 10 Hz units: 
 uint32_t     RADIO_StepTo(uint32_t f, int dir);   /* the next frequency on the step's grid above (dir > 0) or below f */
 extern bool  gRadioAmFix;                   /* AM FIX: the gain held where the AM demodulator isn't overloaded (app.c) */
 extern uint8_t gRadioMicTrim;                /* MIC GAIN: 0..30, 15 = as calibrated; each notch moves the chip's gain one step, 0.5 dB (radio.c) */
+/* DARK MODE (app.c) sets it 0: the red and the green LED stay dark, whatever would light them (receive, transmit,
+ * the blinks awake and asleep, an app). The pins are the core's (driver/io.c); outside it every LED write goes through
+ * these two, so the setting needs no core change. Off writes always pass. The flashlight follows it as well (the key in
+ * app.c, apps in app/light.c). */
+extern uint8_t gRadioLeds;                   /* 1 on (the default), 0 off */
+void         RADIO_LedRx(bool on);           /* the green LED, PB9 */
+void         RADIO_LedTx(bool on);           /* the red LED, PR0 */
 bool         RADIO_TxAllowed(void);
 const char  *RADIO_TxRefusalAt(uint32_t freq);   /* the same checks for a frequency the app asked for */
 const char  *RADIO_TxRefusal(void);        /* why transmit is refused here (for the screen), or 0 if allowed */
