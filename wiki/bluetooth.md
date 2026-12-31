@@ -15,6 +15,7 @@ speaker, not confirmed by a person and not tried with a phone.
 | Item | What it does |
 | --- | --- |
 | BLUETOOTH | ON keeps a link for paired phones and PCs, and brings it up at every start |
+| PAIR CODE | RANDOM makes a new pairing code each time. 123456 uses that code every time, so the code need not be read off the screen |
 | BLE SCAN | Devices around you, strongest first. `MENU` shows details, `1` switches active and passive, `0` clears |
 | BT BEACON | Makes the radio a beacon: its name, an iBeacon or a web address. `MENU` turns it on and off, `UP` and `DOWN` set the interval |
 | BT SERIAL | A terminal on the Bluetooth serial link. `MENU` types a line |
@@ -28,7 +29,9 @@ Each of these apps is on [Bluetooth apps](apps-bluetooth.md).
 
 Switching BLUETOOTH on in the menu lets a phone or PC pair for two minutes. `5` in BT SERIAL or BT CPS also
 puts the radio in pairing mode, for 60 seconds. On the phone or PC, pick the
-radio from the list and type the six digits the radio shows. Once a phone or PC has paired, the
+radio from the list and type the six digits the radio shows. PAIR CODE set to 123456 makes those digits
+123456 every time. With that set, anyone in range who knows it can pair while pairing mode is on, so
+leave it on RANDOM unless reading the code is a problem. Once a phone or PC has paired, the
 BLUETOOTH setting keeps the link, and an unpaired device is refused.
 
 The radio has a name of its own, set in MENU then SYSTEM then RADIO NAME, and each radio has its own

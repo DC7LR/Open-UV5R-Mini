@@ -40,4 +40,5 @@ void           BT_Quiet(bool on) { (void)on; }
 bool           BT_Pairable(void) { return false; }
 BT_PairState_t BT_PairState(void) { return BT_PAIR_NONE; }
 int32_t        BT_Passkey(void) { return -1; }
+void           BT_SetFixedPasskey(bool on) { (void)on; }
 void BT_WaitMs(uint32_t ms) { SYSTEM_DelayMs(ms); }

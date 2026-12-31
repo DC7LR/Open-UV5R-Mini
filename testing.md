@@ -4,6 +4,14 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## PAIR CODE 123456 (issue 365)
+
+- [ ] MENU, BLUETOOTH, PAIR CODE set to 123456. Switch BLUETOOTH off and on, pair a phone or PC that is
+      not paired yet: it asks for a code, 123456 pairs it, and the link works.
+- [ ] Switch the radio off and on: PAIR CODE still says 123456, and a second new pairing takes 123456.
+- [ ] PAIR CODE back to RANDOM: the next new pairing shows a code that is not 123456, and that code pairs.
+- [ ] The same with 5 in BT SERIAL or BT CPS for pairing mode.
+
 ## Issue counts, thumbs and the install count
 
 - [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version

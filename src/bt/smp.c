@@ -139,7 +139,7 @@ static struct {
 	uint8_t      ia[6], ra[6], iat, rat;
 	uint8_t      er[16];
 	SMP_Random_t rnd;
-	bool         pairable, need_key;
+	bool         pairable, need_key, fixed_passkey;
 	uint8_t      state;                  /* SmpState_t */
 	uint8_t      step;                   /* 0 nothing, 1 response sent, 2 confirm received, 3 random checked */
 	uint8_t      preq[7], pres[7];
@@ -176,9 +176,10 @@ static void ltk_for(uint16_t ediv, const uint8_t rand[8], uint8_t ltk[16])
 void SMP_Reset(const uint8_t ia[6], uint8_t iat, const uint8_t ra[6], uint8_t rat, const uint8_t er[16],
                SMP_Random_t rnd)
 {
-	bool pairable = S.pairable;
+	bool pairable = S.pairable, fixed = S.fixed_passkey;
 	zero((uint8_t *)&S, (int)sizeof S);
 	S.pairable = pairable;
+	S.fixed_passkey = fixed;
 	for (int i = 0; i < 6; i++) {
 		S.ia[i] = ia[i];
 		S.ra[i] = ra[i];
@@ -200,6 +201,7 @@ void SMP_Identity(const uint8_t irk[16], const uint8_t addr[6])
 }
 
 void SMP_NeedKey(bool on) { S.need_key = on; }
+void SMP_SetFixedPasskey(bool on) { S.fixed_passkey = on; }
 void SMP_SetPairable(bool on) { S.pairable = on; }
 bool SMP_Pairable(void) { return S.pairable; }
 SmpState_t SMP_State(void) { return (SmpState_t)S.state; }
@@ -244,10 +246,14 @@ int SMP_Input(const uint8_t *in, int len, uint8_t *out)
 		zero(S.tk, 16);
 		S.passkey = -1;
 		if ((auth & AUTH_MITM) && (io == 0x02 || io == 0x04)) {
-			uint8_t r[4];
-			S.rnd(r, 4);
-			S.passkey = (int32_t)(((uint32_t)r[0] | (uint32_t)r[1] << 8 | (uint32_t)r[2] << 16 |
-			                       (uint32_t)r[3] << 24) % 1000000u);
+			if (S.fixed_passkey)         /* PAIR CODE 123456: a code that need not be read off the screen */
+				S.passkey = 123456;
+			else {
+				uint8_t r[4];
+				S.rnd(r, 4);
+				S.passkey = (int32_t)(((uint32_t)r[0] | (uint32_t)r[1] << 8 | (uint32_t)r[2] << 16 |
+				                       (uint32_t)r[3] << 24) % 1000000u);
+			}
 			S.tk[0] = (uint8_t)S.passkey;
 			S.tk[1] = (uint8_t)(S.passkey >> 8);
 			S.tk[2] = (uint8_t)(S.passkey >> 16);

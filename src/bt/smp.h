@@ -44,6 +44,7 @@ int      SMP_Key(int i, uint8_t *out);
 /* after SMP_Reset: the key and (static random) address that are the radio's under any address; the key least significant byte first */
 void     SMP_Identity(const uint8_t irk[16], const uint8_t addr[6]);
 void     SMP_NeedKey(bool on);          /* after SMP_Reset: no pairing without a passkey */
+void     SMP_SetFixedPasskey(bool on);  /* passkey entry uses 123456 instead of a random code (MENU, PAIR CODE); kept over SMP_Reset */
 bool     SMP_IsEncrypted(void);
 
 typedef enum { SMP_IDLE, SMP_PAIRING, SMP_PAIRED, SMP_FAILED } SmpState_t;
