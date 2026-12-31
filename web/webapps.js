@@ -1,6 +1,7 @@
 // Web pages of apps: shown under the link bar while their app is open on the radio (docs/WEB-APPS.md).
 import { stayOn } from './lib/awake.js';
 import { keepKey, keepable, openApp, radioName, sendable } from './lib/webapp.js';
+import { t } from './lib/i18n.js';
 
 const $ = id => document.getElementById(id);
 let link = null, list = {}, shown = '', closed = '', timer = null, busy = () => false, asking = false, seen = 0, free = null;
@@ -28,6 +29,7 @@ async function show(name) {
     const html = await r.text();
     if (shown !== name) return;
     $('web-title').textContent = list[name].title || name;
+    $('web-title').setAttribute('translate', 'no');
     $('web-frame').srcdoc = html;
     $('web-app').hidden = false;
   } catch { if (shown === name) hide(); }
@@ -78,12 +80,12 @@ addEventListener('message', async e => {
   }
   if (!link || m?.radio !== 'send') return;
   const reply = o => f.contentWindow?.postMessage({ radio: 'reply', id: m.id, ...o }, '*');
-  if (busy()) return reply({ error: 'the radio is busy' });
-  if (!sendable(m.text)) return reply({ error: 'one line of up to 180 plain characters' });
+  if (busy()) return reply({ error: t('the radio is busy') });
+  if (!sendable(m.text)) return reply({ error: t('one line of up to 180 plain characters') });
   const l = link, name = shown;
   try {
     if (performance.now() - seen > 600) {      // is it still this app? asked at most twice a second
-      if (named(openApp(await l.cmd('state'))) !== name) return reply({ error: 'the app is not open on the radio' });
+      if (named(openApp(await l.cmd('state'))) !== name) return reply({ error: t('the app is not open on the radio') });
       seen = performance.now();
     }
     reply({ lines: await l.cmd('app ' + m.text) });

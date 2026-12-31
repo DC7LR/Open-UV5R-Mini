@@ -16,6 +16,7 @@
 // Calibration sits at 0xF000 (AGENTS.md rule 6).
 
 import { modeTable } from './modes.js';
+import { t } from './i18n.js';
 
 export const PROG_BAUD = 115200;
 export const HELLO_TEXT = 'PROGRAMCOLORPROU';
@@ -44,9 +45,9 @@ export const FREQ_SAVED_MAX = 99999999;
 export const HAM_BANDS = [[14400000, 14800000], [42000000, 45000000]];
 
 export const STEPS = [250, 500, 625, 1000, 1250, 2000, 2500, 5000, 10000, 833];   // src/radio/radio.c RADIO_Steps
-export const MODULATION = ['Auto', 'FM', 'AM', 'USB'];
+export const MODULATION = [t('Auto'), 'FM', 'AM', 'USB'];
 export const NO_SQUELCH = 15;       // a channel without its own: the radio uses the side's (app.c, over 9)
-export const PTT_ID = ['Off', 'At start', 'At end', 'Both'];
+export const PTT_ID = [t('Off'), t('At start'), t('At end'), t('Both')];
 
 /* ---------------------------------------------------------------------------------------------- bytes */
 
@@ -82,10 +83,10 @@ export function freqText(v) {
 
 // "145.5", "145.50000", "462.5625" or "145,5" as 10 Hz units; 0 for empty, -1 for text that is not a frequency.
 export function parseFreq(text) {
-  const t = String(text ?? '').trim().replace(',', '.');
-  if (!t) return 0;
-  if (!/^\d+(\.\d*)?$/.test(t)) return -1;
-  return Math.round(parseFloat(t) * 1e5);
+  const s = String(text ?? '').trim().replace(',', '.');
+  if (!s) return 0;
+  if (!/^\d+(\.\d*)?$/.test(s)) return -1;
+  return Math.round(parseFloat(s) * 1e5);
 }
 
 /* ---------------------------------------------------------------------------------------------- tones */
@@ -127,17 +128,17 @@ export function toneCode(t) {
 }
 
 // "Off", "88.5", "D023N", "D023I" as src/radio/tones.c TONE_Format writes them.
-export function toneText(t) {
-  const k = toneKind(t);
-  if (k === TONE_NONE) return 'Off';
-  if (k === TONE_CTCSS) return (t / 10).toFixed(1);
-  const c = toneCode(t);
+export function toneText(tone) {
+  const k = toneKind(tone);
+  if (k === TONE_NONE) return t('Off');
+  if (k === TONE_CTCSS) return (tone / 10).toFixed(1);
+  const c = toneCode(tone);
   return 'D' + ((c >> 6) & 7) + ((c >> 3) & 7) + (c & 7) + (k === TONE_DCS_I ? 'I' : 'N');
 }
 
 // Every tone the radio holds, as {value, label}: what a select lists.
 export function toneOptions() {
-  const out = [{ value: 0, label: 'Off' }];
+  const out = [{ value: 0, label: t('Off') }];
   for (const t of CTCSS) out.push({ value: t, label: (t / 10).toFixed(1) });
   DCS.forEach((c, i) => {
     const label = 'D' + ((c >> 6) & 7) + ((c >> 3) & 7) + (c & 7);
@@ -277,7 +278,7 @@ export function getChannel(cp, slot) {
 
 export function setChannel(cp, slot, ch) {
   if (slot < 0 || slot >= CHANNEL_COUNT) return false;
-  if (ch.name.length > 16 || /[^\x20-\x7E]/.test(ch.name)) throw new Error('Channel names hold up to 16 ASCII characters.');
+  if (ch.name.length > 16 || /[^\x20-\x7E]/.test(ch.name)) throw new Error(t('Channel names hold up to 16 ASCII characters.'));
   const rec = encodeChannel(ch, channelAt(cp, slot));
   cp.channels.set(rec, slot * CHANNEL_SIZE);
   cp.names.set(nameExtension(rec, ch.name), slot * 8);
@@ -329,9 +330,9 @@ export function crc16(bytes, crc = 0) {
 // An empty name, one over 12, or a character outside plain ASCII: the radio refuses a table with one.
 export function zoneNameProblem(name) {
   const s = String(name ?? '');
-  if (!s) return 'give the zone a name';
-  if (s.length > ZONE_NAME_LEN) return `the name holds ${ZONE_NAME_LEN} characters`;
-  if (/[^\x20-\x7E]/.test(s)) return 'the name is plain ASCII only';
+  if (!s) return t('give the zone a name');
+  if (s.length > ZONE_NAME_LEN) return t`the name holds ${ZONE_NAME_LEN} characters`;
+  if (/[^\x20-\x7E]/.test(s)) return t('the name is plain ASCII only');
   return '';
 }
 
@@ -376,12 +377,12 @@ export function decodeZones(area) {
 
 function zonesNormal(list) {
   const all = list || [];
-  if (all.length > ZONE_MAX) throw new Error(`the table holds ${ZONE_MAX} zones`);
+  if (all.length > ZONE_MAX) throw new Error(t`the table holds ${ZONE_MAX} zones`);
   const out = [];
   for (const z of all) {
     const name = String(z.name ?? '');
     const problem = zoneNameProblem(name);
-    if (problem) throw new Error(`zone ${out.length + 1}: ${problem}`);
+    if (problem) throw new Error(t`zone ${out.length + 1}: ${problem}`);
     const members = [...new Set(z.members || [])]
       .filter(n => Number.isInteger(n) && n >= 0 && n < CHANNEL_COUNT)
       .sort((x, y) => x - y);
@@ -498,11 +499,11 @@ export function dropZones(cp, slots) {
 /* ---------------------------------------------------------------------------------------------- validation */
 
 export function freqProblem(f) {
-  if (!f) return 'no frequency';
-  if (f < FREQ_MIN) return 'below 18 MHz';
-  if (f > FREQ_MAX) return 'above 1300 MHz';
-  if (f > FREQ_GAP_LO && f < FREQ_GAP_HI) return 'in the gap between 660 and 840 MHz';
-  if (f > FREQ_SAVED_MAX) return 'above 999.99999 MHz, which a channel cannot hold';
+  if (!f) return t('no frequency');
+  if (f < FREQ_MIN) return t('below 18 MHz');
+  if (f > FREQ_MAX) return t('above 1300 MHz');
+  if (f > FREQ_GAP_LO && f < FREQ_GAP_HI) return t('in the gap between 660 and 840 MHz');
+  if (f > FREQ_SAVED_MAX) return t('above 999.99999 MHz, which a channel cannot hold');
   return '';
 }
 
@@ -516,18 +517,18 @@ export function txBlock(ch, lock) {
   if (!lock || !ch.tx) return '';
   const f = ch.tx, { mode } = lock;
   if (mode === 'UNLOCKED') return '';
-  if (mode === 'LOCKED') return 'all transmit is off';
+  if (mode === 'LOCKED') return t('all transmit is off');
   // a build with one fixed region does not list REGION: the local service's name still tells it
   const region = lock.region || (/GMRS/.test(mode) ? 'US' : /PMR/.test(mode) ? 'EU/UK' : /CB/.test(mode) ? 'AU' : '');
   const wide = region === 'US' || region === 'AU';
   // region unknown: only claim a block outside the widest bands
   const bands = wide || !region ? [[14400000, 14800000], [42000000, 45000000]] : [[14400000, 14600000], [43000000, 44000000]];
   const ham = bands.some(([lo, hi]) => f >= lo && f < hi);
-  if (mode === 'HAM') return ham ? '' : 'not in an amateur band';
+  if (mode === 'HAM') return ham ? '' : t('not in an amateur band');
   if (mode.startsWith('HAM+') && ham) return '';
   const grid = (base, step, n) => f >= base && (f - base) % step === 0 && (f - base) / step < n;
-  const needs = () => (!ch.lowPower ? 'it needs low power' : !ch.narrow ? 'it needs narrow' : '');
-  const not = what => (mode.startsWith('HAM+') ? `not in an amateur band or on a ${what} channel` : `not a ${what} channel`);
+  const needs = () => (!ch.lowPower ? t('it needs low power') : !ch.narrow ? t('it needs narrow') : '');
+  const not = what => (mode.startsWith('HAM+') ? t`not in an amateur band or on a ${what} channel` : t`not a ${what} channel`);
   if (region === 'US') {
     if (grid(46256250, 2500, 7) || grid(46255000, 2500, 8) || grid(46755000, 2500, 8)) return '';
     return grid(46756250, 2500, 7) ? needs() : not('GMRS');
@@ -535,8 +536,8 @@ export function txBlock(ch, lock) {
   if (region === 'EU/UK') return grid(44600625, 1250, 16) ? needs() : not('PMR446');
   if (region === 'AU') {
     if (!grid(47642500, 1250, 80)) return not('UHF CB');
-    if (f >= 47693750 && f <= 47698750) return 'that UHF CB channel is for data only';
-    return ch.narrow ? '' : 'it needs narrow';
+    if (f >= 47693750 && f <= 47698750) return t('that UHF CB channel is for data only');
+    return ch.narrow ? '' : t('it needs narrow');
   }
   return '';
 }
@@ -553,21 +554,21 @@ export async function readTxLock(link) {
 export function validateChannel(ch, lock) {
   const errors = [], warnings = [];
   const p = freqProblem(ch.rx);
-  if (p) errors.push('Receive: ' + p + '.');
+  if (p) errors.push(t`Receive: ${p}.`);
   if (ch.tx) {
     const q = freqProblem(ch.tx);
-    if (q) errors.push('Transmit: ' + q + '.');
+    if (q) errors.push(t`Transmit: ${q}.`);
     else {
       const why = txBlock(ch, lock);
-      if (why) warnings.push(`Saved, but the radio will not transmit here: ${why} (its TX lock is ${lock.mode}).`);
+      if (why) warnings.push(t`Saved, but the radio will not transmit here: ${why} (its TX lock is ${lock.mode}).`);
     }
   }
-  if (ch.name.length > 16) errors.push('The name holds 16 characters.');
-  if (/[^\x20-\x7E]/.test(ch.name)) errors.push('The name is plain ASCII only.');
-  if (toneKind(ch.rxTone) === TONE_NONE && ch.rxTone) errors.push('The receive tone is not one the radio has.');
-  if (toneKind(ch.txTone) === TONE_NONE && ch.txTone) errors.push('The transmit tone is not one the radio has.');
-  if (ch.step >= STEPS.length) errors.push('The step is not one the radio has.');
-  if (ch.squelch > 9 && ch.squelch !== NO_SQUELCH) errors.push('The squelch is 0 to 9.');
+  if (ch.name.length > 16) errors.push(t('The name holds 16 characters.'));
+  if (/[^\x20-\x7E]/.test(ch.name)) errors.push(t('The name is plain ASCII only.'));
+  if (toneKind(ch.rxTone) === TONE_NONE && ch.rxTone) errors.push(t('The receive tone is not one the radio has.'));
+  if (toneKind(ch.txTone) === TONE_NONE && ch.txTone) errors.push(t('The transmit tone is not one the radio has.'));
+  if (ch.step >= STEPS.length) errors.push(t('The step is not one the radio has.'));
+  if (ch.squelch > 9 && ch.squelch !== NO_SQUELCH) errors.push(t('The squelch is 0 to 9.'));
   return { errors, warnings };
 }
 
@@ -575,32 +576,32 @@ export function validateChannel(ch, lock) {
 
 // Only settings whose byte and value list this page can confirm from src/app/app.c (SET_ITEMS) and
 // src/store/settings.h. Everything else in the 64 bytes is left exactly as it is.
-const onOff = ['Off', 'On'];
+const onOff = [t('Off'), t('On')];
 export const SETTINGS = [
-  { off: 0x00, name: 'Squelch', kind: 'number', min: 0, max: 9 },
-  { off: 0x01, name: 'Battery save', kind: 'list', options: onOff },
-  { off: 0x03, name: 'Backlight', kind: 'list', options: ['Always', '5 s', '10 s', '15 s', '20 s', '30 s', '1 min', '2 min', '5 min'] },
-  { off: 0x04, name: 'Dual watch', kind: 'list', options: onOff },
-  { off: 0x05, name: 'TX timeout', kind: 'list', options: ['Off', '15 s', '30 s', '45 s', '60 s', '75 s', '90 s', '105 s', '120 s', '135 s', '150 s', '165 s', '180 s'] },
-  { off: 0x06, name: 'Beep', kind: 'list', options: onOff },
-  { off: 0x09, name: 'Sidetone', kind: 'list', options: ['Off', 'Keys', 'PTT ID', 'Both'] },
-  { off: 0x0A, name: 'Scan mode', kind: 'list', options: ['Time', 'Carrier', 'Search'] },
-  { off: 0x0B, name: 'PTT ID (VFO)', kind: 'list', options: ['Off', 'At start', 'At end', 'Both'] },
+  { off: 0x00, name: t('Squelch'), kind: 'number', min: 0, max: 9 },
+  { off: 0x01, name: t('Battery save'), kind: 'list', options: onOff },
+  { off: 0x03, name: t('Backlight'), kind: 'list', options: [t('Always'), t('5 s'), t('10 s'), t('15 s'), t('20 s'), t('30 s'), t('1 min'), t('2 min'), t('5 min')] },
+  { off: 0x04, name: t('Dual watch'), kind: 'list', options: onOff },
+  { off: 0x05, name: t('TX timeout'), kind: 'list', options: [t('Off'), t('15 s'), t('30 s'), t('45 s'), t('60 s'), t('75 s'), t('90 s'), t('105 s'), t('120 s'), t('135 s'), t('150 s'), t('165 s'), t('180 s')] },
+  { off: 0x06, name: t('Beep'), kind: 'list', options: onOff },
+  { off: 0x09, name: t('Sidetone'), kind: 'list', options: [t('Off'), t('Keys'), t('PTT ID'), t('Both')] },
+  { off: 0x0A, name: t('Scan mode'), kind: 'list', options: [t('Time'), t('Carrier'), t('Search')] },
+  { off: 0x0B, name: t('PTT ID (VFO)'), kind: 'list', options: [t('Off'), t('At start'), t('At end'), t('Both')] },
   // Byte values retain stock's order; order controls only the menu presentation.
-  { off: 0x0D, name: 'Show A as', kind: 'list', options: ['Name', 'Freq', 'CH #'], order: [0, 2, 1] },
-  { off: 0x0E, name: 'Show B as', kind: 'list', options: ['Name', 'Freq', 'CH #'], order: [0, 2, 1] },
-  { off: 0x0F, name: 'Busy lock', kind: 'list', options: onOff },
-  { off: 0x10, name: 'Auto lock', kind: 'list', options: onOff },
-  { off: 0x14, name: 'Tail elimination', kind: 'list', options: onOff },
-  { off: 0x15, name: 'Repeater tail', kind: 'list', options: ['0 ms', '100 ms', '200 ms', '300 ms', '400 ms', '500 ms', '600 ms', '700 ms', '800 ms', '900 ms', '1000 ms'] },
-  { off: 0x17, name: 'Roger beep', kind: 'list', options: onOff },
-  { off: 0x18, name: 'Active side', kind: 'list', options: ['A', 'B'] },
-  { off: 0x1B, name: 'Key lock', kind: 'list', options: onOff },
-  { off: 0x3A, name: 'VOX', kind: 'list', options: onOff },
-  { off: 0x02, name: 'VOX level', kind: 'list', options: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
-  { off: 0x20, name: 'VOX delay', kind: 'list', options: ['500 ms', '600 ms', '700 ms', '800 ms', '900 ms', '1000 ms', '1100 ms', '1200 ms', '1300 ms', '1400 ms', '1500 ms', '1600 ms', '1700 ms', '1800 ms', '1900 ms', '2000 ms'] },
-  { off: 0x39, name: 'DTMF hold', kind: 'list', options: ['3 s', '4 s', '5 s', '6 s', '7 s', '8 s', '9 s', '10 s'] },
-  { off: 0x21, name: 'Menu exit', kind: 'list', options: ['5 s', '10 s', '15 s', '20 s', '25 s', '30 s', '35 s', '40 s', '45 s', '50 s', '60 s'] },
+  { off: 0x0D, name: t('Show A as'), kind: 'list', options: [t('Name'), t('Freq'), t('CH #')], order: [0, 2, 1] },
+  { off: 0x0E, name: t('Show B as'), kind: 'list', options: [t('Name'), t('Freq'), t('CH #')], order: [0, 2, 1] },
+  { off: 0x0F, name: t('Busy lock'), kind: 'list', options: onOff },
+  { off: 0x10, name: t('Auto lock'), kind: 'list', options: onOff },
+  { off: 0x14, name: t('Tail elimination'), kind: 'list', options: onOff },
+  { off: 0x15, name: t('Repeater tail'), kind: 'list', options: [t('0 ms'), t('100 ms'), t('200 ms'), t('300 ms'), t('400 ms'), t('500 ms'), t('600 ms'), t('700 ms'), t('800 ms'), t('900 ms'), t('1000 ms')] },
+  { off: 0x17, name: t('Roger beep'), kind: 'list', options: onOff },
+  { off: 0x18, name: t('Active side'), kind: 'list', options: ['A', 'B'] },
+  { off: 0x1B, name: t('Key lock'), kind: 'list', options: onOff },
+  { off: 0x3A, name: t('VOX'), kind: 'list', options: onOff },
+  { off: 0x02, name: t('VOX level'), kind: 'list', options: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { off: 0x20, name: t('VOX delay'), kind: 'list', options: [t('500 ms'), t('600 ms'), t('700 ms'), t('800 ms'), t('900 ms'), t('1000 ms'), t('1100 ms'), t('1200 ms'), t('1300 ms'), t('1400 ms'), t('1500 ms'), t('1600 ms'), t('1700 ms'), t('1800 ms'), t('1900 ms'), t('2000 ms')] },
+  { off: 0x39, name: t('DTMF hold'), kind: 'list', options: [t('3 s'), t('4 s'), t('5 s'), t('6 s'), t('7 s'), t('8 s'), t('9 s'), t('10 s')] },
+  { off: 0x21, name: t('Menu exit'), kind: 'list', options: [t('5 s'), t('10 s'), t('15 s'), t('20 s'), t('25 s'), t('30 s'), t('35 s'), t('40 s'), t('45 s'), t('50 s'), t('60 s')] },
 ];
 
 export function setSetting(cp, def, value) {
@@ -609,16 +610,16 @@ export function setSetting(cp, def, value) {
 }
 
 export function settingText(def, value) {
-  if (def.kind === 'number') return value <= def.max ? String(value) : `Unknown (${value})`;
-  return value < def.options.length ? def.options[value] : `Unknown (${value})`;
+  if (def.kind === 'number') return value <= def.max ? String(value) : t`Unknown (${value})`;
+  return value < def.options.length ? def.options[value] : t`Unknown (${value})`;
 }
 
 /* ---------------------------------------------------------------------------------------------- DTMF, ANI */
 
 export const DTMF_CODES = '0123456789ABCD*#';
 export const SEPARATORS = ['A', 'B', 'C', 'D', '*', '#'];
-export const GROUP_CODES = ['None', 'A', 'B', 'C', 'D', '*', '#'];
-export const DTMF_TIMES = ['50 ms', '100 ms', '200 ms', '300 ms', '400 ms', '500 ms'];   // radio/dtmfseq.h
+export const GROUP_CODES = [t('None'), 'A', 'B', 'C', 'D', '*', '#'];
+export const DTMF_TIMES = [t('50 ms'), t('100 ms'), t('200 ms'), t('300 ms'), t('400 ms'), t('500 ms')];   // radio/dtmfseq.h
 
 // A code list holds 0-15 (0-9, A-D, *, #), 0xFF ending (radio/dtmfseq.h), the ID at 0xA000 as the two lists at
 // 0xA180 and 0xA190 (store/settings.h).
@@ -744,7 +745,7 @@ const extOf = rec => rec[0] !== 0xFF && ((0x5A ^ sum8(rec, 16)) & 0xFF) === rec[
 // The mode of a channel: its entry in cp.modes, {unknown: true} for a number nobody has a name for, null: none.
 export function modeOfChannel(cp, ch) {
   if (!ch?.hasExt || !ch.mode) return null;
-  return cp.modes?.find(m => m.id === ch.mode && m.idx === ch.modeIdx) || { unknown: true, id: ch.mode, idx: ch.modeIdx, name: `App mode ${ch.mode}` };
+  return cp.modes?.find(m => m.id === ch.mode && m.idx === ch.modeIdx) || { unknown: true, id: ch.mode, idx: ch.modeIdx, name: t`App mode ${ch.mode}` };
 }
 
 // ch gets a mode (an entry of cp.modes), or with null none. The radio plays FM while the app is not there.
@@ -792,7 +793,7 @@ export function missingModes(cp) {
   const n = {};
   for (const { ch } of channelList(cp)) { const m = modeOfChannel(cp, ch); if (m && !m.have) n[m.name] = (n[m.name] || 0) + 1; }
   const list = Object.entries(n).map(([k, v]) => `${k} (${v})`);
-  return list.length ? `Not in the radio: ${list.join(', ')}. Those channels keep their mode and play FM until the app is installed.` : '';
+  return list.length ? t`Not in the radio: ${list.join(', ')}. Those channels keep their mode and play FM until the app is installed.` : '';
 }
 
 export function sameCodeplug(a, b) {
@@ -881,13 +882,13 @@ export function changeSummary(radio, edited) {
 }
 
 export function summaryText(s) {
-  const parts = [`${s.added} channel${s.added === 1 ? '' : 's'} added`,
-    `${s.changed} changed`, `${s.removed} removed`];
-  if (s.zones) parts.push(`${s.zones} zone${s.zones === 1 ? '' : 's'} changed`);
-  if (s.settings) parts.push(`${s.settings} setting byte${s.settings === 1 ? '' : 's'} changed`);
-  if (s.vfo) parts.push('the VFOs changed');
-  if (s.dtmf) parts.push('DTMF or ANI changed');
-  return `${parts.join(', ')}. ${s.blocks} block${s.blocks === 1 ? '' : 's'} written.`;
+  const parts = [t`${s.added} channel${s.added === 1 ? '' : 's'} added`,
+    t`${s.changed} changed`, t`${s.removed} removed`];
+  if (s.zones) parts.push(t`${s.zones} zone${s.zones === 1 ? '' : 's'} changed`);
+  if (s.settings) parts.push(t`${s.settings} setting byte${s.settings === 1 ? '' : 's'} changed`);
+  if (s.vfo) parts.push(t('the VFOs changed'));
+  if (s.dtmf) parts.push(t('DTMF or ANI changed'));
+  return t`${parts.join(', ')}. ${s.blocks} block${s.blocks === 1 ? '' : 's'} written.`;
 }
 
 /* ---------------------------------------------------------------------------------------------- the cable */
@@ -926,8 +927,12 @@ async function readN(link, n, ms) {
 
 async function readAck(link, what, ms = 3000) {
   const r = await readN(link, 1, ms);
-  if (!r.length) throw new Error(`no answer ${what}`);
-  if (r[0] !== ACK) throw new Error(`the radio refused ${what} (0x${r[0].toString(16)}). Is the radio built with saving?`);
+  if (!r.length) throw new Error(t`no answer ${what}`);
+  if (r[0] !== ACK) {
+    const err = new Error(t`the radio refused ${what} (0x${r[0].toString(16)}). Is the radio built with saving?`);
+    err.refused = true;
+    throw err;
+  }
 }
 
 // The radio looks for the hello in its main loop (src/app/program.c PROGRAM_Poll).
@@ -940,18 +945,16 @@ export async function hello(link, log = () => {}) {
     // wait long enough for a slow link, and throw away whatever else comes before the first block is asked for.
     const r = await readN(link, 1, link.link?.ble ? 3500 : 1500);
     if (r.includes(ACK)) { await quiet(link); return true; }
-    log(`no answer to the hello (try ${i + 1} of 4)`);
+    log(t`no answer to the hello (try ${i + 1} of 4)`);
   }
-  if (link.link?.ble) throw new Error('The radio did not answer over Bluetooth. On the radio open MENU, BLUETOOTH, '
-    + 'BT CPS (older copies: BT CHIRP) and leave it open, then try again. Newer firmware answers without it.');
-  throw new Error('The radio did not answer. It has to be on and running Open-UV5R-Mini, on its main screen, with ' +
-    'the cable in. Another program may hold the cable.');
+  if (link.link?.ble) throw new Error(t('The radio did not answer over Bluetooth. On the radio open MENU, BLUETOOTH, BT CPS (older copies: BT CHIRP) and leave it open, then try again. Newer firmware answers without it.'));
+  throw new Error(t('The radio did not answer. It has to be on and running Open-UV5R-Mini, on its main screen, with the cable in. Another program may hold the cable.'));
 }
 
 export async function end(link) { try { await link.write(new Uint8Array([0x45])); } catch { /* it ends on quiet too */ } }
 
 export async function readBlock(link, addr, len) {
-  if (!((addr === 0x9040 || addr === 0x9044) && len === 4) && (!writeAllowed(addr, len) || addr + len > 0x10000)) throw new Error(`refusing to read 0x${addr.toString(16)}`);
+  if (!((addr === 0x9040 || addr === 0x9044) && len === 4) && (!writeAllowed(addr, len) || addr + len > 0x10000)) throw new Error(t`refusing to read 0x${addr.toString(16)}`);
   const head = [0x52, addr >> 8, addr & 0xFF, len];
   let got = new Uint8Array(0);
   for (let tryN = 0; tryN < 3; tryN++) {
@@ -972,7 +975,7 @@ export async function readBlock(link, addr, len) {
     await quiet(link);
   }
   const seen = [...got.subarray(0, 8)].map(v => v.toString(16).padStart(2, '0')).join(' ');
-  throw new Error(`no good answer for the read at 0x${addr.toString(16)} (${got.length} bytes came${seen ? ': ' + seen : ''})`);
+  throw new Error(t`no good answer for the read at 0x${addr.toString(16)} (${got.length} bytes came${seen ? ': ' + seen : ''})`);
 }
 
 // until nothing has come for 300 ms (3 s at most)
@@ -987,8 +990,8 @@ async function quiet(link) {
 
 export async function writeBlock(link, addr, data) {
   if (addr >= 0xD000 && addr < 0xF000 && !longNameLinks.has(link) && !await hasLongNames(link))
-    throw new Error('refusing long-name write: this radio has no 16-character name extension');
-  if (!writeAllowed(addr, data.length)) throw new Error(`refusing to write 0x${addr.toString(16)}`);
+    throw new Error(t('refusing long-name write: this radio has no 16-character name extension'));
+  if (!writeAllowed(addr, data.length)) throw new Error(t`refusing to write 0x${addr.toString(16)}`);
   const f = new Uint8Array(4 + data.length);
   f.set([0x57, addr >> 8, addr & 0xFF, data.length]);
   f.set(scramble(data), 4);
@@ -997,9 +1000,8 @@ export async function writeBlock(link, addr, data) {
     await readAck(link, `the block at 0x${addr.toString(16)}`);
   } catch (e) {
     const zs = AREAS.zones;
-    if (/refused/.test(e.message) && addr >= zs.addr && addr + data.length <= zs.addr + zs.len) {
-      throw new Error(`The radio refused the zone block at 0x${addr.toString(16)}: its firmware has no zones. ` +
-        'Update the system on the Apps page, then write again.');
+    if ((e.refused || /refused/.test(e.message)) && addr >= zs.addr && addr + data.length <= zs.addr + zs.len) {
+      throw new Error(t`The radio refused the zone block at 0x${addr.toString(16)}: its firmware has no zones. Update the system on the Apps page, then write again.`);
     }
     throw e;
   }
@@ -1047,11 +1049,11 @@ async function hasLongNames(link) {
 export async function writeChanges(link, changes, { progress = () => {}, readBack = true, log = () => {} } = {}) {
   await reopen(link, log);
   if (changes.some(c => c.addr >= 0xD000 && c.addr < 0xF000) && !await hasLongNames(link))
-    throw new Error('This radio does not support 16-character names. Enable the 16-character names option when building its firmware.');
+    throw new Error(t('This radio does not support 16-character names. Enable the 16-character names option when building its firmware.'));
   for (let i = 0; i < changes.length; i++) {
     const c = changes[i];
     await writeBlock(link, c.addr, c.data);
-    if (log && i % 25 === 0) log(`written 0x${c.addr.toString(16)}`);
+    if (log && i % 25 === 0) log(t`written 0x${c.addr.toString(16)}`);
     progress((i + 1) / changes.length);
   }
   if (readBack) {
@@ -1059,7 +1061,7 @@ export async function writeChanges(link, changes, { progress = () => {}, readBac
     for (const c of changes) {
       const back = await readBlock(link, c.addr, c.data.length);
       for (let i = 0; i < c.data.length; i++) {
-        if (back[i] !== c.data[i]) throw new Error(`the read back differs at 0x${(c.addr + i).toString(16)}`);
+        if (back[i] !== c.data[i]) throw new Error(t`the read back differs at 0x${(c.addr + i).toString(16)}`);
       }
     }
   }
@@ -1162,10 +1164,10 @@ function dcsFromText(code, reversed) {
 // without a usable Location. Cross tones are not imported: the generic CSV has no CrossMode.
 export function channelsFromCsv(text) {
   const rows = csvRows(String(text ?? ''));
-  if (!rows.length) throw new Error('the file is empty');
+  if (!rows.length) throw new Error(t('the file is empty'));
   const head = rows.shift().map(h => h.trim().toLowerCase());
   if (!['location', 'name', 'frequency'].every(k => head.includes(k))) {
-    throw new Error('this is not a CHIRP CSV file: no Location, Name and Frequency columns');
+    throw new Error(t('this is not a CHIRP CSV file: no Location, Name and Frequency columns'));
   }
   const at = k => head.indexOf(k);
   const get = (row, k) => (at(k) >= 0 ? (row[at(k)] ?? '').trim() : '');
@@ -1268,15 +1270,15 @@ export function toBackup(cp, note = '') {
 }
 
 export function fromBackup(obj) {
-  if (!obj || obj.format !== BACKUP_FORMAT) throw new Error('this is not a CPS backup file');
-  if (obj.version !== 1 && obj.version !== 2) throw new Error(`a backup of version ${obj.version}, not 1 or 2`);
+  if (!obj || obj.format !== BACKUP_FORMAT) throw new Error(t('this is not a CPS backup file'));
+  if (obj.version !== 1 && obj.version !== 2) throw new Error(t`a backup of version ${obj.version}, not 1 or 2`);
   const cp = blankCodeplug();
   for (const [k, area] of Object.entries(AREAS)) {
     // a backup from before the zone table opened: no zones (FF) rather than a file that will not load
     if (typeof obj.areas?.[k] !== 'string' && (k === 'zones' || (k === 'names' && obj.version === 1))) continue;
-    if (typeof obj.areas?.[k] !== 'string') throw new Error(`the backup has no ${k}`);
+    if (typeof obj.areas?.[k] !== 'string') throw new Error(t`the backup has no ${k}`);
     const b = b64decode(obj.areas[k]);
-    if (b.length !== area.len) throw new Error(`the backup's ${k} is ${b.length} bytes, not ${area.len}`);
+    if (b.length !== area.len) throw new Error(t`the backup's ${k} is ${b.length} bytes, not ${area.len}`);
     cp[k] = b;
   }
   cp.source = obj.note || 'file';
@@ -1290,21 +1292,21 @@ export function fromBackup(obj) {
 
 // Receive-only where the public may not transmit: NOAA, FRS, GMRS by default, MURS by default, marine.
 export const PRESETS = [
-  { id: 'noaa', name: 'NOAA weather (receive only)', rxOnly: true, note: 'Seven weather channels, receive only.',
+  { id: 'noaa', name: t('NOAA weather (receive only)'), rxOnly: true, note: t('Seven weather channels, receive only.'),
     channels: [['WX1', 16240000], ['WX2', 16242500], ['WX3', 16245000], ['WX4', 16247500], ['WX5', 16250000],
       ['WX6', 16252500], ['WX7', 16255000]] },
-  { id: 'call', name: '2 m and 70 cm calling', rxOnly: false, note: 'The national simplex calling frequencies.',
+  { id: 'call', name: t('2 m and 70 cm calling'), rxOnly: false, note: t('The national simplex calling frequencies.'),
     channels: [['CALL 2M', 14652000], ['CALL 70', 44600000]] },
-  { id: 'frs', name: 'FRS (receive only)', rxOnly: true, note: 'The 22 US FRS channels, receive only.',
+  { id: 'frs', name: t('FRS (receive only)'), rxOnly: true, note: t('The 22 US FRS channels, receive only.'),
     channels: [46256250, 46258750, 46261250, 46263750, 46266250, 46268750, 46271250, 46756250, 46758750, 46761250,
       46763750, 46766250, 46768750, 46771250, 46255000, 46257500, 46260000, 46262500, 46265000, 46267500, 46270000,
       46272500].map((f, i) => ['FRS ' + (i + 1), f]) },
-  { id: 'gmrs', name: 'GMRS (receive only)', rxOnly: true, note: 'The 16 US GMRS channels, receive only.',
+  { id: 'gmrs', name: t('GMRS (receive only)'), rxOnly: true, note: t('The 16 US GMRS channels, receive only.'),
     channels: [46255000, 46257500, 46260000, 46262500, 46265000, 46267500, 46270000, 46272500, 46755000, 46757500,
       46760000, 46762500, 46765000, 46767500, 46770000, 46772500].map((f, i) => ['GMRS ' + (i + 1), f]) },
-  { id: 'murs', name: 'MURS (receive only)', rxOnly: true, note: 'The 5 US MURS channels, receive only.',
+  { id: 'murs', name: t('MURS (receive only)'), rxOnly: true, note: t('The 5 US MURS channels, receive only.'),
     channels: [15182000, 15188000, 15194000, 15457000, 15460000].map((f, i) => ['MURS ' + (i + 1), f]) },
-  { id: 'marine', name: 'Marine VHF (receive only)', rxOnly: true, note: 'Channels 1 to 17, receive only.',
+  { id: 'marine', name: t('Marine VHF (receive only)'), rxOnly: true, note: t('Channels 1 to 17, receive only.'),
     channels: [15605000, 15610000, 15615000, 15620000, 15625000, 15630000, 15635000, 15640000, 15645000, 15650000,
       15655000, 15660000, 15665000, 15670000, 15675000, 15680000, 15685000].map((f, i) => ['MAR ' + (i + 1), f]) },
 ];

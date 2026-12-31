@@ -2,22 +2,23 @@
 // USER_APP line, or a folder whose manifest.json lists several files (docs/MAKE-APPS.md); there is no list to keep. Used by sources.js and tests/repos_host.mjs.
 import { nameOf, versionOf, authorOf, AUTHOR } from './userapp.js';
 import { splitFiles, joinFiles, mainOf, checkNames, isCode } from './appfiles.js';
+import { t } from './i18n.js';
 
 export const MAX_FILES = 60, MAX_CODE = 200000;
 
 // "owner/repo", "https://github.com/owner/repo", ".../tree/branch/folder" -> {owner, name, ref, path}; throws
 export function parseRepo(text) {
-  let t = text.trim().replace(/^git@github\.com:/i, '').replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '');
-  if (/^[a-z]+:\/\//i.test(t)) throw new Error('only GitHub repositories work');
-  t = t.replace(/[?#].*$/, '').replace(/\/+$/, '');
-  const w = t.split('/');
+  let s = text.trim().replace(/^git@github\.com:/i, '').replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '');
+  if (/^[a-z]+:\/\//i.test(s)) throw new Error(t('only GitHub repositories work'));
+  s = s.replace(/[?#].*$/, '').replace(/\/+$/, '');
+  const w = s.split('/');
   const owner = w[0], name = (w[1] || '').replace(/\.git$/i, '');
-  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(owner || '') || !/^[\w.-]{1,100}$/.test(name) || name === '.' || name === '..') throw new Error('paste a link like https://github.com/someone/apps');
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(owner || '') || !/^[\w.-]{1,100}$/.test(name) || name === '.' || name === '..') throw new Error(t('paste a link like https://github.com/someone/apps'));
   let ref = '', path = '';
   if (w[2] === 'tree' || w[2] === 'blob') { ref = w[3] || ''; path = w.slice(4).join('/'); }
-  else if (w.length > 2) throw new Error('paste the repository\'s own link, or one of its folders');
-  if (ref && !/^[\w.-]{1,100}$/.test(ref)) throw new Error('that branch name does not work here');
-  if (path.split('/').includes('..')) throw new Error('that folder does not work here');
+  else if (w.length > 2) throw new Error(t('paste the repository\'s own link, or one of its folders'));
+  if (ref && !/^[\w.-]{1,100}$/.test(ref)) throw new Error(t('that branch name does not work here'));
+  if (path.split('/').includes('..')) throw new Error(t('that folder does not work here'));
   return { owner, name, ref, path: decodeURI(path) };
 }
 export const repoName = r => `${r.owner}/${r.name}` + (r.ref ? ` (${r.ref}${r.path ? ', ' + r.path : ''})` : '');
@@ -28,9 +29,9 @@ export const sameRepo = (a, b) => repoUrl(a).toLowerCase() === repoUrl(b).toLowe
 // end, so that the compiler's line numbers stay. Throws when it is not one
 export function applyManifest(code, man) {
   const m = typeof man === 'string' ? JSON.parse(man) : man, s = v => `"${String(v).replace(/["\\\n\r]/g, "'")}"`;
-  if (!m || typeof m !== 'object' || !m.name || !m.version) throw new Error('manifest.json: name and version are missing');
-  if (m.name !== nameOf(code)) throw new Error(`manifest.json says ${m.name}, the source ${nameOf(code)}`);
-  if (m.author !== undefined && !AUTHOR.test(String(m.author))) throw new Error('manifest.json: author is one GitHub username with an @, like "@octocat"');
+  if (!m || typeof m !== 'object' || !m.name || !m.version) throw new Error(t('manifest.json: name and version are missing'));
+  if (m.name !== nameOf(code)) throw new Error(t`manifest.json says ${m.name}, the source ${nameOf(code)}`);
+  if (m.author !== undefined && !AUTHOR.test(String(m.author))) throw new Error(t('manifest.json: author is one GitHub username with an @, like "@octocat"'));
   const out = [['VERSION', s(m.version)]];
   for (const [k, w] of [['title', 'TITLE'], ['category', 'CATEGORY'], ['description', 'ABOUT'], ['news', 'NEWS'], ['needs', 'NEEDS'], ['system', 'SYSTEM'], ['warning', 'WARN'], ['mod', 'MOD'], ['modTried', 'MOD_TRIED'], ['author', 'AUTHOR']]) if (m[k]) out.push([w, s(m[k])]);
   if (m.id) out.push(['ID', String(+m.id)]);
@@ -45,9 +46,9 @@ export function applyManifest(code, man) {
 export function sourceList(man) {
   const m = typeof man === 'string' ? JSON.parse(man) : man;
   if (m?.sources === undefined) return null;
-  if (!Array.isArray(m.sources) || !m.sources.every(n => typeof n === 'string')) throw new Error('manifest.json: sources is a list of file names');
+  if (!Array.isArray(m.sources) || !m.sources.every(n => typeof n === 'string')) throw new Error(t('manifest.json: sources is a list of file names'));
   checkNames(m.sources);
-  if (!isCode(m.sources[0])) throw new Error('manifest.json: the first of sources is the file with USER_APP');
+  if (!isCode(m.sources[0])) throw new Error(t('manifest.json: the first of sources is the file with USER_APP'));
   return m.sources;
 }
 
@@ -65,10 +66,10 @@ export function aboutOf(code, name) {
 
 async function api(get, path) {
   const r = await get('https://api.github.com/repos/' + path, { cache: 'no-cache', headers: { Accept: 'application/vnd.github+json' } });
-  if (r.status === 404 || r.status === 409 || r.status === 422) throw new Error('GitHub has no such repository or branch, or it is empty or private');
+  if (r.status === 404 || r.status === 409 || r.status === 422) throw new Error(t('GitHub has no such repository or branch, or it is empty or private'));
   if (r.status === 403 || r.status === 429) {
     const reset = +r.headers.get('x-ratelimit-reset');
-    throw new Error('GitHub\'s limit for pages like this one (60 requests an hour) is used up.' + (reset ? ' Try again after ' + new Date(reset * 1000).toLocaleTimeString() + '.' : ''));
+    throw new Error(t`GitHub's limit for pages like this one (60 requests an hour) is used up.${reset ? t` Try again after ${new Date(reset * 1000).toLocaleTimeString()}.` : ''}`);
   }
   if (!r.ok) throw new Error(`GitHub: ${r.status}`);
   return r.json();
@@ -87,9 +88,9 @@ export async function fetchRepo(repo, get = (u, o) => fetch(u, o), known = [], m
   const blobs = tree.tree.filter(t => t.type === 'blob' && t.mode !== '120000' && t.path.startsWith(under));
   let list = blobs.filter(t => isCode(t.path)), skipped = [];
   const dir = p => p.slice(0, p.lastIndexOf('/') + 1), mans = new Map(blobs.filter(t => /(^|\/)manifest\.json$/.test(t.path) && t.size < 20000).map(t => [dir(t.path), t.path]));
-  for (const t of list.filter(x => x.size > MAX_CODE)) skipped.push({ path: t.path, why: 'too long' });
+  for (const f of list.filter(x => x.size > MAX_CODE)) skipped.push({ path: f.path, why: t('too long') });
   list = list.filter(x => x.size <= MAX_CODE);
-  if (list.length > max) { skipped.push({ path: `${list.length - max} files`, why: `at most ${max} are looked at` }); list = list.slice(0, max); }
+  if (list.length > max) { skipped.push({ path: `${list.length - max} files`, why: t`at most ${max} are looked at` }); list = list.slice(0, max); }
   const codes = new Array(list.length), raw = async path => {
     const r = await get(`https://raw.githubusercontent.com/${head}/${c.sha}/${path.split('/').map(encodeURIComponent).join('/')}`);
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
@@ -106,8 +107,8 @@ export async function fetchRepo(repo, get = (u, o) => fetch(u, o), known = [], m
         if (names) {                                   // a folder of several files
           if (!names.includes(here)) { codes[i] = ''; continue; }
           const size = n => blobs.find(b => b.path === at + n)?.size;
-          for (const n of names) if (size(n) === undefined) throw new Error(`manifest.json: there is no ${n}`);
-          if (names.reduce((a, n) => a + size(n), 0) > MAX_CODE) throw new Error('too long');
+          for (const n of names) if (size(n) === undefined) throw new Error(t`manifest.json: there is no ${n}`);
+          if (names.reduce((a, n) => a + size(n), 0) > MAX_CODE) throw new Error(t('too long'));
           const texts = await Promise.all(names.map(n => n === here ? codes[i] : raw(at + n)));
           codes[i] = joinFiles(names.map((name, k) => ({ name, text: texts[k] })));
           if (mainOf(splitFiles(codes[i])).name !== here) { codes[i] = ''; continue; }   // it is there once, with its own file's path
@@ -118,15 +119,15 @@ export async function fetchRepo(repo, get = (u, o) => fetch(u, o), known = [], m
     }
   }));
   const apps = [];
-  list.forEach((t, i) => {
+  list.forEach((f, i) => {
     const name = nameOf(codes[i]);
     if (!name) return;                              // some other C file
-    if (apps.some(a => a.name === name)) { skipped.push({ path: t.path, why: `there is a ${name} already` }); return; }
-    try { apps.push({ name, ver: versionOf(codes[i]), author: authorOf(codes[i]), about: aboutOf(codes[i], name), path: t.path, code: codes[i] }); }
-    catch (e) { skipped.push({ path: t.path, why: e.message }); }
+    if (apps.some(a => a.name === name)) { skipped.push({ path: f.path, why: t`there is a ${name} already` }); return; }
+    try { apps.push({ name, ver: versionOf(codes[i]), author: authorOf(codes[i]), about: aboutOf(codes[i], name), path: f.path, code: codes[i] }); }
+    catch (e) { skipped.push({ path: f.path, why: e.message }); }
   });
   apps.sort((a, b) => a.name < b.name ? -1 : 1);
-  if (tree.truncated) skipped.push({ path: 'some files', why: 'GitHub sent only part of the list' });
+  if (tree.truncated) skipped.push({ path: 'some files', why: t('GitHub sent only part of the list') });
   return { sha: c.sha, time, date: (c.commit?.committer?.date || '').slice(0, 10), apps, skipped };
 }
 

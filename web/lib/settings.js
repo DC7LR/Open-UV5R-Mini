@@ -3,6 +3,7 @@
 // link: lib/remote.js's SerialRemote or BleRemote.
 import { PIC_BYTES } from './radio.js';
 import { parseFontHeader } from './fontpack.js';
+import { t } from './i18n.js';
 
 const LINE = 96;                         // picture bytes a line
 const FONT_SLOT = 2048, FONT_LINE = 96;  // a channel-name font's slot, and a 'font w' line (src/ui/userfont.h)
@@ -15,7 +16,7 @@ async function cmd(link, line, ms = 5000) {
 export async function readConf(link) {
   let lines;
   try { lines = await link.cmd('set'); } catch (e) {
-    if (e.message.startsWith('err')) throw new NoSettings('this firmware does not list its settings');
+    if (e.message.startsWith('err')) throw new NoSettings(t('this firmware does not list its settings'));
     throw e;
   }
   const c = { save: false, boot: 0, font: 0, sections: [] };
@@ -74,7 +75,7 @@ export async function readBoot(link, { progress = () => {} } = {}) {
       out.set(d.subarray(0, PIC_BYTES - off), off);
       off += d.length;
     }
-    if (off === start) throw new Error('no picture data at ' + off);
+    if (off === start) throw new Error(t`no picture data at ${off}`);
     progress(Math.min(1, off / PIC_BYTES));
   }
   return out;
@@ -98,7 +99,7 @@ async function fontSlot(link, n) {
 export async function readFonts(link) {
   const lines = await cmd(link, 'font get');
   const l = lines.find(x => x.startsWith('font '));
-  if (!l) throw new Error('the radio did not answer with its font slots');
+  if (!l) throw new Error(t('the radio did not answer with its font slots'));
   const w = l.split(' '), names = (w[2] || '-|-').split('|');
   const sys = w.length > 3 && /^\d+$/.test(w[3]) ? +w[3] : null;   // no third field: a system from before the menu font
   const slots = [];
@@ -124,22 +125,22 @@ export async function readFontSlot(link, slot) {
       out.set(d.subarray(0, FONT_SLOT - off), off);
       off += d.length;
     }
-    if (off === start) throw new Error('no font data at byte ' + off);
+    if (off === start) throw new Error(t`no font data at byte ${off}`);
   }
   return out;
 }
 
 // The slot's 2048 bytes in 96-byte lines, then 'font end', then the slot read back and compared.
 export async function writeFont(link, slot, bytes, { progress = () => {} } = {}) {
-  if (slot !== 1 && slot !== 2) throw new Error('a font goes into slot 1 or 2');
-  if (bytes.length !== FONT_SLOT) throw new Error('a font slot is ' + FONT_SLOT + ' bytes');
+  if (slot !== 1 && slot !== 2) throw new Error(t('a font goes into slot 1 or 2'));
+  if (bytes.length !== FONT_SLOT) throw new Error(t`a font slot is ${FONT_SLOT} bytes`);
   for (let off = 0; off < FONT_SLOT; off += FONT_LINE) {
     await cmd(link, `font w ${slot} ${off} ${b64(bytes.subarray(off, off + FONT_LINE))}`, 10000);
     progress(0.8 * off / FONT_SLOT);
   }
   await cmd(link, 'font end', 10000);
   const back = await readFontSlot(link, slot);
-  for (let i = 0; i < FONT_SLOT; i++) if (back[i] !== bytes[i]) throw new Error('read back differs at byte ' + i);
+  for (let i = 0; i < FONT_SLOT; i++) if (back[i] !== bytes[i]) throw new Error(t`read back differs at byte ${i}`);
   progress(1);
 }
 
@@ -150,12 +151,12 @@ export async function useFont(link, n, target = 'name') {
 }
 
 export async function writeBoot(link, pix, { progress = () => {} } = {}) {
-  if (pix.length !== PIC_BYTES) throw new Error('a picture is ' + PIC_BYTES + ' bytes');
+  if (pix.length !== PIC_BYTES) throw new Error(t`a picture is ${PIC_BYTES} bytes`);
   for (let off = 0; off < PIC_BYTES; off += LINE) {
     await cmd(link, `boot w ${off} ${b64(pix.subarray(off, off + LINE))}`);
     progress(off / PIC_BYTES / 2);
   }
   await cmd(link, 'boot end');
   const back = await readBoot(link, { progress: p => progress(0.5 + p / 2) });
-  for (let i = 0; i < PIC_BYTES; i++) if (back[i] !== pix[i]) throw new Error('read back differs at byte ' + i);
+  for (let i = 0; i < PIC_BYTES; i++) if (back[i] !== pix[i]) throw new Error(t`read back differs at byte ${i}`);
 }

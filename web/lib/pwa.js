@@ -1,4 +1,5 @@
 import './visit.js';                     // the statistics page's counts
+import { t } from './i18n.js';
 // The offline worker, and the offer of an app: ours where there is one (get.html), else the pages installed as one.
 import { inApp, system } from './getapp.js';
 
@@ -23,10 +24,10 @@ function offer() {
   if (!box) return;
   const os = system();
   box.hidden = inApp || asApp() || !!get('install-no') || !(os || ask || (ios && phone));
-  $('i-text').textContent = os ? `There is an app for ${os}: it works offline and keeps the radio connected.`
-    : ask ? 'Install: full screen, remote control first, works offline.'
-    : 'Tap Share, then “Add to Home Screen”. Safari cannot reach the radio over Bluetooth.';
-  $('i-yes').textContent = os ? 'Get the app' : 'Install';
+  $('i-text').textContent = os ? t`There is an app for ${os}: it works offline and keeps the radio connected.`
+    : ask ? t('Install: full screen, remote control first, works offline.')
+    : t('Tap Share, then “Add to Home Screen”. Safari cannot reach the radio over Bluetooth.');
+  $('i-yes').textContent = os ? t('Get the app') : t('Install');
   $('i-yes').hidden = !(os || ask);
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; offer(); });

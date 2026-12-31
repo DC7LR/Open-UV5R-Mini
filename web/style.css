@@ -916,3 +916,15 @@ body:has(dialog.working[open]) .cart { visibility: hidden; }          /* it has 
 .stat-date input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .counts dd.more { order: -1; font-size: .85rem; font-weight: 400; opacity: .7; }
 .past th:last-child, .past td:last-child { display: none; }
+
+/* the site's language (lib/i18n.js) */
+.lang-pick { font: 600 .82rem/1.4 var(--f-label); color: var(--muted); background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 4px; padding: .15rem .3rem; max-width: 9rem; flex: 0 0 auto; }
+@media (max-width: 44rem) {
+  header.top .top-row { position: relative; }
+  header.top .top-row > div:first-child { padding-right: 7.5rem; }
+  .site-nav { grid-auto-columns: minmax(0, auto); justify-content: space-between; }
+  .site-nav a { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 2px; }
+  header.top .lang-pick { position: absolute; top: .6rem; right: 16px; max-width: 7rem; }
+  .remote-page header.top .lang-pick { display: none; }        /* Radio, Help and about has it */
+}
