@@ -8,6 +8,7 @@ import { APPS } from './lib/appinfo.js';
 
 const $ = id => document.getElementById(id);
 let link = null, list = {}, shown = '', closed = '', timer = null, busy = () => false, asking = false, seen = 0, free = null;
+let held = '';                                       // shown by the Open button, not yet seen on the radio: it stays
 const ready = fetch('webapps/index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(j => { list = j.apps || {}; }).catch(() => {});
 
 const stored = (key, none) => { try { return JSON.parse(localStorage.getItem(key)) || none; } catch { return none; } };
@@ -28,6 +29,20 @@ async function fetched(url) {
   if (!r.ok) throw new Error(r.status);
   return r;
 }
+// The microphone question is drawn on the page: the offline apps do not all show the browser's own pop-ups
+let answer = null;
+function ask(text, yes) {
+  answer?.(false);
+  $('web-ask-text').textContent = text;
+  $('web-yes').textContent = yes;
+  $('web-ask').hidden = false;
+  return new Promise(res => {
+    answer = ok => { answer = null; $('web-ask').hidden = true; res(ok); };
+  });
+}
+$('web-yes').addEventListener('click', () => answer?.(true));
+$('web-no').addEventListener('click', () => answer?.(false));
+
 const sleep = () => { free?.(); free = null; };   // the phone's screen may go off again
 
 let page = null;                                     // the added repository's page that is up
@@ -63,7 +78,7 @@ async function micOn(name) {
 }
 
 function hide() {
-  shown = '';
+  shown = held = '';
   page = null;
   micOff();
   answer?.(false);
@@ -105,8 +120,9 @@ async function look() {
     const name = named(open);
     seen = name ? performance.now() : 0;
     if (name !== closed) closed = '';
+    if (name) held = '';                   // from here the page follows the radio again
     if (name && name !== shown && name !== closed) show(name);
-    else if (!name && shown) hide();
+    else if (!name && shown && shown !== held) hide();
   } catch { /* no reply: the next look */ }
   finally { asking = false; }
 }
@@ -116,6 +132,12 @@ export async function openOnRadio(name) {
   if (!link) return false;
   closed = '';
   try { await link.cmd('open ' + name, 8000); } catch { return false; }
+  // the button shows the page itself: it does not wait for a look at the radio to find the app
+  const page = named(radioName(name));
+  if (page) {
+    held = page;
+    if (page !== shown) await show(page);
+  }
   await look();
   return true;
 }
