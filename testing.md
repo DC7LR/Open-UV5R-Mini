@@ -12,6 +12,10 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] PAIR CODE back to RANDOM: the next new pairing shows a code that is not 123456, and that code pairs.
 - [ ] The same with 5 in BT SERIAL or BT CPS for pairing mode.
 
+## Listen from an app's page
+
+- [ ] Phone, an app's page with a Listen button (P25 TRX from the test repository): tap it, the radio's sound plays; tap again, it stops
+
 ## Issue counts, thumbs and the install count
 
 - [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version

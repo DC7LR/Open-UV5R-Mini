@@ -11,7 +11,8 @@ export async function loadCounts(get = u => fetch(u)) {
     const apps = { ...j.apps };           // and the thumbs tapped on the cards, from the tally files' counts
     for (const [slug, name] of Object.entries(j.names || {})) {
       const up = whole(j.installs?.['vote-up-' + slug]), down = whole(j.installs?.['vote-down-' + slug]);
-      if (up || down) apps[name] = { open: 0, works: {}, ...apps[name], up, down };
+      const installs = whole(j.installs?.['app-' + slug]);
+      if (up || down || installs) apps[name] = { open: 0, works: {}, ...apps[name], up, down, installs };
     }
     return apps;
   } catch { return {}; }
@@ -23,6 +24,9 @@ export function countOf(apps, name) {
   const a = Object.hasOwn(apps, name) ? apps[name] || {} : {}, w = a.works || {}, nrf = whole(w.NRF), nrfb = whole(w.NRFB);
   return { open: whole(a.open), works: nrf + nrfb, radios: [nrf && 'NRF ' + nrf, nrfb && 'NRFB ' + nrfb].filter(Boolean).join(', ') };
 }
+
+// how many radios got the app from this site or the app (lib/installs.js)
+export const installsOf = (apps, name) => Object.hasOwn(apps, name) ? whole(apps[name]?.installs) : 0;
 
 // thumbs up: the taps, and the reports on GitHub that it works. Down: the taps
 export function votesOf(apps, name) {
