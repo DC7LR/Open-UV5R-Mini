@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { keepKey, keepable, openApp, radioName, sendable } from '../web/lib/webapp.js';
+import { pageOf, repoPage } from '../web/lib/repos.js';
 
 let bad = 0;
 const check = (ok, what) => { bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); };
@@ -27,4 +28,14 @@ const index = JSON.parse(readFileSync(join(site, 'webapps', 'index.json'), 'utf8
 check(Object.keys(index).join() === 'GOOD' && !existsSync(join(site, 'webapps', 'bad.html')), 'a broken page is left out, the others are made');
 const html = readFileSync(join(site, 'webapps', 'good.html'), 'utf8');
 check(html.includes("default-src 'none'") && html.includes("form-action 'none'") && !html.includes(': number') && html.includes('x<\\/script>'), 'types stripped, no network, no early end of the script');
+check(html.includes("'wasm-unsafe-eval'") && !html.includes("'unsafe-eval' ") && html.includes('mic:fn=>') && html.includes('asset:name=>'), 'WebAssembly may run, and the radio object has mic and asset');
+
+// an added repository's page
+const tree = ['talk/talk.c', 'talk/manifest.json', 'talk/web/main.js', 'talk/web/x.wasm', 'talk/web/deep/no.js', 'other/web/index.html', 'loose.c']
+  .map(path => ({ type: 'blob', mode: '100644', path, size: 10 }));
+check(pageOf(tree, 'talk/talk.c')?.files.join() === 'main.js,x.wasm' && pageOf(tree, 'other/o.c') === null && pageOf(tree, 'loose.c') === null,
+  'a page is web/main.js beside the app, its files those of web/ itself');
+const repos = [{ repo: { owner: 'a', name: 'b', ref: '', path: '' }, sha: 'abc', apps: [{ name: 'MY TALK', page: { dir: 'talk/', files: ['main.js'] } }, { name: 'PAGER', page: { dir: 'p/', files: ['main.js'] } }] }];
+check(repoPage(repos, 'MY_TALK')?.from === 'a/b' && repoPage(repos, 'MY_TALK').sha === 'abc' && repoPage(repos, 'PAGER', () => '', ['PAGER']) === null && repoPage(repos, '') === null,
+  "the page of the open app, never for a name that is the site's own");
 process.exit(bad ? 1 : 0);

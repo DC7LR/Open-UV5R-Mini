@@ -10,6 +10,7 @@
 import { buttonBar } from './lib/buttonbar.js';
 import * as Cps from './lib/cps.js';
 import { working } from './lib/working.js';
+import { t } from './lib/i18n.js';
 
 const $ = id => document.getElementById(id);
 const WORK = 'cps.work';
@@ -47,16 +48,16 @@ function el(tag, cls, text) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function msg(t, kind = '') {
+function msg(text, kind = '') {
   const m = $('cps-msg');
   if (!m) return;
-  m.textContent = t;
+  m.textContent = text;
   m.className = 'msg ' + kind;
 }
-function paneMsg(t, kind = '', id = 'cps-pane-msg') {
+function paneMsg(text, kind = '', id = 'cps-pane-msg') {
   const m = $(id);
   if (!m) return;
-  m.textContent = t;
+  m.textContent = text;
   m.className = 'msg ' + kind;
 }
 function now() { return Date.now(); }
@@ -105,13 +106,13 @@ function modeOptions(sel, now = null, first = []) {
   sel.append(...first);
   Cps.MODULATION.forEach((m, i) => sel.append(new Option(m, i)));
   const g = el('optgroup');
-  g.label = 'Apps in the radio';
+  g.label = t('Apps in the radio');
   for (const m of state.cp.modes || []) if (m.have) g.append(new Option(m.name, `m${m.id}.${m.idx}`));
   if (g.children.length) sel.append(g);
   if (now && !now.have) {
     const o = el('optgroup');
-    o.label = 'Not in the radio';
-    o.append(new Option(`${now.name} (FM until its app is there)`, `m${now.id}.${now.idx}`));
+    o.label = t('Not in the radio');
+    o.append(new Option(t`${now.name} (FM until its app is there)`, `m${now.id}.${now.idx}`));
     sel.append(o);
   }
 }
@@ -126,8 +127,8 @@ function takeMode(ch, value) {
     ch.mod = +value;
   }
 }
-const modeHelp = () => !radioApps ? linkState() !== 'none' ? 'This radio does not say which apps it has.' : 'Connect the radio at the top to choose the mode of an app, such as DMR or P25.'
-  : state.cp.modes?.some(m => m.have) ? '' : 'No app in this radio has a mode. Install DMR, P25 or another one on the Apps page and it shows here.';
+const modeHelp = () => !radioApps ? linkState() !== 'none' ? t('This radio does not say which apps it has.') : t('Connect the radio at the top to choose the mode of an app, such as DMR or P25.')
+  : state.cp.modes?.some(m => m.have) ? '' : t('No app in this radio has a mode. Install DMR, P25 or another one on the Apps page and it shows here.');
 
 /* ----------------------------------------------------------------------------------------------- the working copy */
 
@@ -237,44 +238,44 @@ function showPane(name) {
 
 function buildChannelsPane() {
   $('cps-channels').innerHTML = `
-    <div class="cps-toolbar" role="toolbar" aria-label="Channels">
-      <button id="cps-add" class="cps-btn primary" type="button">Add</button>
-      <button id="cps-dup" class="cps-btn" type="button" disabled>Duplicate</button>
-      <button id="cps-del" class="cps-btn" type="button" disabled>Delete</button>
-      <label class="ack cps-allbox"><input type="checkbox" id="cps-all"> All shown</label>
+    <div class="cps-toolbar" role="toolbar" aria-label="${t('Channels')}">
+      <button id="cps-add" class="cps-btn primary" type="button">${t('Add')}</button>
+      <button id="cps-dup" class="cps-btn" type="button" disabled>${t('Duplicate')}</button>
+      <button id="cps-del" class="cps-btn" type="button" disabled>${t('Delete')}</button>
+      <label class="ack cps-allbox"><input type="checkbox" id="cps-all"> ${t('All shown')}</label>
       <span id="cps-count" class="small"></span>
       <details class="cps-menu" id="cps-menu">
-        <summary class="cps-btn">More</summary>
+        <summary class="cps-btn">${t('More')}</summary>
         <div class="cps-menu-box">
-          <button id="cps-up" type="button" disabled>Move up</button>
-          <button id="cps-down" type="button" disabled>Move down</button>
-          <button id="cps-move" type="button" disabled>Move to number</button>
-          <button id="cps-gaps" type="button">Fill gaps</button>
-          <button id="cps-undo" type="button" disabled>Undo</button>
-          <button id="cps-redo" type="button" disabled>Redo</button>
+          <button id="cps-up" type="button" disabled>${t('Move up')}</button>
+          <button id="cps-down" type="button" disabled>${t('Move down')}</button>
+          <button id="cps-move" type="button" disabled>${t('Move to number')}</button>
+          <button id="cps-gaps" type="button">${t('Fill gaps')}</button>
+          <button id="cps-undo" type="button" disabled>${t('Undo')}</button>
+          <button id="cps-redo" type="button" disabled>${t('Redo')}</button>
           <div class="cps-preset">
-            <label>Insert <select id="cps-preset" aria-label="Presets"></select></label>
-            <label class="ack"><input type="checkbox" id="cps-rxonly"> Receive only</label>
-            <button id="cps-insert" type="button">Insert</button>
+            <label>${t('Insert')} <select id="cps-preset" aria-label="${t('Presets')}"></select></label>
+            <label class="ack"><input type="checkbox" id="cps-rxonly"> ${t('Receive only')}</label>
+            <button id="cps-insert" type="button">${t('Insert')}</button>
           </div>
           <p id="cps-preset-note" class="small"></p>
         </div>
       </details>
     </div>
     <div class="cps-findrow">
-      <input id="cps-q" type="search" placeholder="Search name, frequency or number" aria-label="Search channels">
-      <select id="cps-used" aria-label="Which channels">
-        <option value="used">Used</option><option value="all">All</option><option value="empty">Empty</option>
+      <input id="cps-q" type="search" placeholder="${t('Search name, frequency or number')}" aria-label="${t('Search channels')}">
+      <select id="cps-used" aria-label="${t('Which channels')}">
+        <option value="used">${t('Used')}</option><option value="all">${t('All')}</option><option value="empty">${t('Empty')}</option>
       </select>
-      <select id="cps-band" aria-label="Band">
-        <option value="all">All bands</option><option value="2m">2 m</option><option value="70cm">70 cm</option>
-        <option value="air">Airband</option><option value="other">Other</option>
+      <select id="cps-band" aria-label="${t('Band')}">
+        <option value="all">${t('All bands')}</option><option value="2m">2 m</option><option value="70cm">70 cm</option>
+        <option value="air">${t('Airband')}</option><option value="other">${t('Other')}</option>
       </select>
-      <select id="cps-scan" aria-label="Scan">
-        <option value="all">Scan or not</option><option value="on">In the scan</option><option value="off">Not in the scan</option>
+      <select id="cps-scan" aria-label="${t('Scan')}">
+        <option value="all">${t('Scan or not')}</option><option value="on">${t('In the scan')}</option><option value="off">${t('Not in the scan')}</option>
       </select>
-      <select id="cps-zone" aria-label="Zone">
-        <option value="all">All zones</option>
+      <select id="cps-zone" aria-label="${t('Zone')}">
+        <option value="all">${t('All zones')}</option>
       </select>
     </div>
     <div class="cps-main">
@@ -282,10 +283,10 @@ function buildChannelsPane() {
         <div class="cps-tablebox" id="cps-tablebox">
           <table class="cps-table" id="cps-table">
             <thead><tr>
-              <th class="c-num">#</th><th class="c-nm">Name</th><th class="c-rx">Receive</th>
-              <th class="c-tx">Transmit</th><th class="c-rt">RX tone</th><th class="c-tt">TX tone</th>
-              <th class="c-pw">Pwr</th><th class="c-bw">Width/Mode</th><th class="c-sc">Scan</th>
-              <th class="c-zn">Zones</th><th class="c-mk">Mode / shift</th>
+              <th class="c-num">#</th><th class="c-nm">${t('Name')}</th><th class="c-rx">${t('Receive')}</th>
+              <th class="c-tx">${t('Transmit')}</th><th class="c-rt">${t('RX tone')}</th><th class="c-tt">${t('TX tone')}</th>
+              <th class="c-pw">${t('Pwr')}</th><th class="c-bw">${t('Width/Mode')}</th><th class="c-sc">${t('Scan')}</th>
+              <th class="c-zn">${t('Zones')}</th><th class="c-mk">${t('Mode / shift')}</th>
             </tr></thead>
             <tbody id="cps-rows"></tbody>
           </table>
@@ -297,6 +298,7 @@ function buildChannelsPane() {
     <div id="cps-bulk" class="cps-bulk" hidden></div>
     <p id="cps-pane-msg" class="msg" aria-live="polite"></p>`;
 
+  $('cps-tablebox').setAttribute('translate', 'no');
   const preset = $('cps-preset');
   for (const p of Cps.PRESETS) preset.append(new Option(p.name, p.id));
   preset.addEventListener('change', presetChanged);
@@ -345,7 +347,7 @@ function buildChannelsPane() {
 
   $('cps-add').addEventListener('click', () => {
     const at = Cps.firstFreeSlot(state.cp);
-    if (at < 0) return paneMsg('All 999 places are taken.', 'bad');
+    if (at < 0) return paneMsg(t('All 999 places are taken.'), 'bad');
     edit(() => Cps.setChannel(state.cp, at, Cps.newChannel({ rx: 14550000, tx: 14550000, name: 'NEW', scan: true })));
     state.cur = at;
     state.sel.clear();
@@ -354,14 +356,14 @@ function buildChannelsPane() {
   });
   $('cps-dup').addEventListener('click', () => {
     const from = currentSlot();
-    if (from < 0) return paneMsg('Pick one channel first.', 'bad');
+    if (from < 0) return paneMsg(t('Pick one channel first.'), 'bad');
     const ch = Cps.getChannel(state.cp, from);
     const at = Cps.firstFreeSlot(state.cp);
-    if (!ch) return paneMsg('That place is empty.', 'bad');
-    if (at < 0) return paneMsg('All 999 places are taken.', 'bad');
+    if (!ch) return paneMsg(t('That place is empty.'), 'bad');
+    if (at < 0) return paneMsg(t('All 999 places are taken.'), 'bad');
     edit(() => Cps.setChannel(state.cp, at, { ...ch, name: (ch.name + ' 2').slice(0, 16) }));
     state.cur = at;
-    paneMsg(`Copied to ${at + 1}.`, 'good');
+    paneMsg(t`Copied to ${at + 1}.`, 'good');
     openEditor(at);
   });
   $('cps-del').addEventListener('click', deleteSelected);
@@ -374,7 +376,7 @@ function buildChannelsPane() {
     state.sel.clear();
     state.cur = -1;
     changed();
-    paneMsg(`${n} channel(s) moved to the first places.`, 'good');
+    paneMsg(t`${n} channel(s) moved to the first places.`, 'good');
   });
   $('cps-undo').addEventListener('click', undo);
   $('cps-redo').addEventListener('click', redo);
@@ -383,7 +385,7 @@ function buildChannelsPane() {
     const rxOnly = $('cps-rxonly').checked;
     let n = 0;
     edit(() => { n = Cps.insertPreset(state.cp, p, rxOnly); });
-    paneMsg(`${p.name}: ${n} channel(s) inserted.`, n ? 'good' : 'bad');
+    paneMsg(t`${p.name}: ${n} channel(s) inserted.`, n ? 'good' : 'bad');
   });
 }
 
@@ -444,13 +446,13 @@ function moveCursor(slot, e) {
 }
 
 function offText(ch) {
-  if (!ch.tx) return 'RX';
+  if (!ch.tx) return t('RX');
   if (ch.tx === ch.rx) return '';
   return (ch.tx > ch.rx ? '+' : '-') + Cps.freqText(Math.abs(ch.tx - ch.rx));
 }
 
 function shiftMark(ch) {
-  const shift = !ch.tx ? 'RX' : ch.tx === ch.rx ? '' : ch.tx > ch.rx ? '+' : '-';
+  const shift = !ch.tx ? t('RX') : ch.tx === ch.rx ? '' : ch.tx > ch.rx ? '+' : '-';
   return [Cps.modeOfChannel(state.cp, ch)?.name, shift, ch.rxTone || ch.txTone ? 'T' : ''].filter(Boolean).join(' ');
 }
 
@@ -458,13 +460,13 @@ function channelRow({ slot, ch }) {
   const tr = el('tr', 'cps-tr' + (ch ? '' : ' empty') + (state.sel.has(slot) ? ' sel' : '') + (state.cur === slot ? ' cur' : ''));
   tr.dataset.slot = slot;
   tr.tabIndex = -1;
-  const zones = ch ? (state.zidx.get(slot) || []).map(i => state.zoneNames[i] || `Zone ${i + 1}`).join(', ') : '';
+  const zones = ch ? (state.zidx.get(slot) || []).map(i => state.zoneNames[i] || t`Zone ${i + 1}`).join(', ') : '';
   const cells = [
-    ['num', String(slot + 1)], ['nm', ch ? (ch.name || '(no name)') : ''],
+    ['num', String(slot + 1)], ['nm', ch ? (ch.name || t('(no name)')) : ''],
     ['rx', ch ? Cps.freqText(ch.rx) : ''], ['tx', ch ? offText(ch) : ''],
     ['rt', ch && ch.rxTone ? Cps.toneText(ch.rxTone) : ''], ['tt', ch && ch.txTone ? Cps.toneText(ch.txTone) : ''],
     ['pw', ch ? (ch.lowPower ? 'L' : 'H') : ''], ['bw', ch ? Cps.modeOfChannel(state.cp, ch)?.name || (ch.narrow ? 'N' : 'W') : ''],
-    ['sc', ch && !ch.scan ? 'skip' : ''], ['zn', zones], ['mk', ch ? shiftMark(ch) : ''],
+    ['sc', ch && !ch.scan ? t('skip') : ''], ['zn', zones], ['mk', ch ? shiftMark(ch) : ''],
   ];
   for (const [k, text] of cells) {
     const td = el('td', 'c-' + k, text);
@@ -521,7 +523,7 @@ function startCellEdit(tr, key) {
   input.type = 'text';
   input.spellcheck = false;
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', key === 'nm' ? 'Name' : key === 'rx' ? 'Receive frequency' : 'Transmit frequency');
+  input.setAttribute('aria-label', key === 'nm' ? t('Name') : key === 'rx' ? t('Receive frequency') : t('Transmit frequency'));
   if (key === 'nm') input.maxLength = 12;
   input.value = key === 'nm' ? ch.name : Cps.freqText(key === 'rx' ? ch.rx : (ch.tx || ch.rx));
   td.textContent = '';
@@ -552,7 +554,7 @@ function commitCell(slot, key, text) {
   if (key === 'nm') ch.name = text.trim();
   else {
     const f = Cps.parseFreq(text);
-    if (f <= 0) problem = 'Give a frequency, as MHz with a dot: 145.500.';
+    if (f <= 0) problem = t('Give a frequency, as MHz with a dot: 145.500.');
     else {
       problem = Cps.freqProblem(f) || '';
       if (!problem) {
@@ -565,13 +567,12 @@ function commitCell(slot, key, text) {
   }
   if (problem) { paneMsg(problem, 'bad'); paintRows(); return; }
   edit(() => Cps.setChannel(state.cp, slot, ch));
-  paneMsg('Saved.', 'good');
+  paneMsg(t('Saved.'), 'good');
 }
 
 function buildSettingsPane() {
   $('cps-settings').innerHTML = `
-    <p class="small hint">These are the setting bytes this page can confirm from the firmware. Every other byte of the
-      radio's setting block stays exactly as it is.</p>
+    <p class="small hint">${t('These are the setting bytes this page can confirm from the firmware. Every other byte of the radio\'s setting block stays exactly as it is.')}</p>
     <form id="cps-set" class="cps-form"></form>
     <p id="cps-pane-msg-set" class="msg" aria-live="polite"></p>`;
   const form = $('cps-set');
@@ -598,24 +599,23 @@ function buildSettingsPane() {
 function putSetting(def, value) {
   if (!Number.isFinite(value)) return;
   edit(() => Cps.setSetting(state.cp, def, value));
-  paneMsg(`${def.name}: ${Cps.settingText(def, state.cp.settings[def.off])}`, 'good', 'cps-pane-msg-set');
+  paneMsg(t`${def.name}: ${Cps.settingText(def, state.cp.settings[def.off])}`, 'good', 'cps-pane-msg-set');
 }
 
 function buildDtmfPane() {
   $('cps-dtmf').innerHTML = `
-    <p class="small hint">The codes the radio sends as its own ID (PTT ID), the times between them, and the two code lists.
-      The block's byte 5 is not traced, so it is left as it is.</p>
+    <p class="small hint">${t('The codes the radio sends as its own ID (PTT ID), the times between them, and the two code lists. The block\'s byte 5 is not traced, so it is left as it is.')}</p>
     <form id="cps-ani" class="cps-form">
-      <label class="cps-field"><span>Your ID (up to 5 codes)</span><input id="dt-id" maxlength="5" spellcheck="false"></label>
-      <label class="cps-check"><input id="dt-pttup" type="checkbox"> Send the up code at the start</label>
-      <label class="cps-check"><input id="dt-pttdown" type="checkbox"> Send the down code at the end</label>
-      <label class="cps-field"><span>Code time</span><select id="dt-code"></select></label>
-      <label class="cps-field"><span>Gap time</span><select id="dt-gap"></select></label>
-      <label class="cps-field"><span>Separator</span><select id="dt-sep"></select></label>
-      <label class="cps-field"><span>Group call</span><select id="dt-group"></select></label>
-      <label class="cps-field"><span>Up code (up to 16)</span><input id="dt-up" maxlength="16" spellcheck="false"></label>
-      <label class="cps-field"><span>Down code (up to 16)</span><input id="dt-down" maxlength="16" spellcheck="false"></label>
-      <div class="actions"><button class="primary" type="submit">Save</button></div>
+      <label class="cps-field"><span>${t('Your ID (up to 5 codes)')}</span><input id="dt-id" maxlength="5" spellcheck="false"></label>
+      <label class="cps-check"><input id="dt-pttup" type="checkbox"> ${t('Send the up code at the start')}</label>
+      <label class="cps-check"><input id="dt-pttdown" type="checkbox"> ${t('Send the down code at the end')}</label>
+      <label class="cps-field"><span>${t('Code time')}</span><select id="dt-code"></select></label>
+      <label class="cps-field"><span>${t('Gap time')}</span><select id="dt-gap"></select></label>
+      <label class="cps-field"><span>${t('Separator')}</span><select id="dt-sep"></select></label>
+      <label class="cps-field"><span>${t('Group call')}</span><select id="dt-group"></select></label>
+      <label class="cps-field"><span>${t('Up code (up to 16)')}</span><input id="dt-up" maxlength="16" spellcheck="false"></label>
+      <label class="cps-field"><span>${t('Down code (up to 16)')}</span><input id="dt-down" maxlength="16" spellcheck="false"></label>
+      <div class="actions"><button class="primary" type="submit">${t('Save')}</button></div>
     </form>
     <p id="cps-pane-msg-dtmf" class="msg" aria-live="polite"></p>`;
   const code = $('dt-code'), gap = $('dt-gap');
@@ -628,8 +628,8 @@ function buildDtmfPane() {
     const id = $('dt-id').value.trim().toUpperCase();
     const up = $('dt-up').value.trim().toUpperCase();
     const down = $('dt-down').value.trim().toUpperCase();
-    for (const [what, s] of [['ID', id], ['up code', up], ['down code', down]]) {
-      if (!allowed.test(s)) return paneMsg(`The ${what} uses 0-9, A-D, * and # only.`, 'bad', 'cps-pane-msg-dtmf');
+    for (const [what, s] of [[t('ID'), id], [t('up code'), up], [t('down code'), down]]) {
+      if (!allowed.test(s)) return paneMsg(t`The ${what} uses 0-9, A-D, * and # only.`, 'bad', 'cps-pane-msg-dtmf');
     }
     edit(() => {
       const ani = { ...Cps.decodeAni(state.cp.dtmf), id, up, down, pttUp: $('dt-pttup').checked,
@@ -637,48 +637,47 @@ function buildDtmfPane() {
         separator: +$('dt-sep').value, group: +$('dt-group').value };
       state.cp.dtmf.set(Cps.encodeAni(ani, state.cp.dtmf));
     });
-    paneMsg('Saved.', 'good', 'cps-pane-msg-dtmf');
+    paneMsg(t('Saved.'), 'good', 'cps-pane-msg-dtmf');
   });
 }
 
 function buildVfoPane() {
   const fields = (side) => `
-    <fieldset class="cps-side"><legend>VFO ${side}</legend>
-      <label class="cps-field"><span>Frequency (MHz)</span><input id="vfo-${side}-freq" inputmode="decimal"></label>
-      <label class="cps-field"><span>Shift</span><select id="vfo-${side}-shift">
-        <option value="0">Simplex</option><option value="1">+</option><option value="-1">-</option></select></label>
-      <label class="cps-field"><span>Offset (MHz)</span><input id="vfo-${side}-off" inputmode="decimal"></label>
-      <label class="cps-field"><span>Receive tone</span><select id="vfo-${side}-rt"></select></label>
-      <label class="cps-field"><span>Transmit tone</span><select id="vfo-${side}-tt"></select></label>
-      <label class="cps-field"><span>Power</span><select id="vfo-${side}-power">
-        <option value="0">High</option><option value="1">Low</option></select></label>
-      <label class="cps-field"><span>Bandwidth</span><select id="vfo-${side}-bw">
-        <option value="0">Wide</option><option value="1">Narrow</option></select></label>
-      <label class="cps-field"><span>Step</span><select id="vfo-${side}-step"></select></label>
-      <label class="cps-field"><span>Squelch</span><select id="vfo-${side}-sql"></select></label>
+    <fieldset class="cps-side"><legend>${t`VFO ${side}`}</legend>
+      <label class="cps-field"><span>${t('Frequency (MHz)')}</span><input id="vfo-${side}-freq" inputmode="decimal"></label>
+      <label class="cps-field"><span>${t('Shift')}</span><select id="vfo-${side}-shift">
+        <option value="0">${t('Simplex')}</option><option value="1">+</option><option value="-1">-</option></select></label>
+      <label class="cps-field"><span>${t('Offset (MHz)')}</span><input id="vfo-${side}-off" inputmode="decimal"></label>
+      <label class="cps-field"><span>${t('Receive tone')}</span><select id="vfo-${side}-rt"></select></label>
+      <label class="cps-field"><span>${t('Transmit tone')}</span><select id="vfo-${side}-tt"></select></label>
+      <label class="cps-field"><span>${t('Power')}</span><select id="vfo-${side}-power">
+        <option value="0">${t('High')}</option><option value="1">${t('Low')}</option></select></label>
+      <label class="cps-field"><span>${t('Bandwidth')}</span><select id="vfo-${side}-bw">
+        <option value="0">${t('Wide')}</option><option value="1">${t('Narrow')}</option></select></label>
+      <label class="cps-field"><span>${t('Step')}</span><select id="vfo-${side}-step"></select></label>
+      <label class="cps-field"><span>${t('Squelch')}</span><select id="vfo-${side}-sql"></select></label>
     </fieldset>`;
   $('cps-vfo').innerHTML = `
-    <p class="small hint">The two VFOs as the radio keeps them at 0x8000. The page writes them in one 64-byte block,
-      and only when one of these changed.</p>
+    <p class="small hint">${t('The two VFOs as the radio keeps them at 0x8000. The page writes them in one 64-byte block, and only when one of these changed.')}</p>
     <form id="cps-vfos" class="cps-sides">${fields('A')}${fields('B')}
-      <div class="actions"><button class="primary" type="submit">Save</button></div>
+      <div class="actions"><button class="primary" type="submit">${t('Save')}</button></div>
     </form>
     <p id="cps-pane-msg-vfo" class="msg" aria-live="polite"></p>`;
   for (const side of ['A', 'B']) {
     const rt = $(`vfo-${side}-rt`), tt = $(`vfo-${side}-tt`);
     for (const o of Cps.toneOptions()) { rt.append(new Option(o.label, o.value)); tt.append(new Option(o.label, o.value)); }
-    Cps.STEPS.forEach((s, i) => $(`vfo-${side}-step`).append(new Option((s / 100).toFixed(2) + ' kHz', i)));
+    Cps.STEPS.forEach((s, i) => $(`vfo-${side}-step`).append(new Option(t`${(s / 100).toFixed(2)} kHz`, i)));
     for (let i = 0; i <= 9; i++) $(`vfo-${side}-sql`).append(new Option(String(i), i));
-    $(`vfo-${side}-sql`).append(new Option('Not set', 0xFF));
+    $(`vfo-${side}-sql`).append(new Option(t('Not set'), 0xFF));
   }
   $('cps-vfos').addEventListener('submit', e => {
     e.preventDefault();
     const v = {};
     for (const side of ['A', 'B']) {
       const freq = Cps.parseFreq($(`vfo-${side}-freq`).value);
-      if (freq <= 0) return paneMsg(`VFO ${side}: give a frequency.`, 'bad', 'cps-pane-msg-vfo');
+      if (freq <= 0) return paneMsg(t`VFO ${side}: give a frequency.`, 'bad', 'cps-pane-msg-vfo');
       const p = Cps.freqProblem(freq);
-      if (p) return paneMsg(`VFO ${side}: ${p}.`, 'bad', 'cps-pane-msg-vfo');
+      if (p) return paneMsg(t`VFO ${side}: ${p}.`, 'bad', 'cps-pane-msg-vfo');
       v[side] = {
         freq,
         offset: Math.max(0, Cps.parseFreq($(`vfo-${side}-off`).value) || 0),
@@ -695,21 +694,20 @@ function buildVfoPane() {
       state.cp.vfo.set(Cps.encodeVfo(state.cp.vfo.subarray(0, 32), v.A), 0);
       state.cp.vfo.set(Cps.encodeVfo(state.cp.vfo.subarray(32, 64), v.B), 32);
     });
-    paneMsg('Saved.', 'good', 'cps-pane-msg-vfo');
+    paneMsg(t('Saved.'), 'good', 'cps-pane-msg-vfo');
   });
 }
 
 function buildFilePane() {
   $('cps-file').innerHTML = `
-    <p class="small hint">A CHIRP CSV works both ways with CHIRP and other programs. A backup keeps every byte of the five
-      areas, including what this page does not show. Nothing leaves this browser unless you save it.</p>
+    <p class="small hint">${t('A CHIRP CSV works both ways with CHIRP and other programs. A backup keeps every byte of the five areas, including what this page does not show. Nothing leaves this browser unless you save it.')}</p>
     <div class="actions">
-      <button id="f-csv-in" type="button">Import CSV</button>
-      <button id="f-csv-out" type="button">Export CSV</button>
-      <button id="f-open" type="button">Open backup</button>
-      <button id="f-save" type="button">Save backup</button>
-      <button id="f-print" type="button">Print</button>
-      <button id="f-revert" type="button">Discard</button>
+      <button id="f-csv-in" type="button">${t('Import CSV')}</button>
+      <button id="f-csv-out" type="button">${t('Export CSV')}</button>
+      <button id="f-open" type="button">${t('Open backup')}</button>
+      <button id="f-save" type="button">${t('Save backup')}</button>
+      <button id="f-print" type="button">${t('Print')}</button>
+      <button id="f-revert" type="button">${t('Discard')}</button>
     </div>
     <input id="f-csv-file" type="file" accept=".csv,text/csv" hidden>
     <input id="f-json-file" type="file" accept=".json,application/json" hidden>
@@ -723,9 +721,9 @@ function buildFilePane() {
       const text = await f.text();
       const cp = Cps.fromBackup(JSON.parse(text));
       openCodeplug(cp, f.name);
-      paneMsg(`Opened ${f.name}. ${radioApps ? Cps.missingModes(cp) : ''}`.trim(), 'good', 'cps-pane-msg-file');
+      paneMsg(t`Opened ${f.name}. ${radioApps ? Cps.missingModes(cp) : ''}`.trim(), 'good', 'cps-pane-msg-file');
     } catch (e) {
-      paneMsg('That file was not opened: ' + e.message, 'bad', 'cps-pane-msg-file');
+      paneMsg(t`That file was not opened: ${e.message}`, 'bad', 'cps-pane-msg-file');
     }
     $('f-json-file').value = '';
   });
@@ -735,36 +733,36 @@ function buildFilePane() {
     if (!f) return;
     try {
       const rows = Cps.channelsFromCsv(await f.text());
-      if (!rows.length) throw new Error('no channel rows in it');
+      if (!rows.length) throw new Error(t('no channel rows in it'));
       let placed = 0, moved = 0;
       snapshot();
       syncModes();
       ({ placed, moved } = Cps.applyCsv(state.cp, rows));
       state.ready = true;
       changed();
-      paneMsg(`${placed} channel(s) imported${moved ? ', ' + moved + ' to the first free places' : ''}. ${radioApps ? Cps.missingModes(state.cp) : ''}`.trim(), 'good', 'cps-pane-msg-file');
+      paneMsg(t`${placed} channel(s) imported${moved ? t`, ${moved} to the first free places` : ''}. ${radioApps ? Cps.missingModes(state.cp) : ''}`.trim(), 'good', 'cps-pane-msg-file');
     } catch (e) {
-      paneMsg('That file was not imported: ' + e.message, 'bad', 'cps-pane-msg-file');
+      paneMsg(t`That file was not imported: ${e.message}`, 'bad', 'cps-pane-msg-file');
     }
     $('f-csv-file').value = '';
   });
   $('f-csv-out').addEventListener('click', () => {
     download(`uv5r-mini-${stamp()}.csv`, Cps.csvFromCodeplug(state.cp), 'text/csv');
-    paneMsg('Saved a CSV of the used channels.', 'good', 'cps-pane-msg-file');
+    paneMsg(t('Saved a CSV of the used channels.'), 'good', 'cps-pane-msg-file');
   });
   $('f-save').addEventListener('click', () => {
     download(`uv5r-mini-${stamp()}.json`, JSON.stringify(Cps.toBackup(state.cp, dirty() ? 'unsaved' : 'radio'), null, 1));
-    paneMsg('Saved a backup of all five areas.', 'good', 'cps-pane-msg-file');
+    paneMsg(t('Saved a backup of all five areas.'), 'good', 'cps-pane-msg-file');
   });
   $('f-print').addEventListener('click', printList);
   $('f-revert').addEventListener('click', () => {
-    if (!state.base) return paneMsg('There is nothing to go back to yet: read the radio or open a file.', 'bad', 'cps-pane-msg-file');
-    if (!confirm('Throw away your changes and go back to what the radio had?')) return;
+    if (!state.base) return paneMsg(t('There is nothing to go back to yet: read the radio or open a file.'), 'bad', 'cps-pane-msg-file');
+    if (!confirm(t('Throw away your changes and go back to what the radio had?'))) return;
     state.cp = Cps.cloneCodeplug(state.base);
     state.sel.clear();
     state.cur = -1;
     changed();
-    paneMsg('Back to what was read.', 'good', 'cps-pane-msg-file');
+    paneMsg(t('Back to what was read.'), 'good', 'cps-pane-msg-file');
   });
 }
 
@@ -821,14 +819,14 @@ function renderBar() {
   const cable = linkState() !== 'none';
   $('cps-read').disabled = !cable || state.busy;
   $('cps-write').disabled = !cable || state.busy || !state.cp || !state.ready;
-  $('cps-write').title = !state.ready ? 'Read the radio or open a file first'
-    : !cable ? 'Connect the cable at the top first' : '';
+  $('cps-write').title = !state.ready ? t('Read the radio or open a file first')
+    : !cable ? t('Connect the cable at the top first') : '';
   const note = $('cps-link');
   if (!note) return;
-  note.textContent = state.busy ? 'The cable is busy.'
-    : linkState() === 'none' ? 'Connect at the top.'
-    : linkState() === 'bluetooth' ? 'Bluetooth link. Slower than a cable.'
-    : 'Cable link.';
+  note.textContent = state.busy ? t('The cable is busy.')
+    : linkState() === 'none' ? t('Connect at the top.')
+    : linkState() === 'bluetooth' ? t('Bluetooth link. Slower than a cable.')
+    : t('Cable link.');
   note.className = 'msg';
   note.hidden = !state.busy && linkState() === 'none';   // the top bar says so
 }
@@ -842,9 +840,9 @@ function refreshZoneFilter() {
   if (sel.dataset.sig !== sig) {
     sel.dataset.sig = sig;
     sel.textContent = '';
-    sel.append(new Option('All zones', 'all'));
-    zones.forEach((z, i) => sel.append(new Option(z.name || `Zone ${i + 1}`, String(i))));
-    sel.append(new Option('Not in a zone', 'none'));
+    sel.append(new Option(t('All zones'), 'all'));
+    zones.forEach((z, i) => sel.append(new Option(z.name || t`Zone ${i + 1}`, String(i))));
+    sel.append(new Option(t('Not in a zone'), 'none'));
   }
   if (![...sel.options].some(o => o.value === state.zone)) state.zone = 'all';
   sel.value = state.zone;
@@ -868,7 +866,7 @@ function syncToolbar() {
   const total = Cps.channelList(state.cp).length;
   const shown = rows.filter(r => r.ch).length;
   $('cps-count').textContent = state.used === 'used'
-    ? `${total} channel(s)` : `${shown} shown of ${total} used`;
+    ? t`${total} channel(s)` : t`${shown} shown of ${total} used`;
   $('cps-all').checked = rows.some(r => r.ch) && rows.filter(r => r.ch).every(r => state.sel.has(r.slot));
 
   const one = selectedSlots();
@@ -903,47 +901,45 @@ function renderEditor() {
     box.dataset.slot = String(slot);
     box.innerHTML = `
       <div class="cps-edit-head">
-        <h3>Channel ${slot + 1}</h3>
-        <button id="ce-close" type="button">Close</button>
+        <h3>${t`Channel ${slot + 1}`}</h3>
+        <button id="ce-close" type="button">${t('Close')}</button>
       </div>
       <div class="cps-grid">
-        <label class="cps-field"><span>Name (16)</span><input id="ce-name" maxlength="16" spellcheck="false"></label>
-        <label class="cps-field"><span>Receive (MHz)</span><input id="ce-rx" inputmode="decimal" autocomplete="off"></label>
-        <label class="cps-field"><span>Transmit (MHz)</span><input id="ce-tx" inputmode="decimal" autocomplete="off"></label>
-        <label class="cps-field"><span>Shift</span><select id="ce-shift">
-          <option value="0">Simplex</option><option value="1">+</option><option value="-1">-</option>
-          <option value="off">Receive only</option></select></label>
-        <label class="cps-field"><span>Offset (MHz)</span><input id="ce-off" inputmode="decimal" autocomplete="off"></label>
-        <label class="cps-field"><span>Receive tone</span><select id="ce-rt"></select></label>
-        <label class="cps-field"><span>Transmit tone</span><select id="ce-tt"></select></label>
-        <label class="cps-field"><span>Power</span><select id="ce-power">
-          <option value="0">High</option><option value="1">Low</option></select></label>
-        <label class="cps-field"><span>Bandwidth</span><select id="ce-bw">
-          <option value="0">Wide</option><option value="1">Narrow</option></select></label>
-        <label class="cps-field"><span>PTT ID</span><select id="ce-ptt"></select></label>
-        <label class="cps-check"><input id="ce-scan" type="checkbox"> Skip this channel while scanning</label>
-        <fieldset id="ce-zones" class="cps-zpick" hidden><legend>Zones</legend></fieldset>
-        <details class="cps-more"><summary>More of the channel record</summary>
-          <label class="cps-field"><span>Modulation/Mode</span><select id="ce-mod"></select></label>
+        <label class="cps-field"><span>${t('Name (16)')}</span><input id="ce-name" maxlength="16" spellcheck="false"></label>
+        <label class="cps-field"><span>${t('Receive (MHz)')}</span><input id="ce-rx" inputmode="decimal" autocomplete="off"></label>
+        <label class="cps-field"><span>${t('Transmit (MHz)')}</span><input id="ce-tx" inputmode="decimal" autocomplete="off"></label>
+        <label class="cps-field"><span>${t('Shift')}</span><select id="ce-shift">
+          <option value="0">${t('Simplex')}</option><option value="1">+</option><option value="-1">-</option>
+          <option value="off">${t('Receive only')}</option></select></label>
+        <label class="cps-field"><span>${t('Offset (MHz)')}</span><input id="ce-off" inputmode="decimal" autocomplete="off"></label>
+        <label class="cps-field"><span>${t('Receive tone')}</span><select id="ce-rt"></select></label>
+        <label class="cps-field"><span>${t('Transmit tone')}</span><select id="ce-tt"></select></label>
+        <label class="cps-field"><span>${t('Power')}</span><select id="ce-power">
+          <option value="0">${t('High')}</option><option value="1">${t('Low')}</option></select></label>
+        <label class="cps-field"><span>${t('Bandwidth')}</span><select id="ce-bw">
+          <option value="0">${t('Wide')}</option><option value="1">${t('Narrow')}</option></select></label>
+        <label class="cps-field"><span>${t('PTT ID')}</span><select id="ce-ptt"></select></label>
+        <label class="cps-check"><input id="ce-scan" type="checkbox"> ${t('Skip this channel while scanning')}</label>
+        <fieldset id="ce-zones" class="cps-zpick" hidden><legend>${t('Zones')}</legend></fieldset>
+        <details class="cps-more"><summary>${t('More of the channel record')}</summary>
+          <label class="cps-field"><span>${t('Modulation/Mode')}</span><select id="ce-mod"></select></label>
           <p class="small" id="ce-modhelp" hidden></p>
-          <label class="cps-field"><span>Step</span><select id="ce-step"></select></label>
-          <label class="cps-field"><span>Squelch</span><select id="ce-sql"></select></label>
-          <p class="small">These three live in bytes 16 to 19, which CHIRP leaves alone. A mode whose app
-            is not in the radio stays on the channel: it plays FM until the app is installed. On a channel that has none
-            of them the page keeps those bytes as they are until you change one.</p>
+          <label class="cps-field"><span>${t('Step')}</span><select id="ce-step"></select></label>
+          <label class="cps-field"><span>${t('Squelch')}</span><select id="ce-sql"></select></label>
+          <p class="small">${t('These three live in bytes 16 to 19, which CHIRP leaves alone. A mode whose app is not in the radio stays on the channel: it plays FM until the app is installed. On a channel that has none of them the page keeps those bytes as they are until you change one.')}</p>
         </details>
       </div>
       <p id="ce-msg" class="msg" aria-live="polite"></p>
       <div class="actions">
-        <button id="ce-save" type="button" class="primary">Save channel</button>
-        <button id="ce-dup" type="button">Duplicate</button>
-        <button id="ce-del" type="button">Delete</button>
+        <button id="ce-save" type="button" class="primary">${t('Save channel')}</button>
+        <button id="ce-dup" type="button">${t('Duplicate')}</button>
+        <button id="ce-del" type="button">${t('Delete')}</button>
       </div>`;
     const rt = $('ce-rt'), tt = $('ce-tt');
     for (const o of Cps.toneOptions()) { rt.append(new Option(o.label, o.value)); tt.append(new Option(o.label, o.value)); }
-    Cps.STEPS.forEach((s, i) => $('ce-step').append(new Option((s / 100).toFixed(2) + ' kHz', i)));
+    Cps.STEPS.forEach((s, i) => $('ce-step').append(new Option(t`${(s / 100).toFixed(2)} kHz`, i)));
     for (let i = 0; i <= 9; i++) $('ce-sql').append(new Option(String(i), i));
-    $('ce-sql').append(new Option('Not set', Cps.NO_SQUELCH));
+    $('ce-sql').append(new Option(t('Not set'), Cps.NO_SQUELCH));
     Cps.PTT_ID.forEach((t, i) => $('ce-ptt').append(new Option(t, i)));
 
     $('ce-close').addEventListener('click', closeEditor);
@@ -986,7 +982,8 @@ function renderEditor() {
   if (zbox.dataset.sig !== sig) {
     zbox.dataset.sig = sig;
     zbox.textContent = '';
-    zbox.append(el('legend', '', 'Zones'));
+    zbox.setAttribute('translate', 'no');
+    zbox.append(el('legend', '', t('Zones')));
     zones.forEach((z, i) => {
       const l = el('label', 'cps-check');
       const cb = el('input');
@@ -1047,7 +1044,7 @@ function readEditor() {
 
 function saveEditor() {
   const ch = readEditor();
-  if (ch.rx <= 0) return paneMsg('Give a receive frequency, as MHz with a dot: 145.500.', 'bad', 'ce-msg');
+  if (ch.rx <= 0) return paneMsg(t('Give a receive frequency, as MHz with a dot: 145.500.'), 'bad', 'ce-msg');
   const v = Cps.validateChannel(ch, txLock);
   if (v.errors.length) return paneMsg(v.errors.join(' '), 'bad', 'ce-msg');
   const zoneOn = [...document.querySelectorAll('#ce-zones input[data-zone]')]
@@ -1056,24 +1053,24 @@ function saveEditor() {
     Cps.setChannel(state.cp, state.cur, ch);
     for (const [z, on] of zoneOn) Cps.setZoneMember(state.cp, z, state.cur, on);
   });
-  paneMsg(v.warnings.length ? v.warnings.join(' ') : 'Saved.', v.warnings.length ? 'warn' : 'good', 'ce-msg');
+  paneMsg(v.warnings.length ? v.warnings.join(' ') : t('Saved.'), v.warnings.length ? 'warn' : 'good', 'ce-msg');
 }
 
 function deleteSelected() {
   const slots = selectedSlots();
   if (state.cur >= 0 && !slots.includes(state.cur)) slots.push(state.cur);
-  if (!slots.length) return paneMsg('Pick a channel first.', 'bad');
-  if (!confirm(`Delete ${slots.length} channel(s)?`)) return;
+  if (!slots.length) return paneMsg(t('Pick a channel first.'), 'bad');
+  if (!confirm(t`Delete ${slots.length} channel(s)?`)) return;
   edit(() => slots.forEach(s => Cps.clearChannel(state.cp, s)));
   state.sel.clear();
   state.cur = -1;
   changed();
-  paneMsg(`${slots.length} channel(s) deleted.`, 'good');
+  paneMsg(t`${slots.length} channel(s) deleted.`, 'good');
 }
 
 function moveOne(dir) {
   const slot = currentSlot();
-  if (slot < 0) return paneMsg('Pick one channel first.', 'bad');
+  if (slot < 0) return paneMsg(t('Pick one channel first.'), 'bad');
   const to = slot + dir;
   if (to < 0 || to >= Cps.CHANNEL_COUNT) return;
   edit(() => swapSlots(slot, to));
@@ -1094,18 +1091,18 @@ function swapSlots(a, b) {
 
 function moveToNumber() {
   const slot = currentSlot();
-  if (slot < 0) return paneMsg('Pick one channel first.', 'bad');
-  const n = prompt('Move this channel to which number, 1 to 999?', String(slot + 1));
+  if (slot < 0) return paneMsg(t('Pick one channel first.'), 'bad');
+  const n = prompt(t('Move this channel to which number, 1 to 999?'), String(slot + 1));
   if (n === null) return;
   const to = parseInt(n, 10) - 1;
-  if (!Number.isFinite(to) || to < 0 || to >= Cps.CHANNEL_COUNT) return paneMsg('That is not a channel number.', 'bad');
+  if (!Number.isFinite(to) || to < 0 || to >= Cps.CHANNEL_COUNT) return paneMsg(t('That is not a channel number.'), 'bad');
   if (to === slot) return;
   edit(() => swapSlots(slot, to));
   state.cur = to;
   state.sel.clear();
   state.sel.add(to);
   changed();
-  paneMsg(`Moved to ${to + 1}${Cps.getChannel(state.cp, slot) ? ' (the channel that was there is now at ' + (slot + 1) + ')' : ''}.`, 'good');
+  paneMsg(t`Moved to ${to + 1}${Cps.getChannel(state.cp, slot) ? t` (the channel that was there is now at ${slot + 1})` : ''}.`, 'good');
 }
 
 /* ---------------------------------------------------------------------------------------------------- zones */
@@ -1121,12 +1118,10 @@ function zonesEdit(fn) {
 
 function buildZonesPane() {
   $('cps-zones').innerHTML = `
-    <p class="small">Zones need a radio with firmware that has them: update the system on the Apps page if this one
-      has none. The table is in the same layout as MM9PDY's firmware, so both firmwares read the same zones.</p>
-    <p id="z-damaged" class="note" hidden>The zone table in this copy does not check out, so the radio would ignore
-      it. Any change here writes a new table.</p>
+    <p class="small">${t('Zones need a radio with firmware that has them: update the system on the Apps page if this one has none. The table is in the same layout as MM9PDY\'s firmware, so both firmwares read the same zones.')}</p>
+    <p id="z-damaged" class="note" hidden>${t('The zone table in this copy does not check out, so the radio would ignore it. Any change here writes a new table.')}</p>
     <div class="actions">
-      <button id="z-add" type="button">Add zone</button>
+      <button id="z-add" type="button">${t('Add zone')}</button>
       <span id="z-count" class="small"></span>
     </div>
     <p id="cps-pane-msg-zone" class="msg" aria-live="polite"></p>
@@ -1149,12 +1144,12 @@ function buildZonesPane() {
 function addZone() {
   const zones = Cps.zonesOf(state.cp);
   if (zones.length >= Cps.ZONE_MAX) {
-    return paneMsg(`The table holds ${Cps.ZONE_MAX} zones.`, 'bad', 'cps-pane-msg-zone');
+    return paneMsg(t`The table holds ${Cps.ZONE_MAX} zones.`, 'bad', 'cps-pane-msg-zone');
   }
   let n = zones.length + 1, name = `ZONE ${n}`;
   while (zones.some(z => z.name === name)) { n++; name = `ZONE ${n}`; }
   zonesEdit(list => { list.push({ name, members: [] }); state.zoneSel = list.length - 1; });
-  paneMsg(`Added ${name}. Tick the channels it holds.`, 'good', 'cps-pane-msg-zone');
+  paneMsg(t`Added ${name}. Tick the channels it holds.`, 'good', 'cps-pane-msg-zone');
 }
 
 function moveZone(i, dir) {
@@ -1166,20 +1161,20 @@ function moveZone(i, dir) {
 function deleteZone(i) {
   const z = Cps.zonesOf(state.cp)[i];
   if (!z) return;
-  if (!confirm(`Delete the zone ${z.name}? The channels stay where they are.`)) return;
+  if (!confirm(t`Delete the zone ${z.name}? The channels stay where they are.`)) return;
   zonesEdit(list => { list.splice(i, 1); state.zoneSel = -1; });
-  paneMsg(`Deleted ${z.name}.`, 'good', 'cps-pane-msg-zone');
+  paneMsg(t`Deleted ${z.name}.`, 'good', 'cps-pane-msg-zone');
 }
 
 function renameZone() {
   const i = state.zoneSel, name = $('z-name').value.trim();
   const problem = Cps.zoneNameProblem(name);
-  if (problem) return paneMsg('That name will not do: ' + problem + '.', 'bad', 'z-msg');
+  if (problem) return paneMsg(t`That name will not do: ${problem}.`, 'bad', 'z-msg');
   const z = Cps.zonesOf(state.cp)[i];
   if (!z) return;
-  if (z.name === name) return paneMsg('The name is already that.', '', 'z-msg');
+  if (z.name === name) return paneMsg(t('The name is already that.'), '', 'z-msg');
   zonesEdit(list => { list[i].name = name; });
-  paneMsg('Renamed.', 'good', 'z-msg');
+  paneMsg(t('Renamed.'), 'good', 'z-msg');
 }
 
 // The filled channels the zone editor lists, after its search box.
@@ -1208,26 +1203,27 @@ function zoneShown(on) {
   const i = state.zoneSel;
   if (!Cps.zonesOf(state.cp)[i]) return;
   const slots = zoneChannelRows().map(r => r.slot);
-  if (!slots.length) return paneMsg('No channel is shown.', 'bad', 'z-msg');
+  if (!slots.length) return paneMsg(t('No channel is shown.'), 'bad', 'z-msg');
   edit(() => {
     const list = Cps.zonesOf(state.cp), members = new Set(list[i].members);
     for (const s of slots) { if (on) members.add(s); else members.delete(s); }
     list[i] = { ...list[i], members: [...members] };
     Cps.setZones(state.cp, list);
   });
-  paneMsg(`${slots.length} channel(s) ${on ? 'added' : 'removed'}.`, 'good', 'z-msg');
+  paneMsg(t`${slots.length} channel(s) ${on ? t('added') : t('removed')}.`, 'good', 'z-msg');
 }
 
 function renderZones() {
   if (!$('z-list')) return;
   const { zones, damaged } = Cps.decodeZones(state.cp.zones);
-  $('z-count').textContent = `${zones.length} of ${Cps.ZONE_MAX} zones`;
+  $('z-count').textContent = t`${zones.length} of ${Cps.ZONE_MAX} zones`;
   $('z-add').disabled = zones.length >= Cps.ZONE_MAX;
   $('z-damaged').hidden = !damaged;
   if (state.zoneSel >= zones.length) state.zoneSel = -1;
   const list = $('z-list');
   list.textContent = '';
-  if (!zones.length) list.append(el('li', 'small', 'No zones in this copy.'));
+  list.setAttribute('translate', 'no');
+  if (!zones.length) list.append(el('li', 'small', t('No zones in this copy.')));
   zones.forEach((z, i) => {
     const li = el('li', 'cps-zrow' + (i === state.zoneSel ? ' on' : ''));
     const open = el('button', 'z-open');
@@ -1236,7 +1232,7 @@ function renderZones() {
     open.dataset.z = i;
     open.setAttribute('aria-pressed', i === state.zoneSel ? 'true' : 'false');
     open.append(el('span', 'z-name', z.name));
-    open.append(el('span', 'z-n', `${z.members.length} channel${z.members.length === 1 ? '' : 's'}`));
+    open.append(el('span', 'z-n', t`${z.members.length} channel${z.members.length === 1 ? '' : 's'}`));
     const acts = el('div', 'z-acts');
     const mk = (a, text, off) => {
       const b = el('button', '', text);
@@ -1244,13 +1240,13 @@ function renderZones() {
       b.dataset.a = a;
       b.dataset.z = i;
       b.disabled = off;
-      b.setAttribute('aria-label', `${text} the zone ${z.name}`);
+      b.setAttribute('aria-label', t`${text} the zone ${z.name}`);
       return b;
     };
-    acts.append(mk('up', 'Up', i === 0), mk('down', 'Down', i === zones.length - 1), mk('del', 'Delete', false));
+    acts.append(mk('up', t('Up'), i === 0), mk('down', t('Down'), i === zones.length - 1), mk('del', t('Delete'), false));
     li.append(open, acts);
     if (!z.members.length) {
-      li.append(el('p', 'small z-empty', 'No channels: the radio does not offer a zone with none.'));
+      li.append(el('p', 'small z-empty', t('No channels: the radio does not offer a zone with none.')));
     }
     list.append(li);
   });
@@ -1266,20 +1262,21 @@ function renderZoneEditor(zones) {
   if (box.dataset.z !== String(i)) {
     box.dataset.z = String(i);
     box.innerHTML = `
-      <div class="cps-edit-head"><h3 id="z-head">Zone</h3><button id="z-close" type="button">Close</button></div>
+      <div class="cps-edit-head"><h3 id="z-head">${t('Zone')}</h3><button id="z-close" type="button">${t('Close')}</button></div>
       <div class="cps-grid">
-        <label class="cps-field"><span>Name (12)</span><input id="z-name" maxlength="12" spellcheck="false"></label>
+        <label class="cps-field"><span>${t('Name (12)')}</span><input id="z-name" maxlength="12" spellcheck="false"></label>
       </div>
-      <div class="actions"><button id="z-rename" type="button" class="primary">Rename</button></div>
-      <label class="cps-field"><span>Find a channel</span>
-        <input id="z-q" type="search" placeholder="Name, number or frequency"></label>
+      <div class="actions"><button id="z-rename" type="button" class="primary">${t('Rename')}</button></div>
+      <label class="cps-field"><span>${t('Find a channel')}</span>
+        <input id="z-q" type="search" placeholder="${t('Name, number or frequency')}"></label>
       <div class="actions">
-        <button id="z-addall" type="button">Add shown</button>
-        <button id="z-remall" type="button">Remove shown</button>
+        <button id="z-addall" type="button">${t('Add shown')}</button>
+        <button id="z-remall" type="button">${t('Remove shown')}</button>
       </div>
       <p id="z-in" class="small"></p>
       <ul id="z-channels" class="cps-list cps-zch"></ul>
       <p id="z-msg" class="msg" aria-live="polite"></p>`;
+    $('z-channels').setAttribute('translate', 'no');
     const rename = () => renameZone();
     $('z-close').addEventListener('click', () => {
       state.zoneSel = -1; box.dataset.z = ''; box.hidden = true; render();
@@ -1299,7 +1296,7 @@ function renderZoneEditor(zones) {
     });
     $('z-q').value = state.zq;
   }
-  $('z-head').textContent = `Zone ${i + 1}`;
+  $('z-head').textContent = t`Zone ${i + 1}`;
   $('z-name').value = z.name;
   const rows = zoneChannelRows(), inz = new Set(z.members), ul = $('z-channels');
   ul.textContent = '';
@@ -1310,35 +1307,34 @@ function renderZoneEditor(zones) {
     cb.type = 'checkbox';
     cb.dataset.slot = slot;
     cb.checked = inz.has(slot);
-    cb.setAttribute('aria-label', `Channel ${slot + 1} in this zone`);
+    cb.setAttribute('aria-label', t`Channel ${slot + 1} in this zone`);
     wrap.append(cb);
     const b = el('button', 'cps-open');
     b.type = 'button';
     b.dataset.slot = slot;
-    b.append(el('span', 'cps-n', String(slot + 1)), el('span', 'cps-nm', ch.name || '(no name)'),
+    b.append(el('span', 'cps-n', String(slot + 1)), el('span', 'cps-nm', ch.name || t('(no name)')),
       el('span', 'cps-fq', Cps.freqText(ch.rx)));
     li.append(wrap, b);
     ul.append(li);
   }
-  if (!rows.length) ul.append(el('li', 'small', 'No channel matches.'));
-  $('z-in').textContent = `${z.members.length} channel(s) in this zone.`
-    + (rows.length >= ROW_LIMIT ? ` Only the first ${ROW_LIMIT} are listed: narrow the search.` : '');
+  if (!rows.length) ul.append(el('li', 'small', t('No channel matches.')));
+  $('z-in').textContent = t`${z.members.length} channel(s) in this zone.${rows.length >= ROW_LIMIT ? t` Only the first ${ROW_LIMIT} are listed: narrow the search.` : ''}`;
 }
 
 // Add or remove the selection in a zone, from the channel list's bulk bar.
 function zoneSelection(on) {
   const z = +$('cb-zone').value;
   const zones = Cps.zonesOf(state.cp);
-  if (!zones[z]) return paneMsg('Add a zone first, on the Zones tab.', 'bad', 'cb-msg');
+  if (!zones[z]) return paneMsg(t('Add a zone first, on the Zones tab.'), 'bad', 'cb-msg');
   const slots = selectedSlots().filter(s => Cps.getChannel(state.cp, s));
-  if (!slots.length) return paneMsg('Pick a channel that is there.', 'bad', 'cb-msg');
+  if (!slots.length) return paneMsg(t('Pick a channel that is there.'), 'bad', 'cb-msg');
   edit(() => {
     const list = Cps.zonesOf(state.cp), members = new Set(list[z].members);
     for (const s of slots) { if (on) members.add(s); else members.delete(s); }
     list[z] = { ...list[z], members: [...members] };
     Cps.setZones(state.cp, list);
   });
-  paneMsg(`${slots.length} channel(s) ${on ? 'added to' : 'removed from'} ${zones[z].name}.`, 'good', 'cb-msg');
+  paneMsg(t`${slots.length} channel(s) ${on ? t('added to') : t('removed from')} ${zones[z].name}.`, 'good', 'cb-msg');
 }
 
 function renderBulk() {
@@ -1355,36 +1351,37 @@ function renderBulk() {
   if (!box.dataset.built) {
     box.dataset.built = '1';
     box.innerHTML = `
-      <h3 class="sub-h">Selected</h3>
+      <h3 class="sub-h">${t('Selected')}</h3>
       <div class="cps-grid">
-        <label class="cps-field"><span>Power</span><select id="cb-power">
-          <option value="">Keep</option><option value="0">High</option><option value="1">Low</option></select></label>
-        <label class="cps-field"><span>Bandwidth</span><select id="cb-bw">
-          <option value="">Keep</option><option value="0">Wide</option><option value="1">Narrow</option></select></label>
-        <label class="cps-field"><span>Receive tone</span><select id="cb-rt"></select></label>
-        <label class="cps-field"><span>Transmit tone</span><select id="cb-tt"></select></label>
-        <label class="cps-field"><span>Scan</span><select id="cb-scan">
-          <option value="">Keep</option><option value="1">In the scan</option><option value="0">Not in the scan</option></select></label>
-        <label class="cps-field"><span>Step</span><select id="cb-step"></select></label>
-        <label class="cps-field"><span>Modulation/Mode</span><select id="cb-mod"></select></label>
-        <label class="cps-field"><span>Squelch</span><select id="cb-sql"></select></label>
-        <label class="cps-field"><span>Zone</span><select id="cb-zone"></select></label>
+        <label class="cps-field"><span>${t('Power')}</span><select id="cb-power">
+          <option value="">${t('Keep')}</option><option value="0">${t('High')}</option><option value="1">${t('Low')}</option></select></label>
+        <label class="cps-field"><span>${t('Bandwidth')}</span><select id="cb-bw">
+          <option value="">${t('Keep')}</option><option value="0">${t('Wide')}</option><option value="1">${t('Narrow')}</option></select></label>
+        <label class="cps-field"><span>${t('Receive tone')}</span><select id="cb-rt"></select></label>
+        <label class="cps-field"><span>${t('Transmit tone')}</span><select id="cb-tt"></select></label>
+        <label class="cps-field"><span>${t('Scan')}</span><select id="cb-scan">
+          <option value="">${t('Keep')}</option><option value="1">${t('In the scan')}</option><option value="0">${t('Not in the scan')}</option></select></label>
+        <label class="cps-field"><span>${t('Step')}</span><select id="cb-step"></select></label>
+        <label class="cps-field"><span>${t('Modulation/Mode')}</span><select id="cb-mod"></select></label>
+        <label class="cps-field"><span>${t('Squelch')}</span><select id="cb-sql"></select></label>
+        <label class="cps-field"><span>${t('Zone')}</span><select id="cb-zone"></select></label>
       </div>
       <div class="actions">
-        <button id="cb-apply" type="button" class="primary">Apply</button>
-        <button id="cb-zadd" type="button">Add to zone</button>
-        <button id="cb-zrem" type="button">Remove from zone</button>
-        <button id="cb-sortf" type="button">Sort frequency</button>
-        <button id="cb-sortn" type="button">Sort name</button>
-        <button id="cb-del" type="button">Delete</button>
-        <button id="cb-clear" type="button">Clear</button>
+        <button id="cb-apply" type="button" class="primary">${t('Apply')}</button>
+        <button id="cb-zadd" type="button">${t('Add to zone')}</button>
+        <button id="cb-zrem" type="button">${t('Remove from zone')}</button>
+        <button id="cb-sortf" type="button">${t('Sort frequency')}</button>
+        <button id="cb-sortn" type="button">${t('Sort name')}</button>
+        <button id="cb-del" type="button">${t('Delete')}</button>
+        <button id="cb-clear" type="button">${t('Clear')}</button>
       </div>
       <p id="cb-msg" class="msg" aria-live="polite"></p>`;
-    for (const sel of ['cb-rt', 'cb-tt', 'cb-step', 'cb-sql']) $(sel).append(new Option('Keep', ''));
+    box.setAttribute('translate', 'no');
+    for (const sel of ['cb-rt', 'cb-tt', 'cb-step', 'cb-sql']) $(sel).append(new Option(t('Keep'), ''));
     for (const o of Cps.toneOptions()) { $('cb-rt').append(new Option(o.label, o.value)); $('cb-tt').append(new Option(o.label, o.value)); }
-    Cps.STEPS.forEach((s, i) => $('cb-step').append(new Option((s / 100).toFixed(2) + ' kHz', i)));
+    Cps.STEPS.forEach((s, i) => $('cb-step').append(new Option(t`${(s / 100).toFixed(2)} kHz`, i)));
     for (let i = 0; i <= 9; i++) $('cb-sql').append(new Option(String(i), i));
-    $('cb-sql').append(new Option('Not set', Cps.NO_SQUELCH));
+    $('cb-sql').append(new Option(t('Not set'), Cps.NO_SQUELCH));
     $('cb-apply').addEventListener('click', () => {
       const power = $('cb-power').value, bw = $('cb-bw').value, rt = $('cb-rt').value, tt = $('cb-tt').value;
       const scan = $('cb-scan').value, step = $('cb-step').value, mod = $('cb-mod').value, sql = $('cb-sql').value;
@@ -1404,17 +1401,17 @@ function renderBulk() {
           Cps.setChannel(state.cp, slot, ch);
         }
       });
-      paneMsg(`${list.length} channel(s) changed.`, 'good', 'cb-msg');
+      paneMsg(t`${list.length} channel(s) changed.`, 'good', 'cb-msg');
     });
     $('cb-sortf').addEventListener('click', () => {
       const list = selectedSlots();
       edit(() => Cps.sortSlots(state.cp, list, 'freq'));
-      paneMsg('Sorted by frequency.', 'good', 'cb-msg');
+      paneMsg(t('Sorted by frequency.'), 'good', 'cb-msg');
     });
     $('cb-sortn').addEventListener('click', () => {
       const list = selectedSlots();
       edit(() => Cps.sortSlots(state.cp, list, 'name'));
-      paneMsg('Sorted by name.', 'good', 'cb-msg');
+      paneMsg(t('Sorted by name.'), 'good', 'cb-msg');
     });
     $('cb-zadd').addEventListener('click', () => zoneSelection(true));
     $('cb-zrem').addEventListener('click', () => zoneSelection(false));
@@ -1424,19 +1421,19 @@ function renderBulk() {
   const msel = $('cb-mod');
   if (msel) {
     const keep = msel.value;
-    modeOptions(msel, null, [new Option('Keep', '')]);
+    modeOptions(msel, null, [new Option(t('Keep'), '')]);
     if ([...msel.options].some(o => o.value === keep)) msel.value = keep;
   }
   const zsel = $('cb-zone');
   if (zsel) {
     const zones = Cps.zonesOf(state.cp), keep = zsel.value;
     zsel.textContent = '';
-    if (!zones.length) zsel.append(new Option('No zones', ''));
-    zones.forEach((z, i) => zsel.append(new Option(z.name || `Zone ${i + 1}`, String(i))));
+    if (!zones.length) zsel.append(new Option(t('No zones'), ''));
+    zones.forEach((z, i) => zsel.append(new Option(z.name || t`Zone ${i + 1}`, String(i))));
     if ([...zsel.options].some(o => o.value === keep)) zsel.value = keep;
     $('cb-zadd').disabled = $('cb-zrem').disabled = !zones.length;
   }
-  box.querySelector('h3').textContent = `${slots.length} selected`;
+  box.querySelector('h3').textContent = t`${slots.length} selected`;
 }
 
 function renderSettings() {
@@ -1452,7 +1449,7 @@ function renderSettings() {
         ctl.value = v;
         ctl.querySelector('option[value="keep"]')?.remove();
       } else {
-        if (!ctl.querySelector('option[value="keep"]')) ctl.prepend(new Option(`Unknown (${v})`, 'keep'));
+        if (!ctl.querySelector('option[value="keep"]')) ctl.prepend(new Option(t`Unknown (${v})`, 'keep'));
         ctl.value = 'keep';
       }
     }
@@ -1491,12 +1488,10 @@ function renderVfo() {
 
 function renderFile() {
   if (!$('f-where')) return;
-  const where = state.fromRadio ? 'This copy was read from a radio'
-    : state.base ? 'This copy came from a file' : 'This copy is a draft this browser kept';
+  const where = state.fromRadio ? t('This copy was read from a radio')
+    : state.base ? t('This copy came from a file') : t('This copy is a draft this browser kept');
   const n = Cps.channelList(state.cp).length;
-  $('f-where').textContent = `${where}, ${n} channel(s).` +
-    (dirty() ? ' It has changes the radio or the file does not.' : '') +
-    (state.restoredAt ? ` Kept from ${new Date(state.restoredAt).toLocaleString()}.` : '');
+  $('f-where').textContent = t`${where}, ${n} channel(s).${dirty() ? ' ' + t('It has changes the radio or the file does not.') : ''}${state.restoredAt ? ' ' + t`Kept from ${new Date(state.restoredAt).toLocaleString()}.` : ''}`;
 }
 
 /* ------------------------------------------------------------------------------------------------ the cable */
@@ -1522,10 +1517,10 @@ async function readLock(raw) {
 }
 
 function linkState() { return port ? port.state() : 'none'; }
-function flash(t) { msg(t); }
+function flash(text) { msg(text); }
 
 async function readFresh(link, id) {
-  flash('Reading…');
+  flash(t('Reading…'));
   const bar = buttonBar($(id), 'Reading');          // the button that was pressed becomes the bar
   try { return await Cps.readCodeplug(link, { progress: bar.progress }); }
   finally { await bar.done(); }
@@ -1540,7 +1535,7 @@ function resetSession() {
 
 async function readRadio() {
   if (state.busy) return;
-  if (linkState() === 'none') return msg('Connect at the top.', 'bad');
+  if (linkState() === 'none') return msg(t('Connect at the top.'), 'bad');
   state.busy = true;
   renderBar();
   let raw = null;
@@ -1552,8 +1547,7 @@ async function readRadio() {
     await readLock(raw);
     // Read means what is on the radio now. Edits that were not written are only kept if the person says so.
     const draft = state.cp && Cps.channelList(state.cp).length && !Cps.sameCodeplug(state.cp, state.base || fresh);
-    const keep = draft && !confirm('You have changes that are not on the radio. Replace them with what the radio has?\n\n' +
-      'OK replaces them. Cancel keeps them, and they are compared with the radio before a write.');
+    const keep = draft && !confirm(t('You have changes that are not on the radio. Replace them with what the radio has?\n\nOK replaces them. Cancel keeps them, and they are compared with the radio before a write.'));
     state.base = Cps.cloneCodeplug(fresh);
     if (!keep) state.cp = fresh;
     state.ready = true;
@@ -1561,7 +1555,7 @@ async function readRadio() {
     resetSession();
     state.undo.length = state.redo.length = 0;
     changed();
-    flash(`Read ${Cps.channelList(fresh).length} channel(s). Nothing was written.`, 'good');
+    flash(t`Read ${Cps.channelList(fresh).length} channel(s). Nothing was written.`, 'good');
   } catch (e) {
     msg(e.message, 'bad');
   } finally {
@@ -1574,8 +1568,8 @@ async function readRadio() {
 
 async function writeRadio() {
   if (state.busy) return;
-  if (!state.ready) return msg('Read the radio or open a file first.', 'bad');
-  if (linkState() === 'none') return msg('Connect at the top.', 'bad');
+  if (!state.ready) return msg(t('Read the radio or open a file first.'), 'bad');
+  if (linkState() === 'none') return msg(t('Connect at the top.'), 'bad');
   state.busy = true;
   renderBar();
   let raw = null;
@@ -1591,34 +1585,32 @@ async function writeRadio() {
     state.base = Cps.cloneCodeplug(fresh);
     render();
     if (!changes.length) {
-      flash('The radio already has this. Nothing written.', 'good');
+      flash(t('The radio already has this. Nothing written.'), 'good');
       return;
     }
     const had = Cps.channelList(fresh).length;
-    if (!confirm(`Write to the radio?\n\n${Cps.summaryText(summary)}\n\nThe radio has ${had} channel(s) now. ` +
-      'Only the blocks that differ are sent, the zone table as a whole, and each one is read back.' +
-      (radioApps && Cps.missingModes(state.cp) ? '\n\n' + Cps.missingModes(state.cp) : ''))) {
-      flash('Nothing written. The read above is the copy to compare with.', '');
+    if (!confirm(t`Write to the radio?\n\n${Cps.summaryText(summary)}\n\nThe radio has ${had} channel(s) now. Only the blocks that differ are sent, the zone table as a whole, and each one is read back.${radioApps && Cps.missingModes(state.cp) ? '\n\n' + Cps.missingModes(state.cp) : ''}`)) {
+      flash(t('Nothing written. The read above is the copy to compare with.'), '');
       return;
     }
     if ($('cps-backup').checked) {
       download(`uv5r-mini-before-${stamp()}.json`, JSON.stringify(Cps.toBackup(fresh, 'before the CPS wrote'), null, 1));
     }
-    flash('Writing…');
-    working.begin('Saving to the radio', 'Writing the channels and settings that changed.');
+    flash(t('Writing…'));
+    working.begin(t('Saving to the radio'), t('Writing the channels and settings that changed.'));
     await Cps.writeChanges(raw, changes, {
       progress: p => working.progress(p, 1),
-      log: t => { flash(t); working.line(t); },
+      log: line => { flash(line); working.line(line); },
     });
     state.base = Cps.cloneCodeplug(state.cp);
     state.fromRadio = true;
     saveWork();
     render();
-    flash(`Written: ${changes.length} block(s), each read back the same.`, 'good');
-    working.end(`Written: ${changes.length} block(s), each read back the same.`, 'good');
+    flash(t`Written: ${changes.length} block(s), each read back the same.`, 'good');
+    working.end(t`Written: ${changes.length} block(s), each read back the same.`, 'good');
   } catch (e) {
     flash(e.message, 'bad');
-    working.end('Not done: ' + e.message, 'bad');
+    working.end(t`Not done: ${e.message}`, 'bad');
   } finally {
     if (raw) { try { await Cps.end(raw); } catch { /* */ } }
     await port?.release();
@@ -1639,7 +1631,7 @@ function openCodeplug(cp, name) {
   resetSession();
   state.undo.length = state.redo.length = 0;
   changed();
-  flash(`Opened ${name}: ${Cps.channelList(cp).length} channel(s).`);
+  flash(t`Opened ${name}: ${Cps.channelList(cp).length} channel(s).`);
 }
 
 function printList() {
@@ -1647,16 +1639,17 @@ function printList() {
   if (!box) {
     box = el('div');
     box.id = 'cps-print';
+    box.setAttribute('translate', 'no');
     document.body.append(box);
   }
   const rows = Cps.channelList(state.cp).map(({ slot, ch }) => `<tr><td>${slot + 1}</td><td>${esc(ch.name)}</td>` +
-    `<td>${Cps.freqText(ch.rx)}</td><td>${ch.tx ? Cps.freqText(ch.tx) : 'RX only'}</td>` +
+    `<td>${Cps.freqText(ch.rx)}</td><td>${ch.tx ? Cps.freqText(ch.tx) : t('RX only')}</td>` +
     `<td>${ch.rxTone ? esc(Cps.toneText(ch.rxTone)) : ''}</td>` +
     `<td>${ch.txTone ? esc(Cps.toneText(ch.txTone)) : ''}</td>` +
-    `<td>${esc(Cps.modeOfChannel(state.cp, ch)?.name || (ch.narrow ? 'N' : 'W'))}</td><td>${ch.lowPower ? 'L' : 'H'}</td><td>${ch.scan ? '' : 'no'}</td></tr>`);
-  box.innerHTML = `<h1>Channels</h1><p>${rows.length} channel(s).</p>
-    <table><thead><tr><th>#</th><th>Name</th><th>Receive</th><th>Transmit</th><th>RX tone</th><th>TX tone</th>
-    <th>BW</th><th>Pwr</th><th>Scan</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    `<td>${esc(Cps.modeOfChannel(state.cp, ch)?.name || (ch.narrow ? 'N' : 'W'))}</td><td>${ch.lowPower ? 'L' : 'H'}</td><td>${ch.scan ? '' : t('no')}</td></tr>`);
+  box.innerHTML = `<h1>${t('Channels')}</h1><p>${t`${rows.length} channel(s).`}</p>
+    <table><thead><tr><th>#</th><th>${t('Name')}</th><th>${t('Receive')}</th><th>${t('Transmit')}</th><th>${t('RX tone')}</th><th>${t('TX tone')}</th>
+    <th>${t('BW')}</th><th>${t('Pwr')}</th><th>${t('Scan')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
   window.print();
 }
 
@@ -1673,8 +1666,8 @@ export function busy() { return state.busy; }
 // keyboard: undo and redo on a desktop, and Escape closes the channel editor
 document.addEventListener('keydown', e => {
   if (!$('p-tools') || $('p-tools').hidden) return;
-  const t = e.target;
-  const typing = t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+  const target = e.target;
+  const typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
   if (e.key === 'Escape' && state.cur >= 0 && !typing) {
     closeEditor();
     return;
@@ -1692,7 +1685,7 @@ document.addEventListener('keydown', e => {
 window.addEventListener('beforeunload', e => {
   if (state.cp && state.base && dirty()) {
     e.preventDefault();
-    e.returnValue = 'You have channel changes that are not written to the radio.';
+    e.returnValue = t('You have channel changes that are not written to the radio.');
     return e.returnValue;
   }
 });
@@ -1706,9 +1699,9 @@ function start() {
   const restored = restoreWork();
   build();
   if (restored && state.restoredAt) {
-    flash(`Kept the changes from ${new Date(state.restoredAt).toLocaleString()}. Read the radio or open a file to compare them.`);
+    flash(t`Kept the changes from ${new Date(state.restoredAt).toLocaleString()}. Read the radio or open a file to compare them.`);
   } else if (!restored) {
-    flash('Connect at the top to read the radio, or open a file.');
+    flash(t('Connect at the top to read the radio, or open a file.'));
   }
   render();
 }

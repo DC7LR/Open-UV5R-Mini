@@ -626,6 +626,9 @@ dialog.options h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
 .web-app .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
 .web-app h2 { margin: 0; flex: 1; font-size: 1rem; }
 .web-app iframe { flex: 1; width: 100%; border: 0; }
+.web-ask { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-block: 1px solid #8886; }
+.web-ask[hidden] { display: none; }
+.web-ask p { flex: 1 0 100%; margin: 0; }
 
 /* the apps as a store list (apps.js): the views, search and categories stay on top; one row an app, the rest in a sheet */
 #p-apps .filters { align-items: stretch; flex-wrap: nowrap; position: sticky; top: var(--top-h, env(safe-area-inset-top, 0px)); z-index: 5; display: flex; flex-direction: column; gap: .4rem;
@@ -916,3 +919,15 @@ body:has(dialog.working[open]) .cart { visibility: hidden; }          /* it has 
 .stat-date input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .counts dd.more { order: -1; font-size: .85rem; font-weight: 400; opacity: .7; }
 .past th:last-child, .past td:last-child { display: none; }
+
+/* the site's language (lib/i18n.js) */
+.lang-pick { font: 600 .82rem/1.4 var(--f-label); color: var(--muted); background: var(--surface); border: 1px solid var(--rule);
+  border-radius: 4px; padding: .15rem .3rem; max-width: 9rem; flex: 0 0 auto; }
+@media (max-width: 44rem) {
+  header.top .top-row { position: relative; }
+  header.top .top-row > div:first-child { padding-right: 7.5rem; }
+  .site-nav { grid-auto-columns: minmax(0, auto); justify-content: space-between; }
+  .site-nav a { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 2px; }
+  header.top .lang-pick { position: absolute; top: .6rem; right: 16px; max-width: 7rem; }
+  .remote-page header.top .lang-pick { display: none; }        /* Radio, Help and about has it */
+}

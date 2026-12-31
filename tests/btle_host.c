@@ -141,6 +141,30 @@ static void test_smp(void)
 		n = SMP_Input(pr, 17, o);
 		CHECK(n == 2 && o[0] == 0x05 && o[1] == 0x01 && SMP_State() == SMP_FAILED && SMP_FailReason() == 1);
 
+		/* PAIR CODE 123456: the fixed code, kept over a reset, and the confirm works with it */
+		SMP_SetFixedPasskey(true);
+		SMP_Reset(ia, 1, ra, 1, er, test_rnd);
+		SMP_Input(req, 7, o);
+		CHECK(SMP_Passkey() == 123456);
+		memcpy(rsp, o, 7);
+		pk = 123456u;
+		tk[0] = (uint8_t)pk; tk[1] = (uint8_t)(pk >> 8); tk[2] = (uint8_t)(pk >> 16);
+		SMP_C1(tk, mrand, req, rsp, 1, ia, 1, ra, mconf);
+		memcpy(pc + 1, mconf, 16);
+		CHECK(SMP_Input(pc, 17, o) == 17);
+		n = SMP_Input(pr, 17, o);
+		CHECK(n == 17 && o[0] == 0x04);
+		/* off again: a random code, from the random bytes (the same seed gives the same code) */
+		SMP_SetFixedPasskey(false);
+		rnd_n = 0;
+		SMP_Reset(ia, 1, ra, 1, er, test_rnd);
+		SMP_Input(req, 7, o);
+		CHECK(SMP_Passkey() == 403211);
+		rnd_n = 0;
+		SMP_Reset(ia, 1, ra, 1, er, test_rnd);
+		SMP_Input(req, 7, o);
+		CHECK(SMP_Passkey() == 403211);
+
 		/* Just Works: a phone that can't type, no bonding */
 		static const uint8_t jw[7] = { 0x01, 0x03, 0x00, 0x00, 16, 0x00, 0x00 };
 		SMP_Reset(ia, 1, ra, 1, er, test_rnd);

@@ -1,5 +1,5 @@
 // The Apps page's issue counts and links (web/lib/issues.js).   node tests/issues_host.mjs
-import { loadCounts, countOf, votesOf, issuesUrl, reportUrl } from '../web/lib/issues.js';
+import { loadCounts, countOf, votesOf, installsOf, issuesUrl, reportUrl } from '../web/lib/issues.js';
 let bad = 0;
 const is = (got, want, what) => { const ok = JSON.stringify(got) === JSON.stringify(want); bad += !ok; console.log(ok ? 'ok   ' : 'FAIL ', what, ok ? '' : JSON.stringify(got)); };
 const reply = (ok, v) => async () => ({ ok, json: async () => v });
@@ -11,6 +11,8 @@ is(countOf(c, 'ODD'), { open: 0, works: 0, radios: '' }, 'numbers only');
 is(await loadCounts(reply(true, { apps: c })), c, 'the file');
 const voted = await loadCounts(reply(true, { apps: c, names: { dmr: 'DMR', calc: 'CALC' }, installs: { 'vote-up-dmr': 2, 'vote-down-calc': 1, 'vote-up-calc': 'x' } }));
 is([votesOf(voted, 'DMR'), votesOf(voted, 'CALC'), votesOf(voted, 'NONE')], [{ up: 5, down: 0 }, { up: 0, down: 1 }, { up: 0, down: 0 }], 'the thumbs: taps and reports up, taps down');
+const got = await loadCounts(reply(true, { apps: {}, names: { dmr: 'DMR', calc: 'CALC' }, installs: { 'app-dmr': 243, 'app-calc': 'x' } }));
+is([installsOf(got, 'DMR'), installsOf(got, 'CALC'), installsOf(got, 'NONE')], [243, 0, 0], 'installs');
 is(await loadCounts(reply(false)), {}, 'not there: no numbers');
 is(await loadCounts(reply(true, [])), {}, 'something else: no numbers');
 is(await loadCounts(async () => { throw new Error('offline'); }), {}, 'offline: no numbers');

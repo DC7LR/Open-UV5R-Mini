@@ -4,6 +4,7 @@ import './visit.js';
 import { counts, tally } from './counts.js';
 import { appSlug } from './installs.js';
 import { COUNTS, countOf, issuesUrl } from './issues.js';
+import { t } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -28,8 +29,8 @@ function bars(id, rows) {
 function totals(list) {
   $('s-totals').replaceChildren(...list.filter(t => t[1] > 0).map(([name, n, more]) => {
     const d = el('div');
-    d.append(el('dt', null, name), el('dd', null, n.toLocaleString()));
-    if (more) d.append(el('dd', 'more', `+${more.toLocaleString()} that day`));
+    d.append(el('dt', null, t(name)), el('dd', null, n.toLocaleString()));
+    if (more) d.append(el('dd', 'more', t`+${more.toLocaleString()} that day`));
     return d;
   }));
 }
@@ -72,7 +73,7 @@ function now() {
   issues.then(j => live === c && !$('s-date').value && apps(c, j));
   bars('remote', top(c.platforms));
   $('s-msg').hidden = !c.failed;
-  if (c.failed) $('s-msg').textContent = 'GitHub did not give all the numbers. Try again in an hour.';
+  if (c.failed) $('s-msg').textContent = t('GitHub did not give all the numbers. Try again in an hour.');
 }
 
 counts().then(c => { live = c; if (!$('s-date').value) now(); });

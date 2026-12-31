@@ -285,6 +285,7 @@ check:
 	$(PYTHON) tools/mkassets.py --check
 	$(PYTHON) tools/mkapi.py --check
 	$(PYTHON) tests/help_host.py
+	$(PYTHON) tests/web_i18n_host.py
 	$(PYTHON) tests/fm_seek_host.py
 	$(PYTHON) tools/mkfmdigits.py --check
 	$(PYTHON) tests/fmradio_host.py
@@ -320,6 +321,7 @@ check:
 	node tests/issues_host.mjs
 	node tests/installs_host.mjs
 	node tests/fontpack_host.mjs
+	node tests/webpage_open_host.mjs
 	$(PYTHON) tests/fontpack_c_host.py
 	$(PYTHON) tests/pin_host.py
 	$(PYTHON) tests/analog_host.py

@@ -51,6 +51,7 @@ bool           BT_Pairable(void);
 void           BT_Quiet(bool on);        /* while transmitting: no advertising from the radio, whose bursts are heard in the audio; a link in use is left alone */
 BT_PairState_t BT_PairState(void);       /* of the link now: PAIRED = encrypted with a paired phone's key */
 int32_t        BT_Passkey(void);         /* the six digits to show while a phone pairs by passkey, or -1 */
+void           BT_SetFixedPasskey(bool on); /* on: the pairing code is always 123456 (PAIR CODE in the menu), for a code that need not be read off the screen */
 
 /* An app's own GATT server in place of the serial service (web/extra/bitchat.c). Set before BT_Init, cleared after BT_Init(0). */
 typedef struct {

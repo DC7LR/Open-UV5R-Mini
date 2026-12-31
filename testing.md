@@ -4,6 +4,18 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## PAIR CODE 123456 (issue 365)
+
+- [ ] MENU, BLUETOOTH, PAIR CODE set to 123456. Switch BLUETOOTH off and on, pair a phone or PC that is
+      not paired yet: it asks for a code, 123456 pairs it, and the link works.
+- [ ] Switch the radio off and on: PAIR CODE still says 123456, and a second new pairing takes 123456.
+- [ ] PAIR CODE back to RANDOM: the next new pairing shows a code that is not 123456, and that code pairs.
+- [ ] The same with 5 in BT SERIAL or BT CPS for pairing mode.
+
+## Listen from an app's page
+
+- [ ] Phone, an app's page with a Listen button (P25 TRX from the test repository): tap it, the radio's sound plays; tap again, it stops
+
 ## Issue counts, thumbs and the install count
 
 - [ ] Apps page, computer and phone: an app with open issues shows GitHub's circle and a number, after the version
@@ -81,6 +93,13 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] No wire: each -E app says NO WIRE MOD DETECTED and shows call details; with Listen on, a call with a key you put in is heard on the phone.
 - [ ] Pull the cable during an app transfer: EXIT on the radio leaves RECEIVING, and the page can send again without a restart.
 
+## Website languages
+
+- [ ] Change the language at the top of the site: the pages read well on a computer and a phone
+- [ ] A speaker of each language reads the pages (machine translated)
+- [ ] Flash from the site in another language: the radio's screen comes up in it
+- [ ] The app shows the site's languages after it downloads the newer pages
+
 ## Screen languages
 
 - [ ] Built in Español, Deutsch, Polski and Čeština: every screen reads well and fits; a speaker of each checks the words.
@@ -114,6 +133,9 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 
 - [ ] Apps page, connected: Open on an installed app starts it on the radio, by cable and by Bluetooth.
 - [ ] WEB DEMO: its page appears, a sent line shows on the radio, MENU on the radio shows on the page.
+- [ ] An added repository's app with a `web/` folder: the page asks before it shows, and shows while its app is open (`MegaTheLEGEND/uv5r-test-apps`, P25 TALK)
+- [ ] P25 TALK page over Bluetooth, on a phone: hold to talk, another radio on P25 hears it (dummy load)
+- [ ] P25 TALK page over the cable: the same
 - [ ] Leaving the app on the radio closes the page.
 - [ ] On a phone: the page is usable, typing and Send work.
 - [ ] DECK: the page fills the screen, and Full screen hides the browser bars.

@@ -4,6 +4,7 @@
 #include "driver/wire.h"
 uint8_t gRxAudio;
 static uint8_t s_dark_mode;
+static uint8_t s_pair_fixed;
 #include "radio/scanskip.h"
 #include "radio/scan.h"
 #include "lang/lang.h"
@@ -119,6 +120,14 @@ int main(void) {
     record[29] = 3; record[30] = 252;
     s_display[0] = s_display[1] = 0;
     assert(!display_load() && s_display[0] == 3 && s_display[1] == 3);
+    /* PAIR CODE: bit 2; 0 in older records */
+    assert(s_pair_fixed == 0);
+    s_pair_fixed = 1;
+    assert(mode_save() && record[29] == 7 && record[30] == 248);
+    s_pair_fixed = 0;
+    assert(!display_load() && s_pair_fixed == 1);
+    s_pair_fixed = 0;
+    assert(mode_save() && record[29] == 3);
     /* DARK MODE: bit 4; 0 in older records */
     assert(s_dark_mode == 0);
     s_dark_mode = 1;

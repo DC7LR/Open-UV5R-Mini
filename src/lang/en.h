@@ -323,6 +323,12 @@
 #ifndef TR_BLUETOOTH
 #define TR_BLUETOOTH "BLUETOOTH" /* max 9 */
 #endif
+#ifndef TR_PAIR_CODE
+#define TR_PAIR_CODE "PAIR CODE" /* max 17 */
+#endif
+#ifndef TR_RANDOM
+#define TR_RANDOM "RANDOM" /* max 9 */
+#endif
 #ifndef TR_CHG_SLEEP
 #define TR_CHG_SLEEP "CHG SLEEP" /* max 17 */
 #endif

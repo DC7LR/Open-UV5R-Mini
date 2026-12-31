@@ -17,10 +17,11 @@ import { KINDS } from './lib/ufw.js';
 import { working } from './lib/working.js';
 import { stayOn } from './lib/awake.js';
 import { countInstall, countApps, voteOf, castVote } from './lib/installs.js';
-import { loadCounts, countOf, issuesUrl, votesOf } from './lib/issues.js';
+import { loadCounts, countOf, issuesUrl, votesOf, installsOf } from './lib/issues.js';
 import { idOf, modeOf, modesOf } from './lib/userapp.js';
 import { isApp, renderSwitches } from './lib/switches.js';
 import { canRun, runOnce, GOOD_LAYOUT, radioInfo, askRadio, waitMenu, radioState, inSlot, bye, compare, holdBack, install, commitOf, scanArea, clearArea } from './lib/updater.js';
+import { t } from './lib/i18n.js';
 
 const $ = id => document.getElementById(id);
 const BASE = new URL('.', import.meta.url).href;
@@ -81,20 +82,23 @@ export async function chooseNewer(fits) {
   const set = (ver, sys) => { version = ver; $('a-version').value = ver?.sha || ''; $('a-sysver').value = sys; render(); };
   set(v, v.sha);
   if (!pending().system) { set(...was); return ''; }     // it has that one, or the site doesn't know the radio's
-  msg(`Version ${v.name} is chosen: "Update all" puts it in.`);
+  msg(t`Version ${v.name} is chosen: "Update all" puts it in.`);
   show = 'all'; render();
   $('a-all').scrollIntoView({ block: 'center' });
-  return v.name + (v.release ? '' : ', which is not released yet');
+  return v.release ? v.name : t`${v.name}, which is not released yet`;
 }
 export const hasApp = id => !!have?.all.some(m => m.id === id);   // in the connected radio
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function cardText(cls, text) { const p = el('p', cls); p.append(...appText(text)); return p; }
-function msg(t, kind = '') {
-  for (const id of ['amsg', 'upmsg', 'fwmsg']) { $(id).textContent = t; $(id).className = 'msg ' + kind; }
-  working.say(t, kind);
+function msg(text, kind = '') {
+  for (const id of ['amsg', 'upmsg', 'fwmsg']) { $(id).textContent = text; $(id).className = 'msg ' + kind; }
+  working.say(text, kind);
 }
-function log(t) { const l = $('alog'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; working.line(t); }
+function log(text) { const l = $('alog'); l.textContent += text + '\n'; l.scrollTop = l.scrollHeight; working.line(text); }
+$('alog').setAttribute('translate', 'no');
+$('a-cards').setAttribute('translate', 'no');
+$('a-sheet-body').setAttribute('translate', 'no');
 function bar(a, b) { $('abar').hidden = false; $('abar').max = b; $('abar').value = a; working.progress(a, b); }
 const kb = n => (n / 1024).toFixed(1) + ' KB';
 const split = v => 'src/module/map.h' in v.files;
@@ -124,7 +128,7 @@ async function getApps(list, gone = [], once = false) {
     const v = shelfVersion(market, have);
     let m = x.theirs ? null : await fetchOurs(BASE, v, x, now);   // someone else's is always built here
     if (!m) {
-      msg(`Building ${x.name} ${v.live ? 'for your radio\'s version' : 'which is newer than this page'}. The first time downloads the compiler (21 MB).`);
+      msg(t`Building ${x.name} ${v.live ? t('for your radio\'s version') : t('which is newer than this page')}. The first time downloads the compiler (21 MB).`);
       m = await buildOwn(x.code, v.sha, now, log, () => {}, []);
     }
     now = withApp(now, m);
@@ -149,25 +153,26 @@ const split2 = v => v.apps.length > 0;
 const newsLines = x => {
   if (x.theirs) return [];               // our notes are not about their code
   const n = appNews(x, x.mod?.ver || 0, x.app.ver || 0x100);
-  return n.length || !x.move ? n : ['goes to the external flash'];
+  return n.length || !x.move ? n : [t('goes to the external flash')];
 };
 function newsOf(p) {
   const n = p.system && p.h && p.then ? systemNews(p.h.time, p.then.time) : [];
   for (const x of p.ups) for (const t of newsLines(x)) n.push(`${x.name}: ${t}`);
   const quiet = p.ups.filter(x => !newsLines(x).length);
-  if (quiet.length) n.push((quiet.length === p.ups.length ? 'Apps: ' : 'Also: ') + quiet.map(x => x.title).join(', '));
-  if (p.system && !n.length) n.push('Fixes and small changes');
+  if (quiet.length) n.push(t`${quiet.length === p.ups.length ? t('Apps:') : t('Also:')} ${quiet.map(x => x.title).join(', ')}`);
+  if (p.system && !n.length) n.push(t('Fixes and small changes'));
   return n;
 }
 function showNews(n) {
+  $('a-news').setAttribute('translate', 'no');
   $('a-news').textContent = '';
-  $('a-news').append(...n.map(t => el('li', null, t)));
+  $('a-news').append(...n.map(line => el('li', null, line)));
   $('a-newsbox').hidden = !n.length;
 }
 const kindOf = () => Object.keys(KINDS).find(k => KINDS[k].kind === have?.kind);
 
 // --- the shelf
-const BADGE = { installed: 'Installed', update: 'Update', available: '', old: 'Needs newer system', classic: 'Needs classic Bluetooth', builtin: 'Part of the system', unknown: 'Installed' };
+const BADGE = { installed: t('Installed'), update: t('Update'), available: '', old: t('Needs newer system'), classic: t('Needs classic Bluetooth'), builtin: t('Part of the system'), unknown: t('Installed') };
 
 function wanted(x) {
   const t = search.trim().toLowerCase();
@@ -187,21 +192,21 @@ const address = hash => history.replaceState(history.state, '', hash);
 
 // an app in the list: one row. A tap on it opens the sheet with everything (card)
 function row(x) {
-  const r = el('div', 'app-row' + (picked.has(x.id) ? ' picked' : '')), b = el('button', 'app-line'), t = el('span', 'app-lines');
+  const r = el('div', 'app-row' + (picked.has(x.id) ? ' picked' : '')), b = el('button', 'app-line'), sp = el('span', 'app-lines');
   const tags = el('span', 'app-tags'), now = verText(x.mod?.ver || x.app.ver);
   if (now) tags.append(el('span', null, 'v' + now));
-  if (x.warn) tags.append(el('i', 'w', 'warning'));
-  if (x.exp) tags.append(el('i', null, 'experimental'));
-  if (x.bt) tags.append(el('i', null, 'BT'));
-  if (hasPage(x.name)) tags.append(el('i', null, 'web page'));
-  if (x.state === 'old') tags.append(el('i', 'w', 'needs newer system'));
-  if (x.state === 'classic') tags.append(el('i', 'w', 'needs classic Bluetooth'));
-  if (x.state === 'builtin') tags.append(el('i', null, 'built in'));
-  if (x.theirs) tags.append(el('i', null, 'from ' + x.label));
+  if (x.warn) tags.append(el('i', 'w', t('warning')));
+  if (x.exp) tags.append(el('i', null, t('experimental')));
+  if (x.bt) tags.append(el('i', null, t('BT')));
+  if (hasPage(x.name)) tags.append(el('i', null, t('web page')));
+  if (x.state === 'old') tags.append(el('i', 'w', t('needs newer system')));
+  if (x.state === 'classic') tags.append(el('i', 'w', t('needs classic Bluetooth')));
+  if (x.state === 'builtin') tags.append(el('i', null, t('built in')));
+  if (x.theirs) tags.append(el('i', null, t`from ${x.label}`));
   if (tracked(x)) tags.append(issuesSign(x));
-  t.append(el('span', 'app-name', x.title), el('span', 'app-sum', summary(x)), tags);
+  sp.append(el('span', 'app-name', x.title), el('span', 'app-sum', summary(x)), tags);
   b.type = 'button';
-  b.append(appPicture(x), t);
+  b.append(appPicture(x), sp);
   // its own entry in the history, so Back (a phone's, the Android app's) closes the drawer
   b.onclick = () => { opened = x.id; history.pushState({ drawer: true }, '', '#apps/' + slug(x.name)); render(); $('a-sheet').showModal(); };
   r.append(b);
@@ -214,50 +219,50 @@ function row(x) {
 function actions(x) {
   const out = [];
   const btn = (text, what) => {
-    const on = picked.get(x.id) === what, e = el('button', on ? '' : what === 'add' && text !== 'Reinstall' ? 'primary' : '', on ? 'Undo' : text);
+    const on = picked.get(x.id) === what, e = el('button', on ? '' : what === 'add' && text !== t('Reinstall') ? 'primary' : '', on ? t('Undo') : text);
     e.type = 'button'; e.disabled = busy || !have;
-    if (!have) e.title = 'Connect a radio first';
+    if (!have) e.title = t('Connect a radio first');
     const size = !on && what === 'add' && x.app.size ? kb(x.app.size) : '';
     if (size) e.append(el('small', null, size));
-    e.setAttribute('aria-label', (on ? 'Undo: ' : '') + text + ' ' + x.title + (size && ', ' + size));
+    e.setAttribute('aria-label', t`${on ? t('Undo') + ': ' : ''}${text} ${x.title}${size ? ', ' + size : ''}`);
     e.onclick = () => {
-      if (!on && x.repo && what === 'add' && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. ${text} it?`)) return;
+      if (!on && x.repo && what === 'add' && !confirm(t`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. ${text} it?`)) return;
       on ? picked.delete(x.id) : picked.set(x.id, what); $('a-sheet').close(); render();
     };
     out.push({ button: e, main: on || what === 'add' && text !== 'Reinstall' });
   };
-  if (x.state === 'available') btn('Install', 'add');
-  if (x.state === 'old' && !x.mod && !x.ours && canSystem()) btn('Install', 'add');
+  if (x.state === 'available') btn(t('Install'), 'add');
+  if (x.state === 'old' && !x.mod && !x.ours && canSystem()) btn(t('Install'), 'add');
   if (x.state === 'available' && canRun(have)) {   // without installing it
-    const e = el('button', '', 'Run once');
-    e.type = 'button'; e.disabled = busy; e.title = 'Without installing. Gone when other apps need its place or the radio is switched off.';
-    e.setAttribute('aria-label', 'Run ' + x.title + ' once, without installing');
+    const e = el('button', '', t('Run once'));
+    e.type = 'button'; e.disabled = busy; e.title = t('Without installing. Gone when other apps need its place or the radio is switched off.');
+    e.setAttribute('aria-label', t`Run ${x.title} once, without installing`);
     e.onclick = () => {
-      if (x.repo && !confirm(`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. Run it?`)) return;
+      if (x.repo && !confirm(t`${x.title} is from ${x.from}, not checked by us. An app can hang the radio, change its memory or transmit. Run it?`)) return;
       $('a-sheet').close(); runNow(x);
     };
     out.push({ button: e, main: false });
   }
-  if (x.state === 'update') btn(x.moves || (x.move && x.mod.ver >= x.app.ver) ? 'Move' : 'Update', 'add');
+  if (x.state === 'update') btn(x.moves || (x.move && x.mod.ver >= x.app.ver) ? t('Move') : t('Update'), 'add');
   if (x.mod && have) {                     // start it on the radio; with a page of its own, that opens here too
-    const e = el('button', '', 'Open');
+    const e = el('button', '', t('Open'));
     e.type = 'button'; e.disabled = busy;
-    e.setAttribute('aria-label', 'Open ' + x.title);
-    e.onclick = async () => { $('a-sheet').close(); if (!await openOnRadio(x.name)) msg('The radio did not open it. A system from before this page cannot: update it.', 'bad'); };
+    e.setAttribute('aria-label', t`Open ${x.title}`);
+    e.onclick = async () => { $('a-sheet').close(); if (!await openOnRadio(x.name)) msg(t('The radio did not open it. A system from before this page cannot: update it.'), 'bad'); };
     out.push({ button: e, main: !out.some(a => a.main) });
   }
-  if (x.swap && x.state !== 'update') btn('Switch source', 'add');
-  if (x.mod) btn('Delete', 'remove');
-  if (x.other) btn('Reinstall', 'add');
+  if (x.swap && x.state !== 'update') btn(t('Switch source'), 'add');
+  if (x.mod) btn(t('Delete'), 'remove');
+  if (x.other) btn(t('Reinstall'), 'add');
   return out;
 }
 
 function sourceChoice(x) {
-  const l = el('label', 'app-source', 'Source '), s = el('select');
+  const l = el('label', 'app-source', t('Source ')), s = el('select');
   for (const o of x.sources) { const e = el('option', null, o.label); e.value = o.key; s.append(e); }
   s.value = x.source; s.disabled = busy;
   s.onchange = () => {
-    if (s.value && !confirm('An app from someone else can hang the radio, change its memory or transmit. Use the code from ' + s.selectedOptions[0].text + '?')) { s.value = x.source; return; }
+    if (s.value && !confirm(t`An app from someone else can hang the radio, change its memory or transmit. Use the code from ${s.selectedOptions[0].text}?`)) { s.value = x.source; return; }
     chooseSource(x.name, s.value);
     picked.delete(x.id);
     render();
@@ -283,7 +288,7 @@ function iconed(cls, svg, n, say, href) {
 // always there; its number only when the counts came (0 then is a real 0)
 function issuesSign(x, href) {
   const n = countOf(counts, x.name).open, known = Object.keys(counts).length > 0;
-  return iconed('app-issues', ISSUE, known ? String(n) : '', known ? n === 1 ? '1 open issue' : n + ' open issues' : 'Issues', href);
+  return iconed('app-issues', ISSUE, known ? String(n) : '', known ? (n === 1 ? t('1 open issue') : t`${n} open issues`) : t('Issues'), href);
 }
 // the two thumbs: one tap, one vote for each browser and app (lib/installs.js). The counts come hourly, so a vote cast
 // in this visit is added by hand
@@ -295,8 +300,8 @@ function thumbs(x) {
     b.type = 'button';
     b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${THUMB}</svg>`;
     if (n) b.append(String(n));
-    b.title = (dir === 'up' ? 'It works on my radio' : 'It does not work on my radio') + (mine ? mine === dir ? ' (your vote)' : ' (you voted the other way)' : '');
-    b.setAttribute('aria-label', `${b.title}: ${n}`);
+    b.title = t`${dir === 'up' ? t('It works on my radio') : t('It does not work on my radio')}${mine ? (mine === dir ? t(' (your vote)') : t(' (you voted the other way)')) : ''}`;
+    b.setAttribute('aria-label', t`${b.title}: ${n}`);
     b.setAttribute('aria-pressed', mine === dir);
     b.disabled = !!mine;
     b.onclick = async () => {
@@ -319,7 +324,7 @@ function reports(x) {
 
 // a feature the app uses and the radio's firmware has switched off: one line, and a button that opens the Features window with it ticked
 function featureHelp(text, name) {
-  const d = el('div', 'app-warn app-need'), go = el('button', 'primary', 'Turn it on');
+  const d = el('div', 'app-warn app-need'), go = el('button', 'primary', t('Turn it on'));
   go.type = 'button'; go.disabled = busy || !have || !!own;
   go.onclick = () => { $('a-sheet').close(); openOptions(name); };
   d.append(el('span', null, text), go);
@@ -330,22 +335,24 @@ function card(x) {
   const c = el('article', 'app-card' + (picked.has(x.id) ? ' picked' : '')), b = el('div', 'app-body');
   const head = el('div', 'app-head');
   head.append(el('h3', null, x.title));
-  const badge = x.move && x.mod.ver >= x.app.ver ? 'Can move' : x.moves ? 'Must move' : x.ours && x.state === 'old' ? 'Needs newer system' : BADGE[x.state];
+  const badge = x.move && x.mod.ver >= x.app.ver ? t('Can move') : x.moves ? t('Must move') : x.ours && x.state === 'old' ? t('Needs newer system') : BADGE[x.state];
   if (badge) head.append(el('span', 'badge ' + x.state, badge));
-  if (x.exp) head.append(el('span', 'exp', 'experimental'));
+  if (x.exp) head.append(el('span', 'exp', t('experimental')));
   b.append(head, ...(x.warn ? [cardText('app-warn', x.warn)] : []), cardText('app-text', x.text));
-  const bits = [x.cat], now = verText(x.mod?.ver), then = verText(x.app.ver);
-  if (x.state === 'update' && then && x.app.ver > (x.mod?.ver || 0)) bits.push(now ? `${now} → ${then}` : 'new version ' + then);
-  else if (now || then) bits.push('version ' + (now || then));
+  const bits = [t(x.cat)], now = verText(x.mod?.ver), then = verText(x.app.ver);
+  if (x.state === 'update' && then && x.app.ver > (x.mod?.ver || 0)) bits.push(now ? `${now} → ${then}` : t`new version ${then}`);
+  else if (now || then) bits.push(t`version ${now || then}`);
   if (x.app.size) bits.push(kb(x.app.size));
-  if (have?.shelf && x.mod) bits.push(x.mod.ext ? 'in the external flash' : 'in the main flash');
-  if (x.state === 'unknown') bits.push(x.app.id >= 30 ? 'not one of ours' : 'not in this version');
-  if (x.move) bits.push('moving it makes room in the main flash');
-  if (x.moves) bits.push('the apps of the external flash run in its place');
-  if (x.other) bits.push('built a little differently from the site\'s');
-  if (x.state === 'classic') b.append(featureHelp('Needs Classic Bluetooth. It is off on this radio.', 'ENABLE_BT_CLASSIC'));
-  else if (x.noFmtx && x.state !== 'old') b.append(featureHelp('FM broadcast is off on this radio.', 'ENABLE_APP_FMTX'));
-  if (x.bt) bits.push('needs a system built with Bluetooth');
+  const installs = tracked(x) ? installsOf(counts, x.name) : 0;
+  if (installs) bits.push(installs === 1 ? t('1 install') : t`${installs.toLocaleString()} installs`);
+  if (have?.shelf && x.mod) bits.push(x.mod.ext ? t('in the external flash') : t('in the main flash'));
+  if (x.state === 'unknown') bits.push(x.app.id >= 30 ? t('not one of ours') : t('not in this version'));
+  if (x.move) bits.push(t('moving it makes room in the main flash'));
+  if (x.moves) bits.push(t('the apps of the external flash run in its place'));
+  if (x.other) bits.push(t('built a little differently from the site\'s'));
+  if (x.state === 'classic') b.append(featureHelp(t('Needs Classic Bluetooth. It is off on this radio.'), 'ENABLE_BT_CLASSIC'));
+  else if (x.noFmtx && x.state !== 'old') b.append(featureHelp(t('FM broadcast is off on this radio.'), 'ENABLE_APP_FMTX'));
+  if (x.bt) bits.push(t('needs a system built with Bluetooth'));
   const meta = el('p', 'app-meta', bits.join(' · '));
   meta.append(...appAuthor(x.author));
   b.append(meta);
@@ -357,7 +364,7 @@ function card(x) {
   if (acts.childNodes.length) side.append(acts);
   if (x.state === 'update') {
     const n = x.move ? [] : newsLines(x);
-    if (n.length) head.after(el('p', 'app-new', 'New: ' + n.join('. ')));
+    if (n.length) head.after(el('p', 'app-new', t`New: ${n.join('. ')}`));
   }
   c.append(zoomable(appPicture(x), x.title), side, b);
   return c;
@@ -391,31 +398,31 @@ function render() {
   const theirs = show === 'all' && (!cat || cat.startsWith('by:'));
   if (theirs) for (const o of owners) {
     const r = rows.filter(x => x.from === o).sort(byName);
-    if (r.length) group(`${o}'s apps`, r);
+    if (r.length) group(t`${o}'s apps`, r);
   }
   for (const c of cats) {
     const r = rows.filter(x => x.cat === c && !(theirs && x.repo)).sort(byName);
-    if (r.length) group(c, front ? r.slice(0, 3) : r, front && r.length > 3 ? toCat(c, `All ${r.length} ›`) : null);
+    if (r.length) group(t(c), front ? r.slice(0, 3) : r, front && r.length > 3 ? toCat(c, t`All ${r.length} ›`) : null);
   }
-  if (!rows.length) box.append(el('p', 'small', !version && !have ? '' : show === 'up' ? 'Nothing to update.' : 'Nothing here.'));
+  if (!rows.length) box.append(el('p', 'small', !version && !have ? '' : show === 'up' ? t('Nothing to update.') : t('Nothing here.')));
   $('a-cats').hidden = show !== 'all';
   $('a-cats').textContent = '';
   if (cat.startsWith('by:') && !owners.includes(cat.slice(3))) cat = '';
   $('a-cats').append(...['', ...owners.map(o => 'by:' + o), ...cats].map(c => {
-    const by = c.startsWith('by:'), e = toCat(c, by ? c.slice(3) + "'s" : c || 'All');
+    const by = c.startsWith('by:'), e = toCat(c, by ? t`${c.slice(3)}'s` : c ? t(c) : t('All'));
     e.append(el('b', null, String(by ? list.filter(x => x.from === c.slice(3)).length : c ? list.filter(x => x.cat === c).length : list.length)));
     e.setAttribute('aria-pressed', cat === c);
     return e;
   }));
-  const not = el('button', '', 'Not installed');          // beside the categories: only what the radio has not got
+  const not = el('button', '', t('Not installed'));          // beside the categories: only what the radio has not got
   not.type = 'button'; not.disabled = !have;
   not.setAttribute('aria-pressed', fresh && !!have);
   not.append(el('b', null, have ? String(list.filter(x => !x.mod && x.state !== 'builtin').length) : ''));
   not.onclick = () => { fresh = !fresh; render(); };
   $('a-cats').insertBefore(not, $('a-cats').children[1] || null);
-  for (const [id, t, n] of [['all', 'Apps'], ['in', 'Installed', list.filter(x => x.mod).length], ['up', 'Updates', ups.length]]) {
+  for (const [id, label, n] of [['all', t('Apps')], ['in', t('Installed'), list.filter(x => x.mod).length], ['up', t('Updates'), ups.length]]) {
     const b = $('f-' + id);
-    b.textContent = have && n != null ? `${t} (${n})` : t;
+    b.textContent = have && n != null ? `${label} (${n})` : label;
     b.setAttribute('aria-pressed', show === id);
     b.disabled = !have && (id === 'in' || id === 'up');
   }
@@ -439,31 +446,31 @@ function render() {
       if (!gone) x.ours ? ext += taken(x.app) : after += roomOf(x.app.size) / 1024;
     }
     $('a-fill').style.width = Math.min(100, 100 * after / room) + '%';
-    $('a-space').textContent = `Main flash: ${have.mods.length} apps, ${after} of ${room} KB.` + (have.shelf?.cache ? ' The rest holds copies of installed apps, so they open at once.' : '');
+    $('a-space').textContent = t`Main flash: ${have.mods.length} apps, ${after} of ${room} KB.${have.shelf?.cache ? ' ' + t('The rest holds copies of installed apps, so they open at once.') : ''}`;
     $('a-ext').hidden = !have.shelf;
     if (have.shelf) {
       $('a-xfill').style.width = Math.min(100, 100 * ext / have.shelf.of) + '%';
-      $('a-xspace').textContent = `External flash: ${have.ext.length} apps, ${ext * 4} of ${have.shelf.of * 4} KB.`;
+      $('a-xspace').textContent = t`External flash: ${have.ext.length} apps, ${ext * 4} of ${have.shelf.of * 4} KB.`;
     }
-    $('a-sysnow').textContent = `System ${have.build} (${kindOf()?.toUpperCase() || 'unknown kind'})` + (have.batt >= 0 ? `, battery ${have.batt} %.` : '.');
+    $('a-sysnow').textContent = t`System ${have.build} (${kindOf()?.toUpperCase() || t('unknown kind')})${have.batt >= 0 ? t`, battery ${have.batt} %.` : '.'}`;
   }
   $('a-all').disabled = busy || (!ups.length && !p.system);
-  $('a-all').textContent = p.system ? `Update all (system${ups.length ? ` + ${ups.length}` : ''})`
-    : ups.length ? `Update all (${ups.length})` : 'Up to date';
+  $('a-all').textContent = p.system ? t`Update all (system${ups.length ? ` + ${ups.length}` : ''})`
+    : ups.length ? t`Update all (${ups.length})` : t('Up to date');
   $('a-all').hidden = !have || (!ups.length && !p.system);
   $('a-every').hidden = !have || free.length < 2 || show !== 'in';
   $('a-every').disabled = busy;
-  $('a-every').textContent = `Install others (${free.length})`;
+  $('a-every').textContent = t`Install others (${free.length})`;
   showNews(have ? newsOf(p) : []);
   // the Radio tab's card
   const release = have && index?.releases.find(r => r.sha === here()?.sha)?.tag;
-  $('r-who').textContent = !have ? 'No radio connected' : `UV-5R Mini, ${kindOf()?.toUpperCase() || 'unknown kind'}` + (have.batt >= 0 ? `, battery ${have.batt} %` : '');
-  $('r-fw').textContent = have ? `Firmware ${release || have.build}` : 'Firmware';
-  $('r-new').textContent = p.system ? 'An update is ready.' : '';
+  $('r-who').textContent = !have ? t('No radio connected') : t`UV-5R Mini, ${kindOf()?.toUpperCase() || t('unknown kind')}${have.batt >= 0 ? t`, battery ${have.batt} %` : ''}`;
+  $('r-fw').textContent = have ? t`Firmware ${release || have.build}` : t('Firmware');
+  $('r-new').textContent = p.system ? t('An update is ready.') : '';
   // what waits
   const n = picked.size, adds = [...picked.values()].filter(v => v === 'add').length;
   $('a-cart').hidden = !n || !have;
-  if (n) $('a-cart-text').textContent = [adds && `${adds} to install or update`, n - adds && `${n - adds} to delete`].filter(Boolean).join(', ');
+  if (n) $('a-cart-text').textContent = [adds && t`${adds} to install or update`, n - adds && t`${n - adds} to delete`].filter(Boolean).join(', ');
   $('a-apply').disabled = $('a-clear').disabled = busy;
   for (const id of ['a-sys', 'a-version', 'a-file', 'a-sysver']) $(id).disabled = busy || (id === 'a-sys' && !have);
   $('a-opts').disabled = busy || !have || !!own;   // a firmware.bin of one's own is built already
@@ -473,20 +480,20 @@ function render() {
 const canSystem = () => !!(have && version && commit(version.sha));
 function systemLine() {
   const branch = !own && branches.get($('a-sysver').value);
-  if (have && branch) { $('a-sysline').textContent = `Branch ${branch}: not released.`; return; }
-  if (!have) { $('a-sysline').textContent = 'Connect a radio to see its version.'; return; }
+  if (have && branch) { $('a-sysline').textContent = t`Branch ${branch}: not released.`; return; }
+  if (!have) { $('a-sysline').textContent = t('Connect a radio to see its version.'); return; }
   const h = here(), then = commit($('a-sysver').value);
-  $('a-sysline').textContent = own ? 'Your own firmware.bin is chosen.' : !then ? '' : h?.sha === then.sha ? 'The radio has this version.'
-    : h && h.time < then.time ? 'This version is newer than the radio\'s.' : h ? 'This version is older than the radio\'s.'
-      : 'This site does not know that build.';
+  $('a-sysline').textContent = own ? t('Your own firmware.bin is chosen.') : !then ? '' : h?.sha === then.sha ? t('The radio has this version.')
+    : h && h.time < then.time ? t('This version is newer than the radio\'s.') : h ? t('This version is older than the radio\'s.')
+      : t('This site does not know that build.');
 }
 
 // --- doing things: one at a time, buttons off, the page's other polling stopped
-async function run(fn, title = 'Updating the radio') {
+async function run(fn, title = t('Updating the radio')) {
   if (busy || !link) return;
   busy = true; render(); working.begin(title, $('amsg').textContent);
   try { await fn(); } catch (e) {
-    msg('Not done: ' + e.message, 'bad'); log('Not done: ' + e.message);
+    const notDone = t`Not done: ${e.message}`; msg(notDone, 'bad'); log(notDone);
     if (/memory in use/.test(e.message)) await foreignLook();
   }
   working.end();
@@ -499,10 +506,10 @@ let foreign = null;                      // the last look: {used, sectors}
 async function foreignLook() {
   foreign = null;
   $('a-foreign').hidden = true;
-  try { foreign = await scanArea(link); } catch (e) { log('Could not look at the apps area: ' + e.message); return; }
+  try { foreign = await scanArea(link); } catch (e) { log(t`Could not look at the apps area: ${e.message}`); return; }
   if (foreign.ours || !foreign.used) { foreign = null; return; }
   const at = foreign.sectors.map(a => a.toString(16).toUpperCase().padStart(6, '0'));
-  log(`Apps area: ${foreign.used} of 256 sectors hold data: ${at.join(' ')}`);
+  log(t`Apps area: ${foreign.used} of 256 sectors hold data: ${at.join(' ')}`);
   $('a-fgn-ok').checked = false;
   $('a-fgn-erase').disabled = true;
   $('a-foreign').hidden = false;
@@ -511,35 +518,34 @@ async function foreignLook() {
 
 function eraseArea() {
   return run(async () => {
-    if (!foreign) throw new Error('look at the apps area first');
-    if (!$('a-fgn-ok').checked) throw new Error('tick the box first');
+    if (!foreign) throw new Error(t('look at the apps area first'));
+    if (!$('a-fgn-ok').checked) throw new Error(t('tick the box first'));
     await menu(false, 0, 'ERASE APPS AREA', ['Channels and settings are kept.']);
-    const t0 = Date.now(), say = () => msg(`Erasing the old data: ${Math.round((Date.now() - t0) / 1000)} s. Keep the radio on and connected.`);
+    const t0 = Date.now(), say = () => msg(t`Erasing the old data: ${Math.round((Date.now() - t0) / 1000)} s. Keep the radio on and connected.`);
     say();
     $('abar').removeAttribute('value'); $('abar').hidden = false;     // no measure: the bars move until the radio answers
     working.wait();
     const tick = setInterval(say, 1000);
     try { await clearArea(link, foreign.used); } finally { clearInterval(tick); }
-    log(`Erased the apps area (${foreign.used} sectors)`);
+    log(t`Erased the apps area (${foreign.used} sectors)`);
     foreign = null;
     $('a-foreign').hidden = true;
     have = await radioInfo(link);
     have.sha = here()?.sha;
-    msg('The old data is erased. Apps can be installed now.', 'good');
-  }, 'Erasing the old data');
+    msg(t('The old data is erased. Apps can be installed now.'), 'good');
+  }, t('Erasing the old data'));
 }
 
 async function menu(system, n, label, notes = []) {
   await askRadio(link, system, n, label, notes);
-  msg('Press MENU on the radio to go ahead.');
+  msg(t('Press MENU on the radio to go ahead.'));
   const r = await waitMenu(link, () => !!link);
-  if (r !== 'go') { await bye(link); throw new Error(r === 'no' ? 'Later was chosen on the radio. Nothing changed.' : 'Nobody pressed MENU on the radio. Nothing changed.'); }
+  if (r !== 'go') { await bye(link); throw new Error(r === 'no' ? t('Later was chosen on the radio. Nothing changed.') : t('Nobody pressed MENU on the radio. Nothing changed.')); }
 }
 
 function sent(system, more = 0) {
-  msg(system ? 'Done. The radio restarts and installs; do not switch it off.' +
-    (more ? ` Then press MENU on it again for ${more} app update${more > 1 ? 's' : ''}: sent after, so their settings stay.` : '')
-    : 'Done. The radio restarts.', 'good');
+  const later = more ? t` Then press MENU on it again for ${more} app update${more > 1 ? 's' : ''}: sent after, so their settings stay.` : '';
+  msg(system ? t`Done. The radio restarts and installs; do not switch it off.${later}` : t('Done. The radio restarts.'), 'good');
   picked.clear();
   untilBack();
   setTimeout(() => after(system), 1500);
@@ -557,7 +563,7 @@ function untilBack() {
 const applyNow = () => run(async () => {
   const list = apps().filter(x => picked.has(x.id));
   const gone = list.filter(x => picked.get(x.id) === 'remove').map(x => x.mod), add = list.filter(x => picked.get(x.id) === 'add');
-  msg('Getting the apps…');
+  msg(t('Getting the apps…'));
   const mods = await getApps(add, gone);
   if (add.some(x => x.state === 'old')) {              // they need the newer system: it comes along
     const p = pending(), ups = p.ups.filter(x => picked.get(x.id) !== 'remove' && !add.includes(x));
@@ -569,7 +575,7 @@ const applyNow = () => run(async () => {
     return;
   }
   await menu(false, list.length, list.length === 1 ? (gone.length ? 'DELETE ' : '') + list[0].name : mods.length ? version.name : 'DELETE APPS', mods.length ? newsOf({ system: false, ups: add }) : gone.length > 1 ? gone.map(m => m.name) : []);
-  msg(mods.length ? 'Sending. Keep the radio on.' : 'Deleting.');
+  msg(mods.length ? t('Sending. Keep the radio on.') : t('Deleting.'));
   await install(link, have, null, { system: false, mods, removes: gone, log, progress: bar });
   remember1(add);
   counted(add);
@@ -599,18 +605,18 @@ function apply() {
 
 // opens an app on the radio without installing it: it takes no room and saves nothing
 const runNow = x => run(async () => {
-  msg('Getting the app…');
+  msg(t('Getting the app…'));
   const [m] = await getApps([x], [], true);
   await menu(false, 1, 'RUN: ' + x.name);
-  msg('Sending. Keep the radio on.');
+  msg(t('Sending. Keep the radio on.'));
   await runOnce(link, m, { log, progress: bar });
-  msg(`${x.title} is open on the radio. It stays in the radio's menu until other apps need its place or you switch the radio off.`, 'good');
+  msg(t`${x.title} is open on the radio. It stays in the radio's menu until other apps need its place or you switch the radio off.`, 'good');
 });
 
 // apps of people's own (make.js, sources.js): built for this radio already
 const ownRun = async fn => {
-  if (!link || !have) throw new Error('connect a radio first');
-  if (busy) throw new Error('something else is being sent');
+  if (!link || !have) throw new Error(t('connect a radio first'));
+  if (busy) throw new Error(t('something else is being sent'));
   let failed = null;
   await run(async () => { try { await fn(); } catch (e) { failed = e; throw e; } });
   if (failed) throw failed;
@@ -618,22 +624,22 @@ const ownRun = async fn => {
 const ownMenu = async (n, label, notes) => {
   await askRadio(link, false, n, label, notes);
   const r = await waitMenu(link, () => !!link);
-  if (r !== 'go') { await bye(link); throw new Error(r === 'no' ? 'Later was chosen on the radio. Nothing changed.' : 'Nobody pressed MENU on the radio. Nothing changed.'); }
+  if (r !== 'go') { await bye(link); throw new Error(r === 'no' ? t('Later was chosen on the radio. Nothing changed.') : t('Nobody pressed MENU on the radio. Nothing changed.')); }
 };
 export const installOwn = (mods, say0, progress0) => ownRun(async () => {
   const say = (t, k) => { say0(t, k); working.say(t, k); }, progress = (a, b) => { progress0?.(a, b); working.progress(a, b); };
   const one = mods.length === 1, same = have.all.some(x => x.id === mods[0].id);
   await ownMenu(mods.length, one ? mods[0].name : `${mods.length} OWN APPS`, [...(one ? [same ? 'YOUR OWN APP AGAIN' : 'YOUR OWN APP'] : mods.slice(0, 4).map(m => m.name)), 'NOT CHECKED BY US']);
-  say('Sending. Keep the radio on.');
+  say(t('Sending. Keep the radio on.'));
   await install(link, have, null, { system: false, mods, log, progress });
-  say(`${mods.map(m => m.name).join(', ')}: sent. Look in MENU, APPS after the restart.`, 'good');
+  say(t`${mods.map(m => m.name).join(', ')}: sent. Look in MENU, APPS after the restart.`, 'good');
   sent(false);
 });
 export const removeOwn = (mod, say0) => ownRun(async () => {
   const say = (t, k) => { say0(t, k); working.say(t, k); };
   await ownMenu(1, 'DELETE ' + mod.name, []);
   await install(link, have, null, { system: false, mods: [], removes: [mod], log });
-  say(`${mod.name} is out. The radio is restarting.`, 'good');
+  say(t`${mod.name} is out. The radio is restarting.`, 'good');
   sent(false);
 });
 
@@ -669,7 +675,7 @@ const branches = new Map();              // sha -> branch, of those picked
 let listed = false;
 async function github(path) {
   const r = await fetch(`https://api.github.com/repos/${index.repo}/${path}`, { headers: { Accept: 'application/vnd.github+json' } });
-  if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? 'GitHub\'s hourly limit is used up: try again later' : 'GitHub: ' + r.status);
+  if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? t('GitHub\'s hourly limit is used up: try again later') : 'GitHub: ' + r.status);
   return r.json();
 }
 async function listBranches() {
@@ -679,13 +685,13 @@ async function listBranches() {
   let names = index.branches || [];
   try { names = (await github('branches?per_page=100')).map(b => b.name); } catch { listed = false; }   // the site's list meanwhile
   let group = $('a-branches');
-  if (!group) { group = el('optgroup'); group.id = 'a-branches'; group.label = 'Branches, not released'; $('a-sysver').append(group); }
+  if (!group) { group = el('optgroup'); group.id = 'a-branches'; group.label = t('Branches, not released'); $('a-sysver').append(group); }
   group.replaceChildren(...names.map(n => new Option(n, 'branch:' + n)));
 }
 addEventListener('hashchange', listBranches);
 async function pickBranch(name) {
   const list = $('a-sysver');
-  msg(`Looking at branch ${name}…`);
+  msg(t`Looking at branch ${name}…`);
   try {
     const sha = (await github('commits/' + encodeURIComponent(name))).sha;
     branches.set(sha, name);
@@ -694,22 +700,22 @@ async function pickBranch(name) {
     if (!o) { o = new Option(label, sha); $('a-branches').prepend(o); }
     o.selected = true;
     msg('');
-  } catch (e) { list.value = version?.sha || index.head; msg(`Branch ${name}: ${e.message}.`, 'bad'); }
+  } catch (e) { list.value = version?.sha || index.head; msg(t`Branch ${name}: ${e.message}.`, 'bad'); }
   render();
 }
 
 // chosen: the switches picked in Radio options; null: as the radio has them
 async function buildSystem(sha = $('a-sysver').value, chosen = null) {
   if (own) return own;
-  if (branches.has(sha) && !confirm(`${branches.get(sha)} is a branch: not released and maybe never tried. If it does not start, the cable may not be able to reflash the radio. Build and send it?`))
-    throw new Error('nothing was changed');
+  if (branches.has(sha) && !confirm(t`${branches.get(sha)} is a branch: not released and maybe never tried. If it does not start, the cable may not be able to reflash the radio. Build and send it?`))
+    throw new Error(t('nothing was changed'));
   const v = await loadVersion(BASE, index, sha, log);
-  if (!split(v)) throw new Error('that version is from before updates in parts: it needs a full cable update');
+  if (!split(v)) throw new Error(t('that version is from before updates in parts: it needs a full cable update'));
   const sw = chosen || (await radioSwitches(v)).sw;
   const kind = kindOf();
-  if (!kind) throw new Error('unknown kind of radio');
+  if (!kind) throw new Error(t('unknown kind of radio'));
   const name = buildName(index, v, cfgCode(v.features, sw));
-  msg('Building ' + name + '. The first time downloads the compiler (21 MB).');
+  msg(t`Building ${name}. The first time downloads the compiler (21 MB).`);
   const r = await buildFirmware(BASE, v, sw, name, log, KINDS[kind].goal);
   await remember(r.bin, sw, v.sha);
   return r.bin;
@@ -744,7 +750,7 @@ async function runningSystem() {
     const tc = (/-web-([0-9a-f]{6,16})(?:-c[0-9a-f]+)?$/.exec(have.build || '') || [])[1] || '';
     if (tc && tc !== (index.toolchain || '') && !(index.toolchains || []).includes(tc)) {
       say(`the radio's build says compiler ${tc}; this site has ${index.toolchain || 'another one'} only`);
-      log(`The radio was built by compiler ${tc}, which this site does not carry (it has ${index.toolchain || 'another one'}), so it cannot rebuild that image. Flash the newest build once with the cable, or give this page the firmware.bin the radio runs.`);
+      log(t`The radio was built by compiler ${tc}, which this site does not carry (it has ${index.toolchain || t('another one')}), so it cannot rebuild that image. Flash the newest build once with the cable, or give this page the firmware.bin the radio runs.`);
       return null;
     }
     // The name is in the image's system header (src/app/version.c: .syshead.build), so the rebuild has to carry the
@@ -756,21 +762,21 @@ async function runningSystem() {
     const rb = have.build || buildName(index, v, cfgCode(v.features, sw || {}));
     say('rebuilding it:', { version: v.sha, name: rb, compiler: tc || 'the site\'s', from: v.from || 'site',
       switches: sw || 'the version\'s own features.mk' });
-    msg('Rebuilding the system this radio runs, to send only what changed.');
+    msg(t('Rebuilding the system this radio runs, to send only what changed.'));
     const r = await buildFirmware(BASE, v, sw || {}, rb, log, KINDS[kind].goal, tc);
     const sys = systemOf(r.bin), sum = sys && sectorSum(sys);
     say('rebuilt:', { system: sys ? sys.length : 0, sum: sum ? hx(sum) : null, radio: hx(have.sum),
       same: sum === have.sum, nameInImage: sys ? headOf(sys).build : null, layoutInImage: sys ? headOf(sys).layout : null });
     if (!sum || sum !== have.sum) {       // other switches, or not our build: no base
       say('the rebuild is not the system the radio runs (the sums differ): the whole system would have to go');
-      log(`The rebuild of ${rb} has system ${sum ? hx(sum) : '(none)'} but the radio runs ${hx(have.sum)}: sending the whole system instead.`);
+      log(t`The rebuild of ${rb} has system ${sum ? hx(sum) : t('(none)')} but the radio runs ${hx(have.sum)}: sending the whole system instead.`);
       return null;
     }
     await remember(r.bin, sw || {}, v.sha);
     return sys;
   } catch (e) {
     say('rebuilding it failed:', e);
-    log(`Could not rebuild the system this radio runs (${e.message}): sending the whole system instead.`);
+    log(t`Could not rebuild the system this radio runs (${e.message}): sending the whole system instead.`);
     return null;
   }
 }
@@ -780,7 +786,7 @@ async function sendSystem(image, mods = null, removes = []) {
   const c = compare(have, image), old = c.system ? await runningSystem() : null;
   const all = mods || c.changed, split = c.system ? holdBack(have, all, here()) : { now: all, held: [] };
   held = new Set(split.held.map(m => m.id));
-  msg('Sending. Keep the radio on.');
+  msg(t('Sending. Keep the radio on.'));
   await install(link, have, c, { system: c.system, mods: split.now, removes, old, log, progress: bar });
   // counted when the radio comes back running it (connected), not when it was only sent
   if (c.system) keep('uv5r-updating', 'now', { sum: sectorSum(c.sys), kind: kindOf(), at: Date.now() });
@@ -795,7 +801,7 @@ const updateSystem = (chosen = null) => run(async () => {
   const fm = site && c.changed.find(m => m.id === 0), tx = fm && (await fmTx() || !!+(chosen?.ENABLE_APP_FMTX || 0));
   if (tx) ups.splice(0, ups.length, ...ups.filter(x => x.app.id !== 0));
   const n = site ? ups.length + (tx ? 1 : 0) : c.changed.length;
-  if (!c.system && !n) { msg('The radio has exactly this already.', 'good'); return; }
+  if (!c.system && !n) { msg(t('The radio has exactly this already.'), 'good'); return; }
   const mods = site ? [...await getApps(ups), ...(tx ? [fm] : [])] : null;
   await menu(c.system, n, c.head.build.slice(0, 20), own ? [] : newsOf({ ...p, system: c.system, ups }));
   await sendSystem(image, mods);
@@ -813,24 +819,24 @@ async function openOptions(want = '') {       // want: a switch to turn on, alre
       if (m && (!at || (at.api & 0xFFFF) < (have.api & 0xFFFF)) && [...$('a-sysver').options].some(o => o.value === m.sha)) $('a-sysver').value = m.sha;
     }
     const v = await loadVersion(BASE, index, $('a-sysver').value, log);
-    if (!split(v)) throw new Error('that version is from before updates in parts: it needs a full cable update');
+    if (!split(v)) throw new Error(t('that version is from before updates in parts: it needs a full cable update'));
     const { sw, known } = await radioSwitches(v), list = v.features.filter(f => !isApp(f));
-    if (!list.length) throw new Error('that version has no switches');
+    if (!list.length) throw new Error(t('that version has no switches'));
     opts = { sw, list };
-    $('a-optver').textContent = `Builds ${$('a-sysver').selectedOptions[0]?.text || v.sha.slice(0, 7)} with these and sends what changed. The radio asks first.`;
-    $('a-optwarn').textContent = 'This page cannot tell how the radio was built. The boxes show the usual settings: check them all.';
+    $('a-optver').textContent = t`Builds ${$('a-sysver').selectedOptions[0]?.text || v.sha.slice(0, 7)} with these and sends what changed. The radio asks first.`;
+    $('a-optwarn').textContent = t('This page cannot tell how the radio was built. The boxes show the usual settings: check them all.');
     $('a-optwarn').hidden = known;
     renderSwitches($('a-optlist'), list, f => +(sw[f.name] ?? f.default), 'o');
-    for (const [name, what] of [['ENABLE_BT_LE', 'Off: only the cable can reach the radio afterwards.'],
-      ['ENABLE_REMOTE', 'Off: this page cannot reach the radio afterwards. Only a full cable update brings it back.']]) {
+    for (const [name, what] of [['ENABLE_BT_LE', t('Off: only the cable can reach the radio afterwards.')],
+      ['ENABLE_REMOTE', t('Off: this page cannot reach the radio afterwards. Only a full cable update brings it back.')]]) {
       const needs = document.querySelector('#od-' + name + ' .needs');
       if (needs) needs.textContent = what;
     }
     $('a-optpop').showModal();
     const box = want && $('ot-' + want);
     if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); if (known) box.closest('[id^="od-"]')?.scrollIntoView({ block: 'center' }); else $('a-optver').scrollIntoView(); }   // not known: the warning at the top has to be read
-    else if (want) $('a-optwarn').after(el('p', 'msg warn', 'This version has no such switch: choose a newer one under System.'));
-  } catch (e) { msg('Radio options: ' + e.message, 'bad'); }
+    else if (want) $('a-optwarn').after(el('p', 'msg warn', t('This version has no such switch: choose a newer one under System.')));
+  } catch (e) { msg(t`Radio options: ${e.message}`, 'bad'); }
 }
 function sendOptions() {
   $('a-optpop').close();
@@ -854,7 +860,7 @@ async function installAll(p) {
     await holding(async () => sendSystem(await buildSystem(p.sha), mods), p.ups);
     return;
   }
-  msg('Sending. Keep the radio on.');
+  msg(t('Sending. Keep the radio on.'));
   await install(link, have, null, { system: false, mods, log, progress: bar });
   remember1(p.ups);
   sent(false);
@@ -867,7 +873,7 @@ const updateAll = () => run(async () => {
 
 // --- the radio's own UPDATE AVAILABLE screen, when it connects and the site has something newer
 // A radio of an older flash layout than the newest version's: only the cable takes it across.
-const CABLE = 'Needs one full cable update: PTT-A and = at power-on, then Build and flash.';
+const CABLE = t('Needs one full cable update: PTT-A and = at power-on, then Build and flash.');
 async function offer() {
   if (!index || !market) return;
   if (have && market.versions.some(v => v.layout > have.layout)) { msg(CABLE, 'warn'); return; }
@@ -875,21 +881,21 @@ async function offer() {
   if (!newer && !ups.length) { msg(''); return; }
   const before = sentBefore(), stuck = ups.filter(x => before.includes(sentKey(x)));
   if (!newer && stuck.length === ups.length) {         // sent already, and the radio still has the old one: don't nag
-    msg(`${stuck.map(x => x.title).join(', ')}: sent before, the radio still has the old one. Try again.`, 'bad');
+    msg(t`${stuck.map(x => x.title).join(', ')}: sent before, the radio still has the old one. Try again.`, 'bad');
     return;
   }
   let later = {};
   try { later = JSON.parse(localStorage.getItem('uv5r-later') || '{}'); } catch { /* */ }
-  const what = [newer && `Version ${name} is out`, ups.length && `${ups.length} app${ups.length > 1 ? 's have' : ' has'} an update`].filter(Boolean).join(', ');
-  if (later[name] && Date.now() - later[name] < DAY) { msg(`${what}. You chose later on the radio today.`); return; }
-  msg(`${what}. Press MENU on the radio to install.`);
+  const what = [newer && t`Version ${name} is out`, ups.length && t`${ups.length} app${ups.length > 1 ? 's have' : ' has'} an update`].filter(Boolean).join(', ');
+  if (later[name] && Date.now() - later[name] < DAY) { msg(t`${what}. You chose later on the radio today.`); return; }
+  msg(t`${what}. Press MENU on the radio to install.`);
   const l = link, free = stayOn();                     // looking at the radio, not at the phone
   let r = 'gone';
   try {
     await askRadio(l, newer, ups.length, name, newsOf(p));
     r = await waitMenu(l, () => link === l && !busy, 90000);
   } finally { free(); }
-  if (r === 'no') { try { localStorage.setItem('uv5r-later', JSON.stringify({ [name]: Date.now() })); } catch { /* */ } msg('Later was chosen on the radio.'); }
+  if (r === 'no') { try { localStorage.setItem('uv5r-later', JSON.stringify({ [name]: Date.now() })); } catch { /* */ } msg(t('Later was chosen on the radio.')); }
   if (link !== l || busy) return;
   if (r !== 'go') { await bye(l); return; }
   await run(() => installAll(p));
@@ -914,7 +920,7 @@ const ready = (async () => {
   const pick = market?.versions.find(v => v.release) || market?.versions[0] || null;
   version = pick;
   for (const v of market?.versions || []) {
-    const text = `${v.name} (${v.date})${v.release ? '' : ', newest, not released'}`;
+    const text = v.release ? `${v.name} (${v.date})` : t`${v.name} (${v.date}), newest, not released`;
     $('a-version').append(new Option(text, v.sha));
   }
   $('a-version').value = version?.sha || '';
@@ -936,7 +942,7 @@ export async function connected(l, restarted) {
   await ready;
   try { have = await radioInfo(l); } catch {
     if (link !== l) return;
-    msg('This build cannot change apps yet. Flash a current build by cable once.');
+    msg(t('This build cannot change apps yet. Flash a current build by cable once.'));
     render();
     return;
   }
@@ -949,7 +955,7 @@ export async function connected(l, restarted) {
   for (const m of have.ext) if (have.last[m.name] !== m.id && appModes().some(k => k.app === m.name)) keep('uv5r-mode-ids', m.name, have.last[m.name] = m.id);
   if (have.layout < GOOD_LAYOUT) {
     have = null;
-    msg('This build writes apps to the wrong place. Flash the newest build by cable once.', 'bad');
+    msg(t('This build writes apps to the wrong place. Flash the newest build by cable once.'), 'bad');
     render();
     return;
   }
@@ -1002,7 +1008,7 @@ $('a-file').addEventListener('change', async e => {
   if (have && sys && sectorSum(sys) === have.sum) {      // the image the radio runs: a base, not an install
     await remember(img, {}, null);
     say('base: the firmware.bin the user chose is the system the radio runs', hx(have.sum));
-    msg('That is the firmware.bin the radio runs: the update sends only what changed.', 'good');
+    msg(t('That is the firmware.bin the radio runs: the update sends only what changed.'), 'good');
     render();
     return;
   }
@@ -1046,7 +1052,7 @@ function zoomable(pic, title) {
   if (pic.tagName !== 'IMG') return pic;          // a drawn tile has nothing more to show
   pic.tabIndex = 0;
   pic.setAttribute('role', 'button');
-  pic.title = 'Look closer';
+  pic.title = t('Look closer');
   const open = () => {
     const box = el('dialog', 'zoom'), big = el('img');
     big.src = pic.src; big.alt = pic.alt || title;

@@ -9,6 +9,7 @@ import { packFont, parseFont, bpcOf } from './lib/fontpack.js';
 import { fontToGlyphs, drawPreview, drawMenuPreview, CELL_MIN, CELL_MAX, WIDTH_MIN, WIDTH_MAX, SHIFT_MAX,
          MENU_W_MIN, MENU_W_MAX, MENU_H_MIN, MENU_H_MAX } from './lib/fontconv.js';
 import { updating, hasApp } from './apps.js';
+import { t } from './lib/i18n.js';
 
 const $ = id => document.getElementById(id);
 let link = null, conf = null, visible = false, loading = false, pic = null, job = false;
@@ -16,36 +17,36 @@ let ftData = null, ftFont = null, ftTimer = 0;   // the font file's bytes, and w
 const opts = new Map();                  // a list's choices, by its name and how many there are
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function msg(t, kind = '') { $('smsg').textContent = t; $('smsg').className = 'msg ' + kind; }
-function pmsg(t, kind = '') { $('bmsg').textContent = t; $('bmsg').className = 'msg ' + kind; }
-function fontMsg(t, kind = '') { $('ftmsg').textContent = t; $('ftmsg').className = 'msg ' + kind; }
+function msg(text, kind = '') { $('smsg').textContent = text; $('smsg').className = 'msg ' + kind; }
+function pmsg(text, kind = '') { $('bmsg').textContent = text; $('bmsg').className = 'msg ' + kind; }
+function fontMsg(text, kind = '') { $('ftmsg').textContent = text; $('ftmsg').className = 'msg ' + kind; }
 
 // what is known about some of them; one not in here shows with the radio's own name
 const HELP = {
-  'FREQUENCY': 'The side in use.', 'CH NAME': 'The channel the radio is on.', 'STEP': 'What UP and DOWN move by.',
-  'SCAN ADD': 'Whether scanning stops on this channel.', 'MODULATION': 'Auto uses AM on the airband.',
-  'A/B': 'Which side is selected.', 'DUAL WATCH': 'Listen on both sides.',
-  'SCAN MODE': 'What to do when a scan finds something.', 'TSCAN SAVE': 'Where a found tone goes.',
-  'TX TIMEOUT': 'Longest transmission.', 'BUSY LOCK': 'No transmitting while the channel is in use.',
-  'ROGER': 'A beep at the end of a transmission.', 'TAIL ELIM': 'Cuts the noise burst at the end of a transmission.',
-  'RPT TAIL': 'Keeps the speaker off this long after you let go of PTT.', 'PTT ID': 'Sends your DTMF code at the start, the end, or both.',
-  'VOX': 'Talking keys the radio.', 'DTMF HOLD': 'How long a received code stays on the screen.',
-  'SHOW A AS': 'How side A shows a channel.', 'SHOW B AS': 'How side B shows a channel.',
-  'BAT SAVE': 'The receiver sleeps part of the time when nothing happens.', 'SLEEP': 'Screen off after this long.', 'CHG SLEEP': 'Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.',
-  'DARK MODE': 'On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.',
-  'PTT LATCH': 'A short tap of PTT keeps transmitting; press PTT again to stop. Without a TX TIMEOUT it stops after 3 minutes.',
-  'RX AUDIO': 'Where apps like P25, DMR and SSTV hear the receiver. Auto uses the wire mod if the radio has it, else the internal input: call details only, no decoded voice on the speaker.',
-  'LOCK PTT': 'The key lock also locks PTT.', 'MENU EXIT': 'The menu closes by itself after this long.',
-  '= PRESS': 'What the = key does on the main screen.', '= DOUBLE': 'Two quick presses of =.', '= HOLD': 'Holding =.',
-  'LAMP PRESS': 'The flashlight key on the main screen. Everywhere else it is still the flashlight.',
-  'A/B HOLD': 'Holding A/B on the main screen.', 'V/M HOLD': 'Holding V/M on the main screen.', 'MENU HOLD': 'Holding MENU on the main screen.',
-  'APRS LATITUDE': 'Degrees. South is negative.', 'APRS LONGITUDE': 'Degrees. West is negative.',
-  'APRS BEACON': 'Only while the APRS app is open.',
+  'FREQUENCY': t('The side in use.'), 'CH NAME': t('The channel the radio is on.'), 'STEP': t('What UP and DOWN move by.'),
+  'SCAN ADD': t('Whether scanning stops on this channel.'), 'MODULATION': t('Auto uses AM on the airband.'),
+  'A/B': t('Which side is selected.'), 'DUAL WATCH': t('Listen on both sides.'),
+  'SCAN MODE': t('What to do when a scan finds something.'), 'TSCAN SAVE': t('Where a found tone goes.'),
+  'TX TIMEOUT': t('Longest transmission.'), 'BUSY LOCK': t('No transmitting while the channel is in use.'),
+  'ROGER': t('A beep at the end of a transmission.'), 'TAIL ELIM': t('Cuts the noise burst at the end of a transmission.'),
+  'RPT TAIL': t('Keeps the speaker off this long after you let go of PTT.'), 'PTT ID': t('Sends your DTMF code at the start, the end, or both.'),
+  'VOX': t('Talking keys the radio.'), 'DTMF HOLD': t('How long a received code stays on the screen.'),
+  'SHOW A AS': t('How side A shows a channel.'), 'SHOW B AS': t('How side B shows a channel.'),
+  'BAT SAVE': t('The receiver sleeps part of the time when nothing happens.'), 'SLEEP': t('Screen off after this long.'), 'CHG SLEEP': t('Off: the radio stays awake while it charges, and sleeps again after you unplug it. It has to see the charger being plugged in.'),
+  'DARK MODE': t('On (the radio asks first): the screen, the LEDs and the flashlight stay dark, a station heard lights nothing, and the keys lock a few seconds after the last key; hold * to unlock. MENU held shows the screen, in the menu and in apps too, until 5 s after the last key. Switch the radio on with MENU held to pause it until it is switched off.'),
+  'PTT LATCH': t('A short tap of PTT keeps transmitting; press PTT again to stop. Without a TX TIMEOUT it stops after 3 minutes.'),
+  'RX AUDIO': t('Where apps like P25, DMR and SSTV hear the receiver. Auto uses the wire mod if the radio has it, else the internal input: call details only, no decoded voice on the speaker.'),
+  'LOCK PTT': t('The key lock also locks PTT.'), 'MENU EXIT': t('The menu closes by itself after this long.'),
+  '= PRESS': t('What the = key does on the main screen.'), '= DOUBLE': t('Two quick presses of =.'), '= HOLD': t('Holding =.'),
+  'LAMP PRESS': t('The flashlight key on the main screen. Everywhere else it is still the flashlight.'),
+  'A/B HOLD': t('Holding A/B on the main screen.'), 'V/M HOLD': t('Holding V/M on the main screen.'), 'MENU HOLD': t('Holding MENU on the main screen.'),
+  'APRS LATITUDE': t('Degrees. South is negative.'), 'APRS LONGITUDE': t('Degrees. West is negative.'),
+  'APRS BEACON': t('Only while the APRS app is open.'),
 };
 const ABBR = /^(A\/B|TX|RX|VOX|DTMF|PTT|ID|CH|FM|APRS|SSID|SQL|MHZ|BT|BLE|A|B|AS)$/;
 function pretty(n) {                     // "TX TIMEOUT" -> "TX timeout"
-  const t = n.split(' ').map(w => ABBR.test(w) ? (w === 'AS' ? 'as' : w) : w.toLowerCase()).join(' ');
-  return t[0].toUpperCase() + t.slice(1);
+  const s = n.split(' ').map(w => ABBR.test(w) ? (w === 'AS' ? 'as' : w) : w.toLowerCase()).join(' ');
+  return s[0].toUpperCase() + s.slice(1);
 }
 
 function rowEl(sec, r) {
@@ -67,15 +68,15 @@ function rowEl(sec, r) {
     s.addEventListener('change', () => +s.value >= 0 && put(sec, r, s.value));
     c.append(s);
   } else if (r.kind === 'step') {
-    const b = (t, v, label) => { const x = el('button', '', t); x.type = 'button'; x.setAttribute('aria-label', label + ' ' + pretty(r.name));
+    const b = (text, v, label) => { const x = el('button', '', text); x.type = 'button'; x.setAttribute('aria-label', t`${label} ${pretty(r.name)}`);
       x.addEventListener('click', () => put(sec, r, v)); return x; };
     const v = el('output', 'set-val', r.value); v.id = id;
-    c.append(b('−', '-', 'Previous'), v, b('+', '+', 'Next'));
+    c.append(b('−', '-', t('Previous')), v, b('+', '+', t('Next')));
   } else {                               // text, num, dec: sent when you leave the field or press Enter
     const i = el('input'), unit = r.kind === 'text' ? '' : r.value.replace(/^-?[\d.]*\s*/, '');
     i.type = 'text'; i.id = id; i.autocomplete = 'off'; i.spellcheck = false;
     i.value = r.kind === 'text' ? r.value : r.value.replace(/\s.*$/, '');
-    if (r.kind === 'text') { i.maxLength = r.a; i.autocapitalize = 'characters'; } else { i.inputMode = r.a < 0 ? 'text' : r.kind === 'num' ? 'numeric' : 'decimal'; i.title = `${r.a} to ${r.b}`; }
+    if (r.kind === 'text') { i.maxLength = r.a; i.autocapitalize = 'characters'; } else { i.inputMode = r.a < 0 ? 'text' : r.kind === 'num' ? 'numeric' : 'decimal'; i.title = t`${r.a} to ${r.b}`; }
     const was = i.value;
     i.addEventListener('change', () => { if (i.value.trim() !== was) put(sec, r, r.kind === 'text' ? i.value : i.value.trim().replace(',', '.')); });
     c.append(i);
@@ -94,7 +95,7 @@ const MOVE = {
   'TRANSMIT': ['MIC GAIN', 'MIC METER', 'PTT LATCH', 'SIDETONE'],
 };
 const ORDER = ['CHANNEL', 'TRANSMIT', 'SCAN', 'SCREEN AND SOUND', 'KEYS AND LOCK', 'BATTERY AND SLEEP'];
-const TITLE = { TRANSMIT: 'Transmit and audio in', SCAN: 'Scan and watch', APPS: 'Apps' };
+const TITLE = { TRANSMIT: t('Transmit and audio in'), SCAN: t('Scan and watch'), APPS: t('Apps') };
 const slug = n => n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-');
 
 function groups() {
@@ -106,7 +107,7 @@ function groups() {
   }
   const at = g => (ORDER.indexOf(g.name) + 1) || ORDER.length + 1;
   return [...out.values()].sort((a, b) => at(a) - at(b)).map(g => ({
-    ...g, title: g.name === 'SYSTEM' && out.has('SCREEN AND SOUND') ? 'Other system settings' : TITLE[g.name] || pretty(g.name) }));
+    ...g, title: g.name === 'SYSTEM' && out.has('SCREEN AND SOUND') ? t('Other system settings') : TITLE[g.name] || pretty(g.name) }));
 }
 
 function renderSettings() {
@@ -141,16 +142,16 @@ async function fillOptions(l) {
 
 async function load() {
   if (!link || loading || !visible) return;
-  if (updating()) return msg('Wait for the update.');
+  if (updating()) return msg(t('Wait for the update.'));
   const l = link;
   loading = true;
   $('s-again').disabled = true;
-  msg('Reading the settings…');
+  msg(t('Reading the settings…'));
   try {
     const c = await readConf(l);
     for (const s of c.sections) {
       s.rows = await readSection(l, s.id);
-      if (link !== l) throw new Error('the link was closed');
+      if (link !== l) throw new Error(t('the link was closed'));
     }
     conf = c;
     renderSettings();
@@ -165,7 +166,7 @@ async function load() {
   } catch (e) {
     if (link === l) {
       $('s-old').hidden = !(e instanceof NoSettings);
-      msg(e instanceof NoSettings ? '' : 'Not read: ' + e.message, 'bad');
+      msg(e instanceof NoSettings ? '' : t`Not read: ${e.message}`, 'bad');
     }
   }
   loading = false;
@@ -188,16 +189,16 @@ async function reread(l, secs) {
 async function put(sec, r, value) {
   const l = link;
   if (!l || !conf) return;
-  if (updating() || job) { renderSettings(); return msg('Wait for the transfer.', 'bad'); }
+  if (updating() || job) { renderSettings(); return msg(t('Wait for the transfer.'), 'bad'); }
   try {
     const now = await putSetting(l, r.id, value);
-    msg(`${pretty(r.name)}: ${now?.value ?? 'changed'}`, 'good');
+    msg(t`${pretty(r.name)}: ${now?.value ?? t('changed')}`, 'good');
     // a change can move others: the frequency moves the bandwidth choices, A/B moves the whole channel section
     const at = conf.sections.indexOf(sec);
     await reread(l, at <= 1 ? conf.sections.slice(0, 2) : [sec]);
   } catch (e) {
     if (link !== l) return;
-    msg(`${pretty(r.name)} not changed: ${e.message}`, 'bad');
+    msg(t`${pretty(r.name)} not changed: ${e.message}`, 'bad');
     renderSettings();
   }
 }
@@ -222,13 +223,13 @@ async function choose() {
   pmsg('');
   buttons();
 }
-$('bt-file').addEventListener('change', () => choose().catch(() => pmsg('That is not a picture this browser can open.', 'bad')));
+$('bt-file').addEventListener('change', () => choose().catch(() => pmsg(t('That is not a picture this browser can open.'), 'bad')));
 $('bt-fit').addEventListener('change', () => choose().catch(() => {}));
 // the button that was pressed becomes the progress bar
 let running = null;
 async function picJob(id, what, fn) {
   if (!link || job) return;
-  if (updating()) return pmsg('Wait for the update.', 'bad');
+  if (updating()) return pmsg(t('Wait for the update.'), 'bad');
   job = true; buttons();
   pmsg(''); running = buttonBar($(id), what);
   try { await fn(link); } catch (e) { pmsg(e.message, 'bad'); }
@@ -236,20 +237,20 @@ async function picJob(id, what, fn) {
   job = false; buttons();
 }
 const progress = p => running?.progress(p);
-$('bt-up').addEventListener('click', () => picJob('bt-up', 'Uploading', async l => {
+$('bt-up').addEventListener('click', () => picJob('bt-up', t('Uploading'), async l => {
   await writeBoot(l, pic, { progress });
-  pmsg('Saved. Restart the radio to see it.', 'good');
+  pmsg(t('Saved. Restart the radio to see it.'), 'good');
 }));
-$('bt-read').addEventListener('click', () => picJob('bt-read', 'Reading', async l => {
+$('bt-read').addEventListener('click', () => picJob('bt-read', t('Reading'), async l => {
   pic = await readBoot(l, { progress });
   drawRgb565($('bt-pic'), pic);
-  pmsg(pic.every(x => x === 0xFF) ? 'The radio has no picture.' : 'The radio\'s picture. Download it to keep it.', 'good');
+  pmsg(pic.every(x => x === 0xFF) ? t('The radio has no picture.') : t('The radio\'s picture. Download it to keep it.'), 'good');
 }));
 $('bt-off').addEventListener('click', () => {
-  if (!confirm('Remove the power-on picture? Download it first to keep a copy.')) return;
-  picJob('bt-off', 'Removing', async l => {
+  if (!confirm(t('Remove the power-on picture? Download it first to keep a copy.'))) return;
+  picJob('bt-off', t('Removing'), async l => {
     await writeBoot(l, BLANK_PICTURE(), { progress });
-    pmsg('Removed. The radio starts on its main screen.', 'good');
+    pmsg(t('Removed. The radio starts on its main screen.'), 'good');
   });
 });
 $('bt-dl').addEventListener('click', () => {
@@ -270,15 +271,15 @@ function fillLimits() {
   const wmin = sys ? MENU_W_MIN : WIDTH_MIN, wmax = sys ? MENU_W_MAX : WIDTH_MAX;
   const hl = $('ft-h'), wl = $('ft-w'), h0 = +hl.value || 12, w0 = wl.value;
   hl.textContent = '';
-  for (let h = hmin; h <= hmax; h++) hl.append(new Option(h === CELL_MAX ? h + ' (the big line)' : h + ' pixels', h));
+  for (let h = hmin; h <= hmax; h++) hl.append(new Option(h === CELL_MAX ? t`${h} (the big line)` : t`${h} pixels`, h));
   hl.value = Math.max(hmin, Math.min(hmax, h0));
   wl.textContent = '';
-  if (!sys) wl.append(new Option('Auto', 'auto'));
-  for (let w = wmin; w <= wmax; w++) wl.append(new Option(w + ' columns', w));
+  if (!sys) wl.append(new Option(t('Auto'), 'auto'));
+  for (let w = wmin; w <= wmax; w++) wl.append(new Option(t`${w} columns`, w));
   wl.value = w0 !== 'auto' ? String(Math.max(wmin, Math.min(wmax, +w0 || wmin))) : sys ? String(wmax) : 'auto';
   const why = $('ft-why');
   why.hidden = !sys;
-  why.textContent = sys ? `Menus and settings use the radio's 6 x 8 cell, so the font is ${wmin} to ${wmax} columns and ${hmin} to ${hmax} pixels high.` : '';
+  why.textContent = sys ? t`Menus and settings use the radio's 6 x 8 cell, so the font is ${wmin} to ${wmax} columns and ${hmin} to ${hmax} pixels high.` : '';
 }
 for (let s = -SHIFT_MAX; s <= SHIFT_MAX; s++) $('ft-s').append(new Option(s > 0 ? '+' + s : String(s), s));
 $('ft-s').value = 0;
@@ -294,12 +295,12 @@ async function convert() {
     drawPreview($('ft-pic'), ftFont);
     $('ft-menu-pic').hidden = !wantsMenu();
     if (wantsMenu()) drawMenuPreview($('ft-menu-pic'), ftFont);
-    fontMsg(ftFont.preview.smear ? 'This font has no bold face: the letters are one pixel thicker.' : '');
+    fontMsg(ftFont.preview.smear ? t('This font has no bold face: the letters are one pixel thicker.') : '');
   } catch (e) {
     ftFont = null;
     $('ft-pic').getContext('2d').clearRect(0, 0, $('ft-pic').width, $('ft-pic').height);
     $('ft-menu-pic').hidden = true;
-    fontMsg('Not drawn: ' + e.message, 'bad');
+    fontMsg(t`Not drawn: ${e.message}`, 'bad');
   }
   buttons();
 }
@@ -316,23 +317,23 @@ $('ft-file').addEventListener('change', async () => {
   $('ft-forget').hidden = true;
   if (/\.fnt$/i.test(f.name) || f.size === 2048) {          // a font saved from a slot
     const p = parseFont(new Uint8Array(await f.arrayBuffer()));
-    if (!p.ok) return fontMsg('That is not a saved font: ' + p.why, 'bad');
-    return showSlotFont(p, 'Opened ' + f.name + '.');
+    if (!p.ok) return fontMsg(t`That is not a saved font: ${p.why}`, 'bad');
+    return showSlotFont(p, t`Opened ${f.name}.`);
   }
   if (f.size > FT_MAX) {
     ftData = ftFont = null; buttons();
-    return fontMsg(`That file is ${(f.size / 1048576).toFixed(1)} MB. A font for the radio is 5 MB at most: try a lighter one.`, 'bad');
+    return fontMsg(t`That file is ${(f.size / 1048576).toFixed(1)} MB. A font for the radio is 5 MB at most: try a lighter one.`, 'bad');
   }
   ftData = await f.arrayBuffer();
   const base = f.name.replace(/\.[^.]+$/, '').replace(/[^\x20-\x7e]/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 15);
   if (base) $('ft-name').value = base.toUpperCase();
-  fontMsg('Drawing the font…');
+  fontMsg(t('Drawing the font…'));
   await convert();
 });
 
 async function fontJob(id, what, fn) {
   if (!link || job) return;
-  if (updating()) return fontMsg('Wait for the update.', 'bad');
+  if (updating()) return fontMsg(t('Wait for the update.'), 'bad');
   job = true; buttons();
   fontMsg(''); running = buttonBar($(id), what);
   try { await fn(link); } catch (e) { fontMsg(e.message, 'bad'); }
@@ -362,18 +363,18 @@ async function readSlots() {
     const f = await readFonts(l);
     if (link !== l) return;
     setSysChoice(f.sys !== null);
-    const name = n => f.slots[n - 1]?.name || 'empty';
-    const at = n => (n ? `slot ${n} ${name(n)}` : 'built-in');
+    const name = n => f.slots[n - 1]?.name || t('empty');
+    const at = n => (n ? t`slot ${n} ${name(n)}` : t('built-in'));
     const one = (s, i) => s
-      ? `Slot ${i + 1}: ${s.name}${s.width ? ` ${s.width}x${s.height}` : ''}, ${menuFits(s) ? 'menus yes' : 'menus no'}`
-      : `Slot ${i + 1}: empty`;
+      ? t`Slot ${i + 1}: ${s.name}${s.width ? ` ${s.width}x${s.height}` : ''}, ${menuFits(s) ? t('menus yes') : t('menus no')}`
+      : t`Slot ${i + 1}: empty`;
     $('ft-slots').textContent = [
-      `Name font: ${at(f.active)}`,
-      f.sys === null ? 'Menu font: needs a newer system' : `Menu font: ${at(f.sys)}`,
+      t`Name font: ${at(f.active)}`,
+      f.sys === null ? t('Menu font: needs a newer system') : t`Menu font: ${at(f.sys)}`,
       ...f.slots.map(one),
     ].join(' · ');
   } catch (e) {
-    if (link === l) $('ft-slots').textContent = 'The slots were not read: ' + e.message;
+    if (link === l) $('ft-slots').textContent = t`The slots were not read: ${e.message}`;
   }
 }
 
@@ -382,9 +383,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function applyFont(l, slot) {
   const target = $('ft-for').value;
   const all = target === 'both' ? ['name', 'sys'] : [target];
-  for (const t of all) {
-    if (t === 'sys' && all.length > 1) await wait(1100);
-    await useFont(l, slot, t);
+  for (const side of all) {
+    if (side === 'sys' && all.length > 1) await wait(1100);
+    await useFont(l, slot, side);
   }
   return target;
 }
@@ -403,7 +404,7 @@ function showSlotFont(p, text) {
     for (let i = 0; i < 64; i++) sel.append(new Option(String.fromCharCode(0x20 + i) === ' ' ? 'space' : String.fromCharCode(0x20 + i), i));
   $('ft-editor').hidden = false;
   drawEditor();
-  fontMsg(text + ' Edit it below, or upload it to a slot.', 'good');
+  fontMsg(t`${text} Edit it below, or upload it to a slot.`, 'good');
   buttons();
 }
 // The fonts to pick from: the repository's ready-made ones (fonts/, web/tools/mksite.py) and those uploaded from this
@@ -415,7 +416,7 @@ const b64 = bytes => btoa(String.fromCharCode(...bytes));
 function fillFontList(selected = '') {
   const sel = $('ft-list'), mine = Object.keys(myFonts()).sort();
   sel.textContent = '';
-  sel.append(new Option('Pick a font', ''));
+  sel.append(new Option(t('Pick a font'), ''));
   const group = (label, items) => {
     if (!items.length) return;
     const g = document.createElement('optgroup');
@@ -423,8 +424,8 @@ function fillFontList(selected = '') {
     g.append(...items.map(([text, value]) => new Option(text, value)));
     sel.append(g);
   };
-  group('Saved in this browser', mine.map(n => [n, 'mine:' + n]));
-  group('From the repository', [...repoFonts].map(([file, bytes]) => {
+  group(t('Saved in this browser'), mine.map(n => [n, 'mine:' + n]));
+  group(t('From the repository'), [...repoFonts].map(([file, bytes]) => {
     const p = parseFont(bytes);
     return [`${p.name} (${p.width}x${p.height})`, 'repo:' + file];
   }));
@@ -460,14 +461,14 @@ $('ft-list').addEventListener('change', () => {
   const bytes = v.startsWith('mine:') ? Uint8Array.from(atob(myFonts()[name] || ''), c => c.charCodeAt(0))
     : repoFonts.get(name);
   const p = bytes && parseFont(bytes);
-  if (!p?.ok) return fontMsg('That font could not be read.', 'bad');
+  if (!p?.ok) return fontMsg(t('That font could not be read.'), 'bad');
   $('ft-file').value = '';
   clearTimeout(ftTimer);
-  showSlotFont(p, v.startsWith('mine:') ? `Loaded ${name} from this browser.` : `Loaded ${name} from the repository.`);
+  showSlotFont(p, v.startsWith('mine:') ? t`Loaded ${name} from this browser.` : t`Loaded ${name} from the repository.`);
 });
 $('ft-forget').addEventListener('click', () => {
   const name = $('ft-list').value.slice('mine:'.length), all = myFonts();
-  if (!confirm(`Forget ${name}? It is removed from this browser, not from the radio.`)) return;
+  if (!confirm(t`Forget ${name}? It is removed from this browser, not from the radio.`)) return;
   delete all[name];
   localStorage.setItem(MINE, JSON.stringify(all));
   fillFontList();
@@ -498,10 +499,10 @@ $('ft-edit').addEventListener('pointerdown', ev => { painting = !ev.shiftKey; $(
 $('ft-edit').addEventListener('pointermove', ev => { if (painting !== null) paint(ev, painting); });
 $('ft-edit').addEventListener('pointerup', () => { painting = null; });
 $('ft-char').addEventListener('change', () => { edChar = +$('ft-char').value; drawEditor(); });
-$('ft-pull').addEventListener('click', () => fontJob('ft-pull', 'Reading', async l => {
+$('ft-pull').addEventListener('click', () => fontJob('ft-pull', t('Reading'), async l => {
   const n = +$('ft-slot').value, p = parseFont(await readFontSlot(l, n));
-  if (!p.ok) throw new Error(`Slot ${n} has no font (${p.why}).`);
-  showSlotFont(p, `Read slot ${n}.`);
+  if (!p.ok) throw new Error(t`Slot ${n} has no font (${p.why}).`);
+  showSlotFont(p, t`Read slot ${n}.`);
   keepFont();                                               // and in the list, under its name
 }));
 $('ft-dl').addEventListener('click', () => {
@@ -518,47 +519,47 @@ const pack = () => packFont({ width: ftFont.width, height: ftFont.height, name: 
 const keepFont = () => { try { rememberFont(pack()); } catch {} };   // the job says what is wrong
 $('ft-up').addEventListener('click', keepFont);
 $('ft-use').addEventListener('click', keepFont);
-$('ft-up').addEventListener('click', () => fontJob('ft-up', 'Uploading', async l => {
+$('ft-up').addEventListener('click', () => fontJob('ft-up', t('Uploading'), async l => {
   await writeFont(l, +$('ft-slot').value, pack(), { progress: fprogress });
-  fontMsg(`Saved in slot ${$('ft-slot').value}. Pick it in THEME on the radio, or press Upload and use.`, 'good');
+  fontMsg(t`Saved in slot ${$('ft-slot').value}. Pick it in THEME on the radio, or press Upload and use.`, 'good');
 }));
-$('ft-use').addEventListener('click', () => fontJob('ft-use', 'Uploading', async l => {
+$('ft-use').addEventListener('click', () => fontJob('ft-use', t('Uploading'), async l => {
   const slot = +$('ft-slot').value;
   await writeFont(l, slot, pack(), { progress: p => fprogress(p * 0.8) });
   const target = await applyFont(l, slot);
   fprogress(1);
-  fontMsg(target === 'name' ? 'Saved and in use: the main screen draws the channel name in it.'
-    : target === 'sys' ? 'Saved and in use: every screen draws its text in it.'
-    : 'Saved and in use: the channel name and every screen draw it.', 'good');
+  fontMsg(target === 'name' ? t('Saved and in use: the main screen draws the channel name in it.')
+    : target === 'sys' ? t('Saved and in use: every screen draws its text in it.')
+    : t('Saved and in use: the channel name and every screen draw it.'), 'good');
 }));
-$('ft-builtin').addEventListener('click', () => fontJob('ft-builtin', 'Choosing', async l => {
+$('ft-builtin').addEventListener('click', () => fontJob('ft-builtin', t('Choosing'), async l => {
   const target = await applyFont(l, 0);
-  fontMsg(target === 'name' ? 'The built-in font is back on the main screen.'
-    : target === 'sys' ? 'The built-in font is back on every screen.'
-    : 'The built-in font is back everywhere.', 'good');
+  fontMsg(target === 'name' ? t('The built-in font is back on the main screen.')
+    : target === 'sys' ? t('The built-in font is back on every screen.')
+    : t('The built-in font is back everywhere.'), 'good');
 }));
 $('ft-clear').addEventListener('click', () => {
   const slot = +$('ft-slot').value;
-  if (!confirm(`Remove the font in slot ${slot}?`)) return;
-  fontJob('ft-clear', 'Removing', async l => {
+  if (!confirm(t`Remove the font in slot ${slot}?`)) return;
+  fontJob('ft-clear', t('Removing'), async l => {
     await l.cmd('font x ' + slot, 10000);
-    fontMsg(`Slot ${slot} is empty.`, 'good');
+    fontMsg(t`Slot ${slot} is empty.`, 'good');
   });
 });
 
 // --- FIND HUB's key (src/app/findhub.c takes it while it is open)
-function fmsg(t, kind = '') { $('fmsg').textContent = t; $('fmsg').className = 'msg ' + kind; }
+function fmsg(text, kind = '') { $('fmsg').textContent = text; $('fmsg').className = 'msg ' + kind; }
 $('fh-form').addEventListener('submit', async e => {
   e.preventDefault();
   const k = $('fh-key').value.replace(/[\s:]/g, ''), l = link;
   if (!l || job) return;
-  if (!/^[0-9a-f]{40}$/i.test(k)) return fmsg(`A key is 40 digits, 0-9 and A-F (this is ${k.length}).`, 'bad');
+  if (!/^[0-9a-f]{40}$/i.test(k)) return fmsg(t`A key is 40 digits, 0-9 and A-F (this is ${k.length}).`, 'bad');
   try {
-    if (!/\bapp FIND_HUB\b/.test((await l.cmd('state')).join(' '))) return fmsg('Open FIND HUB on the radio first.', 'bad');
+    if (!/\bapp FIND_HUB\b/.test((await l.cmd('state')).join(' '))) return fmsg(t('Open FIND HUB on the radio first.'), 'bad');
     await l.cmd('app key ' + k);
     $('fh-key').value = '';
-    fmsg('The radio has the key.', 'good');
-  } catch (err) { fmsg('The radio did not take it: ' + err.message, 'bad'); }
+    fmsg(t('The radio has the key.'), 'good');
+  } catch (err) { fmsg(t`The radio did not take it: ${err.message}`, 'bad'); }
 });
 
 $('s-again').addEventListener('click', load);

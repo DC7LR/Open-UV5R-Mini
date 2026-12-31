@@ -211,6 +211,7 @@
 
   <section id="web-app" class="web-app" hidden>
     <div class="bar"><h2 id="web-title"></h2><button id="web-full" type="button">Full screen</button><button id="web-close" type="button">Close</button></div>
+    <div id="web-ask" class="web-ask" hidden><p id="web-ask-text" translate="no"></p><button id="web-yes" type="button" translate="no"></button><button id="web-no" type="button">Not now</button></div>
     <iframe id="web-frame" sandbox="allow-scripts allow-forms" title="The app's own page"></iframe>
   </section>
 
@@ -520,6 +521,7 @@
     </div>
 
     <div class="rpage" data-page="help" hidden>
+      <p class="lang-slot" data-lang-slot></p>
       <div class="rgroup">
         <a class="ritem" href="get.html"><b>Get the app</b><span>Windows, Mac, Linux, Android</span></a>
         <a class="ritem" href="wiki/index.html"><b>Wiki</b><span>Keys, menu, apps</span></a>
@@ -614,6 +616,7 @@
 </dialog>
 <div class="sheet-back" id="sheet-back" hidden></div>
 <button type="button" id="focus-exit" aria-label="Leave full screen">&times;</button>
+<script type="module" src="lib/i18n.js"></script>
 <script type="module" src="remote.js"></script>
 </body>
 </html>
