@@ -3,8 +3,10 @@
 An app of the [apps repository](https://github.com/MegaTheLEGEND/UV-5R-Mini-Apps) can have a page of its own. The web
 page shows it over the whole window while that app is open on the radio. The page and the app talk in lines of text.
 
-Pages are only made for apps in that repository. An app installed from another repository (**Apps from other people**)
-has none.
+An app installed from another repository (**Apps from other people**) can have a page too, if it is in a folder with a
+`manifest.json` and a `web/main.js` (plain JavaScript: the browser does not take TypeScript). `web/index.html`,
+`web/style.css` and other files of `web/` are used as below, each file 600,000 bytes at most. The files are read from
+GitHub at the commit the site last saw. The first time, the person is asked whether to show the page.
 
 ## A small example
 
@@ -63,6 +65,7 @@ const lines = await radio.send('hello').catch(e => [e.message]);   // ["got"]
 | `web/main.ts` | TypeScript, one file, no imports. Needed for a page |
 | `web/index.html` | optional: the page's elements. No `<html>` or `<head>` |
 | `web/style.css` | optional |
+| any other file of `web/` | optional: `radio.asset(name)` reads it, a `.wasm` for example |
 
 The site build (`web/tools/mkwebapps.mjs`) removes the types and makes one file, `webapps/<folder>.html`. Types are not
 checked. TypeScript that needs more than removing types (`enum`, `namespace`) does not build. A page that does not build
@@ -76,6 +79,9 @@ is left out, and the rest of the site is made as usual.
 | `radio.awake(on)` | `true` keeps the phone's screen on while the page is up, `false` lets it go off again. The browser may refuse, in battery saver for example |
 | `radio.save(text)` | keeps one text of up to 400,000 characters in this browser, for this app only. Each call replaces the last |
 | `radio.load()` | resolves with that text, or `''` |
+| `radio.post(text)` | sends one line to the app without waiting for its answer, in order: for a stream of lines. The site stops asking the radio what is open while lines are posted |
+| `radio.mic(fn)` | asks the person whether the page may hear the microphone, then calls `fn(samples)` with an `Int16Array`, 8000 samples a second. `radio.mic(null)` stops it. It stops when the page goes |
+| `radio.asset(name)` | resolves with a file of the app's `web/` folder, as an `ArrayBuffer` |
 | `radio.onMessage(fn)` | calls `fn(text)` for each `MON_Event("msg", text)` from the app. A second call replaces the first |
 
 `send` rejects with an `Error` when:
@@ -113,12 +119,13 @@ small amounts and do not poll faster than a few times a second.
 
 ## What a page cannot do
 
-The page runs in a locked frame. It has no network, no access to the rest of the site, the cable or Bluetooth, and no
-storage of its own in the browser (`localStorage` is not available; `radio.save` keeps one text). Its only way out is a line to its
+The page runs in a locked frame. It has no network, no access to the rest of the site, the cable or Bluetooth, no
+microphone of its own (`radio.mic` hands it the sound, after the person says yes), and no storage of its own in the browser (`localStorage` is not available; `radio.save` keeps one text). Its only way out is a line to its
 own app. It cannot send other
 radio commands, so it cannot change settings or write flash.
 
-A frame can still navigate itself to another address, so read a page's code before merging it.
+A frame can still navigate itself to another address, so read a page's code before merging it. A page that was given the
+microphone could send what it hears away that way, which is why the person is asked first, for every page.
 
 ## Testing
 

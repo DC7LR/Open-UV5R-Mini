@@ -123,12 +123,33 @@ export async function fetchRepo(repo, get = (u, o) => fetch(u, o), known = [], m
     const name = nameOf(codes[i]);
     if (!name) return;                              // some other C file
     if (apps.some(a => a.name === name)) { skipped.push({ path: f.path, why: t`there is a ${name} already` }); return; }
-    try { apps.push({ name, ver: versionOf(codes[i]), author: authorOf(codes[i]), about: aboutOf(codes[i], name), path: f.path, code: codes[i] }); }
+    try { apps.push({ name, ver: versionOf(codes[i]), author: authorOf(codes[i]), about: aboutOf(codes[i], name), path: f.path, code: codes[i], page: pageOf(tree.tree, f.path) }); }
     catch (e) { skipped.push({ path: f.path, why: e.message }); }
   });
   apps.sort((a, b) => a.name < b.name ? -1 : 1);
   if (tree.truncated) skipped.push({ path: 'some files', why: t('GitHub sent only part of the list') });
   return { sha: c.sha, time, date: (c.commit?.committer?.date || '').slice(0, 10), apps, skipped };
+}
+
+// The web page of an app in a folder: the files of its web/ folder, if there is a web/main.js among them (the browser
+// takes no TypeScript here). -> {dir, files: [names]} | null
+export const PAGE_MAX = 600000;
+export function pageOf(tree, path) {
+  const dir = path.slice(0, path.lastIndexOf('/') + 1);
+  if (!dir) return null;
+  const at = dir + 'web/', files = tree.filter(b => b.type === 'blob' && b.mode !== '120000' && b.path.startsWith(at)
+    && /^[\w.-]+$/.test(b.path.slice(at.length)) && b.size <= PAGE_MAX).map(b => b.path.slice(at.length));
+  return files.includes('main.js') ? { dir, files } : null;
+}
+
+// The page for the app open on the radio (radioName: its name as the radio writes it, _ for a space), out of the
+// added repositories as sources.js keeps them; chosen(name): the repository picked for that name, ours: the names that
+// are the site's own. -> {name, from, owner, repo, sha, dir, files} | null
+export function repoPage(repos, radioName, chosen = () => '', ours = []) {
+  const all = (Array.isArray(repos) ? repos : []).flatMap(s => (s.apps || [])
+    .filter(a => a.page && !ours.includes(a.name) && a.name.replace(/ /g, '_') === radioName).map(a => ({ s, a })));
+  const x = all.find(o => repoUrl(o.s.repo) === chosen(o.a.name)) || all[0];
+  return x ? { name: x.a.name, from: repoName(x.s.repo), owner: x.s.repo.owner, repo: x.s.repo.name, sha: x.s.sha, ...x.a.page } : null;
 }
 
 // the state of an app of a repository: mods: the radio's apps, or null. 'available' | 'installed' | 'update' | 'taken'

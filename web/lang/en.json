@@ -1322,5 +1322,9 @@
 "the app is not open on the radio",
 "Home screens",
 "Digital",
-"Games"
+"Games",
+"{0} from {1} has its own page, not checked by us. It can send lines to its app, and can ask for the microphone. Show it?",
+"Let the page of {0} hear your microphone?",
+"no microphone",
+"no such file"
 ]
