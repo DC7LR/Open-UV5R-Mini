@@ -54,7 +54,7 @@ async function micOn(name) {
   if (!confirm(t`Let the page of ${name} hear your microphone?`)) throw new Error('no');
   mic = (async () => {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    const ctx = new AudioContext({ sampleRate: 8000 });
+    const ctx = new AudioContext();             // the browser's own rate; the worklet brings it to 8000
     await ctx.audioWorklet.addModule('lib/mic-worklet.js');
     const node = new AudioWorkletNode(ctx, 'mic');
     ctx.createMediaStreamSource(stream).connect(node);
