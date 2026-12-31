@@ -55,5 +55,15 @@ await new Promise(r => setTimeout(r, 50));
 assert.equal(el('web-ask').hidden, true);
 assert.equal(heard.last.error, 'no microphone');
 console.log('ok    the microphone is asked for on the page');
+// radio.listen(on): the site's Listen button, pressed for the page
+const b = el('b-listen'); b.textContent = 'Listen'; b.disabled = false; let presses = 0;
+b.click = () => { presses++; b.textContent = b.textContent === 'Listen' ? 'Stop' : 'Listen'; };
+const listen = async on => { heard.message({ source: el('web-frame').contentWindow, data: { radio: 'listen', on, id: 2 } }); await new Promise(r => setTimeout(r, 30)); return heard.last.lines?.[0]; };
+assert.equal(await listen(undefined), '0');
+assert.equal(await listen(true), '1');
+assert.equal(await listen(true), '1');
+assert.equal(await listen(false), '0');
+assert.equal(presses, 2);
+console.log('ok    a page can turn Listen on and off');
 w.disconnected();
 process.exit(0);

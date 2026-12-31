@@ -81,6 +81,7 @@ is left out, and the rest of the site is made as usual.
 | `radio.load()` | resolves with that text, or `''` |
 | `radio.post(text)` | sends one line to the app without waiting for its answer, in order: for a stream of lines. The site stops asking the radio what is open while lines are posted |
 | `radio.mic(fn)` | asks the person whether the page may hear the microphone, then calls `fn(samples)` with an `Int16Array`, 8000 samples a second. `radio.mic(null)` stops it. It stops when the page goes |
+| `radio.listen(on)` | turns the site's **Listen** on or off, so the radio's sound plays on the phone, and resolves with whether it is on. With no argument it only asks. Call it from a tap: a browser plays no sound nobody asked for. Older sites do not have it |
 | `radio.asset(name)` | resolves with a file of the app's `web/` folder, as an `ArrayBuffer` |
 | `radio.onMessage(fn)` | calls `fn(text)` for each `MON_Event("msg", text)` from the app. A second call replaces the first |
 
