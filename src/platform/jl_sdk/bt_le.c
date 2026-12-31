@@ -911,6 +911,7 @@ void BTLE_Tick(void)
 
 /* ------------------------------------------------------------------ pairing (bt/bt.h) */
 void BT_SetPairable(bool on) { SMP_SetPairable(on); }
+void BT_SetFixedPasskey(bool on) { SMP_SetFixedPasskey(on); }
 void BT_Quiet(bool on) { s_quiet = on; }
 bool BT_Pairable(void) { return SMP_Pairable(); }
 

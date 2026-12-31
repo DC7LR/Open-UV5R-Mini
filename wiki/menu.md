@@ -89,7 +89,8 @@ describes them.
 ## BLUETOOTH
 
 BLUETOOTH (ON or OFF) comes first: it keeps a link for paired phones and PCs and brings it up at every
-start. Then the Bluetooth apps. [Bluetooth](bluetooth.md) has the detail.
+start. PAIR CODE is under it: RANDOM, or 123456 for a pairing code that need not be read off the
+screen. Then the Bluetooth apps. [Bluetooth](bluetooth.md) has the detail.
 
 ## SYSTEM
 

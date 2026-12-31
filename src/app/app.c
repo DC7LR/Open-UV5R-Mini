@@ -155,6 +155,7 @@ static uint32_t s_trx_ms;                /* how long the radio has been transmit
 static uint8_t  s_tot_left_s;            /* seconds before the TX time-out ends this transmission, in the last 10 */
 static uint8_t  s_am_fix = 1;            /* MENU -> AM FIX (radio.c) */
 static uint8_t  s_ptt_latch;             /* PTT LATCH (app/pttlatch.h); MODE_REC 29 bit 7 */
+static uint8_t  s_pair_fixed;            /* PAIR CODE: 0 a random code each pairing, 1 always 123456; MODE_REC 29 bit 2 */
 static PttLatch_t s_latch;
 static uint8_t  s_lock_ptt;              /* the key lock also locks PTT (MENU -> LOCK PTT) */
 #define PTT_LOCKED (s_lock_ptt && gStock.raw[SET_KEY_LOCK] && !s_ptt_down)
@@ -312,11 +313,13 @@ static bool display_load(void)
 	chosen = r[2] == 'D';
 	gRxAudio = RX_AUDIO_AUTO;             /* the wire if the radio has it (app/rxinput.h) */
 	s_ptt_latch = 0;
+	s_pair_fixed = 0;
 	if (chosen && (unsigned)(r[0] ^ r[1]) == 255u) {
 		flags = r[0] & 3u;
 		if ((r[0] >> 5 & 3u) < RX_AUDIO_COUNT)
 			gRxAudio = r[0] >> 5 & 3u;
 		s_ptt_latch = r[0] >> 7;
+		s_pair_fixed = r[0] >> 2 & 1u;
 	} else if (!chosen)
 		flags = 3;                           /* never chosen: NAME + FREQ on both sides */
 	for (unsigned side = 0; side < 2; side++) {
@@ -1098,6 +1101,7 @@ typedef struct {
 static bool mode_save(void);
 static unsigned watch_mode(void);
 static const char *const L_ONOFF[] = { TR_OFF, TR_ON };
+static const char *const L_PAIR_CODE[] = { TR_RANDOM, "123456" };
 /* WATCH MODE: the stock setting says whether both sides are watched, s_one whether only one is shown. A system or a
  * programmer that turns dual watch on shows both again: nothing is ever heard from a side that is not on the screen. */
 static const char *const L_WATCH[] = { TR_SINGLE_VFO, TR_SINGLE_WATCH, TR_DUAL_WATCH };
@@ -1195,6 +1199,7 @@ static const SetItem_t SET_ITEMS[] = {
 #if APP_FM_ENABLE
 	CHOICES(TR_RX_AUDIO,   &gRxAudio, RX_AUDIO_COUNT, L_RX_AUDIO),    /* row 37 */
 #endif
+	CHOICES(TR_PAIR_CODE,  &s_pair_fixed, 2, L_PAIR_CODE),            /* last row (M_PAIRCODE): in BLUETOOTH, under BLUETOOTH ON/OFF */
 };
 #undef NUMBER
 #undef BUTTON
@@ -1203,6 +1208,7 @@ static const SetItem_t SET_ITEMS[] = {
 #define SET_COUNT  ((int)(sizeof SET_ITEMS / sizeof SET_ITEMS[0]))
 #define M_SETEND   (M_SET0 + SET_COUNT)  /* first item after the setting bytes */
 #define M_BATT     (M_SET0 + 17)
+#define M_PAIRCODE (M_SETEND - 1)        /* PAIR CODE, the last SET_ITEMS row */
 #define M_SLEEP    (M_SET0 + 18)
 #define M_BSAVE    (M_SET0 + 19)
 #define M_EQ_PRESS (M_SET0 + 20)
@@ -1234,7 +1240,8 @@ static bool s_menu_hidden;               /* the hidden items are in the list */
  * section to the next, so a number typed on any page goes straight to its item. CHANNEL holds what a channel keeps
  * (SAVE CH writes it), and squelch. The hidden items (REGION, TX LOCK, PC INSTALL) are the last of SYSTEM. */
 #define SI(n) (M_SET0 + (n))             /* SET_ITEMS row n */
-#define BT_ROW (MON_ENABLE && BT_LE_ENABLE)  /* BLUETOOTH ON/OFF, before the Bluetooth apps */
+#define BT_ROW (MON_ENABLE && BT_LE_ENABLE)  /* BLUETOOTH ON/OFF and PAIR CODE, before the Bluetooth apps */
+#define BT_ROWS (BT_ROW ? 2 : 0)         /* how many setting rows the BLUETOOTH section starts with */
 static const uint8_t SEC_CH[] = { M_FREQ, M_CHNAME, M_RXTONE, M_TXTONE, M_SHIFT, M_OFFSET, M_POWER, M_BW, M_MOD,
                                   M_STEP, M_SQL, M_SCANADD, M_CHSAVE, M_CHDEL };
 static const uint8_t SEC_SCAN[] = { M_AB, M_MEM, M_DW, M_SCAN, M_SCANMODE, M_SCANLO, M_SCANHI, M_TSCAN, M_TSCANSAVE, M_ZONE, SI(34) };
@@ -1291,15 +1298,17 @@ static uint8_t s_menu_num, s_menu_num_len;   /* an item number being typed */
 static uint8_t sec_item(int sec, int r)
 {
 	const Section_t *t = &SECTIONS[sec];
-	if (t->bt && BT_ROW && r-- == 0)
-		return SI(29);
+	if (t->bt && BT_ROW && r < 2)
+		return r ? M_PAIRCODE : SI(29);
+	if (t->bt)
+		r -= BT_ROWS;
 	return t->items ? t->items[r] : (uint8_t)(M_APP0 + (t->bt ? MODULES_Count(false) : 0) + r);
 }
 
 static int sec_len(int sec)
 {
 	if (!SECTIONS[sec].items)
-		return MODULES_Count(SECTIONS[sec].bt) + (SECTIONS[sec].bt ? BT_ROW : 0);
+		return MODULES_Count(SECTIONS[sec].bt) + (SECTIONS[sec].bt ? BT_ROWS : 0);
 	return SECTIONS[sec].n - (sec == SEC_SYSTEM && !s_menu_hidden ? HIDDEN_N : 0);
 }
 
@@ -1380,7 +1389,7 @@ static bool mode_save(void)
 	r[26] = 'V';
 	r[27] = s_skip_time;
 	r[28] = 'T';
-	r[29] = (uint8_t)((s_display[0] == 3u ? 1u : 0u) | (s_display[1] == 3u ? 2u : 0u) | gRxAudio << 5 | (s_ptt_latch ? 0x80u : 0u));
+	r[29] = (uint8_t)((s_display[0] == 3u ? 1u : 0u) | (s_display[1] == 3u ? 2u : 0u) | (s_pair_fixed ? 4u : 0u) | gRxAudio << 5 | (s_ptt_latch ? 0x80u : 0u));
 	r[30] = (uint8_t)~r[29];
 	r[31] = 'D';
 	EXTFLASH_Read(MODE_REC, was, sizeof was);
@@ -1559,6 +1568,8 @@ static void set_changed(const SetItem_t *it)
 		VOX_Reset();
 	if (it->var == &s_bt_on)
 		bt_switch();
+	if (it->var == &s_pair_fixed)
+		BT_SetFixedPasskey(s_pair_fixed);
 	if (it->style == SET_KEYS)
 		RADIO_Monitor(false);            /* a monitor left on by the old action ends */
 }
@@ -5009,6 +5020,7 @@ void APP_Init(void)
 #if MON_ENABLE
 	gMonBt = s_bt_on && !CRASH_Safe();   /* bg_tick starts it */
 #endif
+	BT_SetFixedPasskey(s_pair_fixed);
 	go(SCREEN_MAIN);
 	if (hidden_menu) {
 		s_menu_hidden = true;
@@ -6784,8 +6796,10 @@ int SETLIST_Row(int sec, int r)
 				return sec_item(sec, i);
 		return -1;
 	}
-	if (SECTIONS[sec].bt && BT_ROW && r-- == 0)
-		return SI(29);
+	if (SECTIONS[sec].bt && BT_ROW && r < 2)
+		return r ? M_PAIRCODE : SI(29);
+	if (SECTIONS[sec].bt)
+		r -= BT_ROWS;
 	for (const Extra_t *x = EXTRA; x->name; x++)
 		if (x->bt == SECTIONS[sec].bt && (!x->mod || MODULES_Find(x->mod)) && r-- == 0)
 			return x->id;
@@ -6806,7 +6820,7 @@ static bool listed(int id)               /* one of the rows there are now */
 
 	if (x)
 		return !x->mod || MODULES_Find(x->mod);
-	if (id == SI(29))
+	if (id == SI(29) || id == M_PAIRCODE)
 		return BT_ROW;
 	for (int sec = 0; sec < SEC_COUNT; sec++)
 		for (int i = 0; SECTIONS[sec].items && i < sec_len(sec); i++)
