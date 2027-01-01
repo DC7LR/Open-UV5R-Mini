@@ -1,0 +1,111 @@
+// PTT on a channel whose MODULATION is a mode app with ptt_stays (P25) opens the app, and the held PTT goes on into its
+// transmission (app.c ptt_mode_open). In the built image in the emulator, with the app from UV5R_APPS (folder p25).
+//   make ufw ...; UV5R_APPS=... node tests/p25ptt_emu.mjs   (needs build/site)   SHOTS=dir: the app's screens as raw files
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { LineLink } from '../web/lib/remote.js';
+import { radioInfo, askRadio, waitMenu, install } from '../web/lib/updater.js';
+import { forShelf } from '../web/lib/userapp.js';
+import { withApp } from '../web/lib/ownbuild.js';
+import { readConf, readSection, readOptions, putSetting } from '../web/lib/settings.js';
+import { buildExtra, appCode } from './userbuild.mjs';
+import { PYTHON, ISA } from './python.mjs';
+
+let bad = 0, lcd = '';
+const tones = [];                                 // register writes: '30 C3FE' is this app's transmission
+const check = (ok, what) => {  bad += !ok; console.log((ok ? 'ok    ' : 'FAIL  ') + what); return ok; };
+class Emu extends LineLink {
+  constructor(ext) {
+    super();
+    this.p = spawn(PYTHON, ['emu/boot_chain.py', '--isa', ISA, '--serve', '--lcd', '--calib', '--tones', ...(ext ? ['--ext', ext] : [])], { stdio: ['pipe', 'pipe', 'inherit'] });
+    createInterface({ input: this.p.stdout }).on('line', l => {
+      if (l.startsWith('#lcd')) { const h = l.split(' ').pop(); if (h !== 'same') lcd = h; this.got?.(); this.got = 0; }
+      else if (l.startsWith('#tone ')) tones.push(l.split(' ').slice(2).join(' '));
+      else if (/OUTSIDE/.test(l)) check(false, l);
+      else if (l !== '.' && l[0] !== '#') this.gotText(l + '\n');
+    });
+  }
+  async write(b) { const t = new TextDecoder().decode(b).replace(/\r\n/, '\n'); this.p.stdin.write(t + '\n\n' + (t.startsWith('!up state') ? 'KEY 5\n' + '\n'.repeat(30) : '')); }
+  cmd(c) { return super.cmd(c, 300000); }
+  async state() { return (await this.cmd('state'))[0]; }
+  async up() { return Number(/up_ms (\d+)/.exec(await this.state())[1]); }
+  async wait(ms) { const t = await this.up(); while (await this.up() - t < ms) for (let i = 0; i < 20; i++) await this.cmd('ping'); }
+  async key(k, ms = 70) { await this.cmd(`key ${k} ${ms}`); await this.wait(ms + 150); }
+  async home() { for (let i = 0; i < 6 && !(await this.state()).includes('screen MAIN'); i++) await this.key('EXIT'); }
+  async rows() { const out = []; for (const s of (await readConf(this)).sections) out.push(...await readSection(this, s.id)); return out; }
+  async set(n, what) { const r = (await this.rows()).find(x => x.name === n), o = await readOptions(this, r); check(o.includes(what), `${n} offers ${what}`); await putSetting(this, r.id, o.indexOf(what)); await this.wait(300); }
+  async is(what, why, yes = true) { const s = await this.state(); check(s.includes(what) === yes, `${why}: ${s}`); }
+  async shot(name) {
+    if (!process.env.SHOTS) return;
+    await new Promise(done => { this.got = done; this.p.stdin.write('LCD\n'); });
+    writeFileSync(`${process.env.SHOTS}/${name}.hex`, lcd);
+  }
+  line(l) { this.p.stdin.write(l + '\n'); }
+  end() { this.p.stdin.write('QUIT\n'); this.p.kill(); }
+}
+
+// The published P25 only receives: this needs an app folder p25 that talks (USER_APP_FULL with ptt_stays and busy).
+const talks = (() => { try { return /USER_APP_FULL\([^;]*?false,\s*true[\s\S]*?own_rx\)/.test(readFileSync(`${process.env.UV5R_APPS || '../UV-5R-Mini-Apps'}/p25/p25.c`, 'utf8')); } catch { return false; } })();
+if (!talks) {
+  console.log('p25ptt_emu: skipped (no talking p25 app in UV5R_APPS)');
+  process.exit(0);
+}
+const bin = await buildExtra('p25');
+let r = new Emu();
+let have = await radioInfo(r);
+const mod = forShelf(bin.data, have, bin.name, appCode('p25'));
+await askRadio(r, false, 1, 'TEST', []);
+check(await waitMenu(r) === 'go', 'MENU on the radio');
+{
+  const line = r.cmd.bind(r);
+  r.cmd = async c => c === 'up done' ? [] : line(c);
+  await install(r, have, null, { system: false, mods: [mod] });
+  r.cmd = line;
+}
+r.line('EXT build/tmp/p25ptt_ext.bin'); await r.cmd('ping'); r.end();
+r = new Emu('build/tmp/p25ptt_ext.bin'); await radioInfo(r);
+for (const c of '145500') await r.key(c);
+await r.wait(1700);
+await r.home();
+await r.set('MODULATION', bin.name);
+await r.wait(4000);
+await r.is('mode ' + bin.name.replace(/ /g, '_'), 'listens on the main screen');
+await r.shot('main');
+// a tap: the app opens and nothing is sent
+r.line('PTT a 250');
+await r.wait(2500);
+const app = 'app ' + bin.name.replace(/ /g, '_');
+await r.is(app, 'a PTT tap opens the app');
+check(!tones.some(t => t === '30 C1FE' || t === '30 C3FE'), 'a tap sends nothing, FM or P25');
+await r.shot('home');
+await r.key('MENU'); await r.wait(600); await r.shot('settings');
+await r.key('EXIT'); await r.key('1'); await r.wait(600); await r.shot('groups');
+await r.key('EXIT'); await r.key('2'); await r.wait(600); await r.shot('calls');
+await r.key('EXIT');
+await r.key('EXIT'); await r.wait(2500);
+await r.is('screen MAIN', 'EXIT leaves');
+await r.is('mode ' + bin.name.replace(/ /g, '_'), 'and the mode listens again');
+// on an FM channel PTT is still the radio's own
+await r.set('MODULATION', 'FM');
+await r.wait(1500);
+r.line('PTT a 600');
+await r.wait(1500);
+await r.is('app ', 'FM: PTT opens nothing', false);
+// held: the app opens and goes straight on into its transmission. Last, and watched by the radio chip's writes alone:
+// the emulator has no microphone timer, so the send never ends and the link is not read again
+await r.set('MODULATION', bin.name);
+await r.wait(4000);
+tones.length = 0;
+r.line('PTT a 8000');
+for (let t = Date.now(); !tones.includes('30 C3FE') && Date.now() - t < 120000;) {
+  r.p.stdin.write('\n'.repeat(50));
+  await new Promise(done => setTimeout(done, 200));
+}
+check(tones.includes('30 C3FE'), 'PTT held on a P25 channel opens the app and it transmits P25');
+console.log('writes:', tones.join(', '));
+check(tones.filter(t => t === '30 C1FE').length === 1, 'keyed once, by the app: no FM transmission before it');
+r.p.kill();
+
+console.log(bad ? bad + ' FAILED' : 'p25ptt_emu: all passed');
+process.exit(bad ? 1 : 0);

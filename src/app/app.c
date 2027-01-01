@@ -3755,6 +3755,35 @@ static void app_open(const AppDef_t *a)
 	go(SCREEN_APP);
 }
 
+/* PTT on a channel whose MODULATION is a mode app that talks for itself (ptt_stays and the receiver to itself: a digital
+ * voice app) opens that app on the channel instead of transmitting FM. The app claims the PTTs and reads the pins, so one still held goes on into its own
+ * transmission. s_ptt_app: this press is the app's until it is let go. */
+static bool s_ptt_app;
+
+static bool ptt_mode_open(unsigned side)
+{
+	const uint16_t want = s_mode[side];
+	const AppDef_t *a;
+	const char *why;
+
+	if (!want || s_screen != SCREEN_MAIN || RADIO_State() != RADIO_RX || SCAN_Active() || s_tscan || CRASH_Safe()
+	    || mode_index(want) < 0)
+		return false;
+	if (s_bg_mode && s_bg && s_mode_run == want)
+		a = s_bg;                        /* listening already */
+	else if (!(a = MODULES_Find((uint8_t)want)) || !(a = MODULES_Ready(a, &why)))
+		return false;
+	/* Only one with the receiver to itself: TEXT keeps its PTT too, and on its channels PTT is still voice. */
+	if (!a->ptt_stays || !a->busy || !a->busy())
+		return false;
+	dw_end();
+	if (s_active != side)
+		side_switch();
+	light_wake();
+	app_open(a);
+	return s_app != 0;
+}
+
 /* "D123D" heard on the main screen: the app it is for, for half a minute if nothing comes */
 static void call_app(const char *d)
 {
@@ -6355,6 +6384,13 @@ void APP_Tick(void)
 	ptt_a = ptt_a && !INPUT_Taken(INPUT_BIT(INPUT_PTT_A));
 	ptt_b = ptt_b && !INPUT_Taken(INPUT_BIT(INPUT_PTT_B));
 #endif
+	if (s_ptt_app) {
+		s_ptt_app = raw_a || raw_b;
+		ptt_a = ptt_b = false;
+	} else if ((ptt_a || ptt_b) && !s_ptt_down && ptt_mode_open(watch_mode() == 0u ? s_active : ptt_a ? 0u : 1u)) {
+		s_ptt_app = true;
+		ptt_a = ptt_b = false;
+	}
 	{                                    /* PTT LATCH: a tap holds the PTT for the user until the next press */
 		bool was = PTTLATCH_On(&s_latch);
 		uint8_t p = PTTLATCH_Tick(&s_latch, s_ptt_latch, (uint8_t)(ptt_a | ptt_b << 1), RADIO_State() == RADIO_TX, APP_TICK_MS);
