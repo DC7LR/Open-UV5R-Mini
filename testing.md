@@ -9,7 +9,7 @@ Transmit tests: into a dummy load or on a band you may use, lowest power.
 - [ ] Update an older system by cable or Bluetooth (no full flash): the apps installed before still open
 - [ ] Install an app over 48 KB from the Apps page: it opens, works, and opens again after another app
 - [ ] The same with an app in the background (BITCHAT) while it is opened
-- [ ] Leave it with EXIT, many times and right after a power-on: the radio does not restart (two restarts were seen at this on 2027-01-01, not reproduced since)
+- [ ] Leave it with EXIT, many times and right after a power-on: the radio does not restart
 
 ## PTT opens a digital voice app (needs an app that talks; none is published yet)
 

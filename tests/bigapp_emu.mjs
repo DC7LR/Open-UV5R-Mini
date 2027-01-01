@@ -25,12 +25,13 @@ static uint32_t sum(const uint8_t *p, uint32_t n) { uint32_t s = 0; while (n--) 
 static uint32_t (*const volatile way)(const uint8_t *, uint32_t) = sum;
 static const uint8_t *const volatile ends[2] = { table, table + ${size} };
 static void enter(void) {}
+static void leave(void) {}
 static AppsResult_t key(KEY_Code_t k) { return k == KEY_EXIT ? APPS_EXIT : APPS_STAY; }
 static AppsResult_t tick(bool full) {
 	(void)full;
 	return way(ends[0], (uint32_t)(ends[1] - ends[0])) == 6u ? APPS_STAY : APPS_EXIT;
 }
-USER_APP("${name}", enter, key, tick, 0, "EXIT");
+USER_APP("${name}", enter, key, tick, leave, "EXIT");
 `;
 make('big', 'BIGTEST', app('BIGTEST', TABLE, '1, 2, 3'));
 make('small', 'SMALLTEST', app('SMALLTEST', 100, '1, 2, 3'));
