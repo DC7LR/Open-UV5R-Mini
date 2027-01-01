@@ -104,7 +104,9 @@ for (let t = Date.now(); !tones.includes('30 C3FE') && Date.now() - t < 120000;)
 }
 check(tones.includes('30 C3FE'), 'PTT held on a P25 channel opens the app and it transmits P25');
 console.log('writes:', tones.join(', '));
-check(tones.filter(t => t === '30 C1FE').length === 1, 'keyed once, by the app: no FM transmission before it');
+// the app itself switches the chip's transmit side off and on to start its tone (71 0000, 30 0000, 30 C1FE): not a key-up
+const keyed = tones.filter((t, i) => t === '30 C1FE' && tones[i - 2] !== '71 0000').length;
+check(keyed === 1, 'keyed once, by the app: no FM transmission before it');
 r.p.kill();
 
 console.log(bad ? bad + ' FAILED' : 'p25ptt_emu: all passed');
