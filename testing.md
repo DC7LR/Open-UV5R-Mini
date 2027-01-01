@@ -4,6 +4,12 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## Apps over 48 KB (needs the system of this change and the website)
+
+- [ ] Update an older system by cable or Bluetooth (no full flash): the apps installed before still open
+- [ ] Install an app over 48 KB from the Apps page: it opens, works, and opens again after another app
+- [ ] The same with an app in the background (BITCHAT) while it is opened
+
 ## PTT opens a digital voice app (needs an app that talks; none is published yet)
 
 - [ ] MODULATION on a talking voice app (P25): a PTT tap on the main screen opens the app on that channel and sends nothing
