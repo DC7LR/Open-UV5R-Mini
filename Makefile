@@ -331,6 +331,7 @@ check:
 	$(PYTHON) tests/adc_host.py
 	$(PYTHON) tests/version_host.py
 	$(PYTHON) tests/scan_view_host.py
+	$(PYTHON) tests/vfo_reload_host.py
 	$(PYTHON) tests/ui_preview.py
 	$(PYTHON) tests/flasher_guard.py
 	$(PYTHON) tests/flasher_serial.py
