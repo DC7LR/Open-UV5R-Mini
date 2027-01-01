@@ -34,7 +34,10 @@ for (const sha of new Set([index.head, ...index.releases.slice(0, 1).map(r => r.
     for (const a of ours) {
       const m = await buildApp(site, v.files, a.code);
       if (!m) { console.log(`  ${name}: not ${a.name}, which needs a newer system`); continue; }
-      const file = `x-${a.path.replace(/^.*\//, '').replace(/\.c$/, '')}.bin`;
+      // the whole path: two apps' files may have the same name (two nearby.c), and the later one overwrote the earlier,
+      // whose download then failed its check
+      const file = `x-${a.path.replace(/\.(c|cpp)$/, '').replace(/[^\w-]+/g, '-')}.bin`;
+      if (extra.some(x => x.file === file)) throw new Error(`${a.path}: ${file} is another app's file`);
       writeFileSync(`${site}/market/${sha}/${file}`, m.data);
       extra.push({ name: a.name, sum: a.sum, size: m.size, crc: m.crc, api: m.api, file });
     }
