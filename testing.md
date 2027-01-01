@@ -4,6 +4,12 @@ What is written but nobody has tried on a radio yet, as of 2026-11-30. Tick a bo
 
 Transmit tests: into a dummy load or on a band you may use, lowest power.
 
+## PTT opens a digital voice app (needs an app that talks; none is published yet)
+
+- [ ] MODULATION on a talking voice app (P25): a PTT tap on the main screen opens the app on that channel and sends nothing
+- [ ] PTT held: the app opens and goes on into its transmission, with no FM transmission first
+- [ ] PTT-B on a side with that mode opens it for side B; FM and TEXT channels transmit as before
+
 ## PAIR CODE 123456 (issue 365)
 
 - [ ] MENU, BLUETOOTH, PAIR CODE set to 123456. Switch BLUETOOTH off and on, pair a phone or PC that is
