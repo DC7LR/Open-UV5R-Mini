@@ -88,12 +88,22 @@ const open = async (k, ms, name, when) => {
   const s = await r.state();
   check(s.includes('app ' + name), `${when}: ${s}`);
 };
+// leaving must not restart the radio: the time since start goes on and the main screen is back
+const leave = async when => {
+  const t = await r.up();
+  await r.key('EXIT'); await r.wait(3000);
+  const s = await r.state();
+  check(s.includes('screen MAIN') && await r.up() > t, `${when}: leaving keeps the radio running: ${s}`);
+};
 await r.home();
 await open('LAMP', 70, 'BIGTEST', 'the big one opens and reads all of itself');
-await r.home();
+await leave('the big one, first time');
+await open('LAMP', 70, 'BIGTEST', 'the big one a second time');
+await leave('the big one, from the cache');
 await open('VM', 900, 'SMALLTEST', 'a small one after it');
-await r.home();
+await leave('the small one');
 await open('LAMP', 70, 'BIGTEST', 'the big one again');
+await leave('the big one after the small one');
 r.end();
 console.log(bad ? 'bigapp_emu: FAILED ' + bad : 'bigapp_emu: all passed');
 process.exit(bad ? 1 : 0);
